@@ -3,7 +3,8 @@ import { Scale, ShieldCheck } from '@lucide/vue'
 import type { ArtisanRequestSummary, DisputeResolution } from '~/types/artisan'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
-import { canDispute, disputeSplit, validateRefund, warrantyLine } from '~/utils/artisanRequests'
+import { canDispute, disputeSplit, requesterRoleLabel, requesterRoleNoun, validateRefund, warrantyLine } from '~/utils/artisanRequests'
+import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
 
 /**
  * Garantie et litige d'une intervention, communs aux deux espaces (Lot 54) —
@@ -41,7 +42,9 @@ onMounted(loadResolutions)
 watch(() => props.request.disputed_at, loadResolutions)
 
 const pendingResolution = computed(() => resolutions.value.find(r => r.status === 'pending') ?? null)
-const otherLabel = computed(() => (props.side === 'requester' ? "l'artisan" : 'le demandeur'))
+/** Le lexique nomme le rôle (« le propriétaire », « le locataire »), jamais « le demandeur ». */
+const requesterNoun = computed(() => requesterRoleNoun(props.request.requester_role))
+const otherLabel = computed(() => (props.side === 'requester' ? "l'artisan" : `le ${requesterNoun.value}`))
 
 /* ---- Ouvrir un litige (demandeur) ---- */
 const opening = ref(false)
@@ -86,7 +89,7 @@ const confirmingId = ref<string | null>(null)
 function acceptMessage(r: DisputeResolution) {
   const s = disputeSplit(retained.value, Number(r.requester_refund_amount))
   const parts = props.side === 'artisan'
-    ? `vous recevez ${formatFcfa(s.artisan)}, ${formatFcfa(s.requester)} sont rendus au demandeur`
+    ? `vous recevez ${formatFcfa(s.artisan)}, ${formatFcfa(s.requester)} sont rendus au ${requesterNoun.value}`
     : `vous récupérez ${formatFcfa(s.requester)}, ${formatFcfa(s.artisan)} sont versés à l'artisan`
   return `Accepter ce partage ? ${parts.charAt(0).toUpperCase()}${parts.slice(1)}. Le litige est clos et la demande clôturée : ce choix est définitif.`
 }
@@ -115,18 +118,18 @@ function formatLong(iso: string) {
 
 <template>
   <div class="mt-4">
-    <p v-if="notice" class="mb-3 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ notice }}</p>
+    <p v-if="notice" class="mb-3 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ notice }}</p>
 
     <!-- Garantie en cours, sans litige -->
-    <div v-if="request.status === 'completed' && !disputed" class="rounded-md border border-ok-border bg-ok-bg px-3.5 py-3 text-[13px] leading-[1.55] text-green-900">
+    <div v-if="request.status === 'completed' && !disputed" class="rounded-md border border-ok-border bg-ok-bg px-3.5 py-3 text-[14px] leading-[1.55] text-green-900">
       <p class="m-0 inline-flex items-center gap-1.5 font-bold"><ShieldCheck class="h-4 w-4 flex-none" :stroke-width="1.9" aria-hidden="true" />Terminée le {{ request.completed_at ? formatLong(request.completed_at) : '—' }}<template v-if="warrantyLine(request)"> · {{ warrantyLine(request) }}</template></p>
       <p v-if="retained" class="mb-0 mt-1">
-        <span class="font-mono font-bold">{{ formatFcfa(retained) }}</span> restent retenus par Bayo : {{ side === 'requester' ? 'ils seront versés à l\'artisan à la fin de la garantie, sauf si vous signalez un problème d\'ici là.' : 'ils vous seront versés à la fin de la garantie, sauf si le demandeur signale un problème.' }}
+        <span class="font-mono font-bold">{{ formatFcfa(retained) }}</span> restent retenus par Bayo : {{ side === 'requester' ? 'ils seront versés à l\'artisan à la fin de la garantie, sauf si vous signalez un problème d\'ici là.' : `ils vous seront versés à la fin de la garantie, sauf si le ${requesterNoun} signale un problème.` }}
       </p>
       <template v-if="side === 'requester' && canDispute(request)">
         <div v-if="opening" class="mt-2.5">
-          <textarea v-model="reason" rows="3" maxlength="1000" placeholder="Ce qui ne va pas (ex. la fuite est revenue deux jours après)…" class="w-full resize-none rounded-md border border-[var(--border-default)] bg-white p-2.5 text-[13px] text-[var(--text-primary)] outline-none" />
-          <p class="mb-0 mt-1 text-[12px]">La part retenue sera gelée jusqu'à ce que vous trouviez un accord avec l'artisan.</p>
+          <textarea v-model="reason" rows="3" maxlength="1000" placeholder="Ce qui ne va pas (ex. la fuite est revenue deux jours après)…" class="w-full resize-none rounded-md border border-[var(--border-default)] bg-white p-2.5 text-[16px] text-[var(--text-primary)] outline-none" />
+          <p class="mb-0 mt-1 text-[13px]">La part retenue sera gelée jusqu'à ce que vous trouviez un accord avec l'artisan.</p>
           <div class="mt-2 flex flex-wrap gap-2">
             <CoreButton size="sm" tone="danger" :disabled="busy" @click="openDispute">Signaler le problème</CoreButton>
             <CoreButton size="sm" tone="secondary" @click="opening = false">Annuler</CoreButton>
@@ -137,22 +140,22 @@ function formatLong(iso: string) {
     </div>
 
     <!-- Litige -->
-    <div v-else-if="disputed" class="rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-[13px] text-danger-fg-deep">
+    <div v-else-if="disputed" class="rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-[14px] text-danger-fg-deep">
       <p class="m-0 inline-flex items-center gap-1.5 font-bold text-danger-fg"><Scale class="h-4 w-4 flex-none" :stroke-width="1.9" aria-hidden="true" />Litige ouvert le {{ disputedOn }}</p>
       <p v-if="request.dispute_reason" class="mb-0 mt-1 [overflow-wrap:anywhere]">« {{ request.dispute_reason }} »</p>
-      <p class="mb-0 mt-1.5 text-[12.5px] leading-[1.55]"><span class="font-mono font-bold">{{ formatFcfa(retained) }}</span> sont gelés. Mettez-vous d'accord sur leur partage : la proposition acceptée par l'autre partie clôt la demande.</p>
+      <p class="mb-0 mt-1.5 text-[14px] leading-[1.55]"><span class="font-mono font-bold">{{ formatFcfa(retained) }}</span> sont gelés. Mettez-vous d'accord sur leur partage : la proposition acceptée par l'autre partie clôt la demande.</p>
 
-      <p v-if="resolutionsState === 'loading'" class="mb-0 mt-2.5 text-[12.5px]">Chargement des propositions…</p>
-      <p v-else-if="resolutionsState === 'error'" class="mb-0 mt-2.5 rounded-sm bg-white px-2.5 py-2 text-[12.5px] font-semibold text-danger-fg">
+      <p v-if="resolutionsState === 'loading'" class="mb-0 mt-2.5 text-[14px]">Chargement des propositions…</p>
+      <p v-else-if="resolutionsState === 'error'" class="mb-0 mt-2.5 rounded-sm bg-white px-2.5 py-2 text-[14px] font-semibold text-danger-fg">
         Impossible de charger les propositions de partage.
         <button type="button" class="ml-1 font-bold underline" @click="loadResolutions">Réessayer</button>
       </p>
 
-      <div v-for="r in resolutions" :key="r.id" class="mt-2 rounded-sm bg-white px-3 py-2.5 text-[12.5px] text-[var(--text-secondary)]">
+      <div v-for="r in resolutions" :key="r.id" class="mt-2 rounded-sm bg-white px-3 py-2.5 text-[14px] text-[var(--text-secondary)]">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="min-w-0 flex-1">
+          <span class="min-w-0 flex-1 basis-[200px]">
             {{ mine(r) ? 'Vous proposez' : `${otherLabel.charAt(0).toUpperCase()}${otherLabel.slice(1)} propose` }} :
-            <strong class="font-mono">{{ formatFcfa(disputeSplit(retained, Number(r.requester_refund_amount)).requester) }}</strong> rendus au demandeur,
+            <strong class="font-mono">{{ formatFcfa(disputeSplit(retained, Number(r.requester_refund_amount)).requester) }}</strong> rendus au {{ requesterNoun }},
             <strong class="font-mono">{{ formatFcfa(disputeSplit(retained, Number(r.requester_refund_amount)).artisan) }}</strong> à l'artisan
           </span>
           <CoreBadge :tone="r.status === 'pending' ? 'warn' : r.status === 'accepted' ? 'ok' : 'neutral'">{{ r.status === 'pending' ? 'En attente' : r.status === 'accepted' ? 'Acceptée' : 'Remplacée' }}</CoreBadge>
@@ -172,23 +175,23 @@ function formatLong(iso: string) {
       </div>
 
       <div class="mt-2.5 rounded-sm bg-white px-3 py-2.5 text-[var(--text-primary)]">
-        <p class="m-0 text-[12.5px] font-bold">{{ pendingResolution && !mine(pendingResolution) ? 'Ou faites une contre-proposition' : 'Proposer un partage' }}</p>
+        <p class="m-0 text-[14px] font-bold">{{ pendingResolution && !mine(pendingResolution) ? 'Ou faites une contre-proposition' : 'Proposer un partage' }}</p>
         <div class="mt-1.5 flex flex-wrap items-center gap-2">
-          <input v-model="refund" inputmode="numeric" :placeholder="`Rendu au demandeur (0 à ${retained})`" aria-label="Montant rendu au demandeur, en FCFA" class="h-10 min-w-0 flex-1 basis-[180px] rounded-sm border border-[var(--border-default)] bg-[var(--surface-input)] px-2.5 font-mono text-[13px] outline-none">
+          <input :value="formatMoneyInput(refund)" inputmode="numeric" autocomplete="off" @input="refund = applyMoneyInput($event)" :placeholder="`Rendu au ${requesterNoun} (0 à ${retained})`" :aria-label="`Montant rendu au ${requesterNoun}, en FCFA`" class="h-10 min-w-0 flex-1 basis-[180px] rounded-sm border border-[var(--border-default)] bg-[var(--surface-input)] px-2.5 font-mono text-[16px] outline-none">
           <CoreButton size="sm" tone="secondary" :disabled="busy || !refund.trim()" @click="propose">Proposer</CoreButton>
         </div>
-        <p v-if="refund" class="mb-0 mt-1 text-[12px] text-[var(--text-muted)]">Demandeur : <span class="font-mono">{{ formatFcfa(split.requester) }}</span> · artisan : <span class="font-mono">{{ formatFcfa(split.artisan) }}</span></p>
+        <p v-if="refund" class="mb-0 mt-1 text-[13px] text-[var(--text-muted)]">{{ requesterRoleLabel(request.requester_role) }} : <span class="font-mono">{{ formatFcfa(split.requester) }}</span> · artisan : <span class="font-mono">{{ formatFcfa(split.artisan) }}</span></p>
       </div>
-      <p class="mb-0 mt-2 text-[12px] text-danger-fg-deep">
+      <p class="mb-0 mt-2 text-[13px] text-danger-fg-deep">
         Sans accord, l'équipe Bayo peut trancher :
         <NuxtLink :to="{ path: '/contact', query: { sujet: 'Problème de paiement' } }" class="font-bold underline">contacter Bayo</NuxtLink>.
       </p>
     </div>
 
     <!-- Clôturée -->
-    <p v-else-if="request.status === 'closed'" class="m-0 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3.5 py-3 text-[13px] text-[var(--text-secondary)]">
+    <p v-else-if="request.status === 'closed'" class="m-0 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3.5 py-3 text-[14px] text-[var(--text-secondary)]">
       Clôturée le {{ request.closed_at ? formatLong(request.closed_at) : '—' }}{{ request.disputed_at ? ' après accord sur le litige' : retained ? ', part retenue versée à l\'artisan' : '' }}.
     </p>
-    <p v-if="error" class="mb-0 mt-2 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger-fg">{{ error }}</p>
+    <p v-if="error" class="mb-0 mt-2 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ error }}</p>
   </div>
 </template>

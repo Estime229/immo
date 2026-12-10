@@ -3,6 +3,7 @@ import { CircleCheck, Lock } from '@lucide/vue'
 import type { ArtisanRequestSummary } from '~/types/artisan'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
+import { requesterRoleNoun } from '~/utils/artisanRequests'
 import { useArtisanProfile } from '~/composables/useArtisanProfile'
 
 /**
@@ -32,6 +33,8 @@ watch(open, v => {
 })
 
 const retained = computed(() => Number((result.value ?? snapshot.value)?.retained_amount ?? 0))
+/** « Le propriétaire » ou « le locataire » : le lexique ne dit jamais « le demandeur ». */
+const requesterNoun = computed(() => requesterRoleNoun((result.value ?? snapshot.value)?.requester_role))
 const missionName = computed(() => {
   const r = snapshot.value
   return r ? `${tradeLabel(r.trade_reference_id)} — ${r.unit?.name ?? 'Logement'}` : ''
@@ -72,33 +75,33 @@ function seeMission() {
   <CoreModal :open="open" :title="step === 'done' ? 'Intervention terminée' : 'Marquer terminée'" width="480px" @close="close">
     <template v-if="step === 'confirm'">
       <div v-if="missionName" class="mb-3.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3.5 py-3">
-        <p class="m-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">Mission</p>
-        <p class="mb-0 mt-1 text-sm font-bold">{{ missionName }}</p>
-        <p v-if="retained > 0" class="mb-0 mt-1.5 inline-flex items-center gap-1.5 text-[12.5px] text-clay-700">
+        <p class="m-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">Intervention</p>
+        <p class="mb-0 mt-1 text-[15px] font-bold">{{ missionName }}</p>
+        <p v-if="retained > 0" class="mb-0 mt-1.5 inline-flex items-center gap-1.5 text-[14px] text-clay-700">
           <Lock class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" />
           <span><span class="font-mono font-bold">{{ formatFcfa(retained) }}</span> retenus jusqu'à la fin de la garantie</span>
         </p>
       </div>
-      <p class="m-0 text-[13.5px] leading-[1.6] text-[var(--text-muted)]">
+      <p class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">
         Ne le faites qu'une fois le travail fini : la garantie convenue démarre maintenant.
-        <template v-if="retained > 0">La part retenue vous sera versée à son terme, sauf si le demandeur signale un problème d'ici là.</template>
-        <template v-else>Le demandeur peut signaler un problème jusqu'à la fin de la garantie.</template>
+        <template v-if="retained > 0">La part retenue vous sera versée à son terme, sauf si le {{ requesterNoun }} signale un problème d'ici là.</template>
+        <template v-else>Le {{ requesterNoun }} peut signaler un problème jusqu'à la fin de la garantie.</template>
         Il pourra laisser un avis une fois la demande clôturée.
       </p>
-      <p v-if="errorMessage" class="mb-0 mt-3.5 text-[13px] font-semibold text-danger-fg">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="mb-0 mt-3.5 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
     </template>
 
     <div v-else class="py-2 text-center">
       <div class="mx-auto grid h-[46px] w-[46px] animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-50 text-green-700">
         <CircleCheck class="h-6 w-6" :stroke-width="1.9" />
       </div>
-      <p v-if="warrantyEnd" class="mx-auto mb-0 mt-3.5 max-w-[360px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">
-        Garantie jusqu'au <strong class="font-mono text-[var(--text-primary)]">{{ warrantyEnd }}</strong>. D'ici là, le demandeur peut signaler un problème<template v-if="retained > 0"> ; sans signalement, les <span class="font-mono">{{ formatFcfa(retained) }}</span> retenus vous sont versés à cette date</template>.
+      <p v-if="warrantyEnd" class="mx-auto mb-0 mt-3.5 max-w-[360px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
+        Garantie jusqu'au <strong class="font-mono text-[var(--text-primary)]">{{ warrantyEnd }}</strong>. D'ici là, le {{ requesterNoun }} peut signaler un problème<template v-if="retained > 0"> ; sans signalement, les <span class="font-mono">{{ formatFcfa(retained) }}</span> retenus vous sont versés à cette date</template>.
       </p>
-      <p v-else class="mx-auto mb-0 mt-3.5 max-w-[360px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">
-        Aucune période de garantie n'a été convenue : la mission est terminée.
+      <p v-else class="mx-auto mb-0 mt-3.5 max-w-[360px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
+        Aucune période de garantie n'a été convenue : l'intervention est terminée.
       </p>
-      <p class="mx-auto mb-0 mt-2 max-w-[360px] text-xs text-[var(--text-faint)]">Le demandeur pourra laisser un avis une fois la demande clôturée.</p>
+      <p class="mx-auto mb-0 mt-2 max-w-[360px] text-[13px] text-[var(--text-faint)]">Le {{ requesterNoun }} pourra laisser un avis une fois la demande clôturée.</p>
     </div>
 
     <template #footer>
@@ -108,7 +111,7 @@ function seeMission() {
       </div>
       <div v-else class="flex flex-wrap justify-end gap-2.5">
         <CoreButton tone="secondary" @click="close">Fermer</CoreButton>
-        <CoreButton @click="seeMission">Voir la mission</CoreButton>
+        <CoreButton @click="seeMission">Voir l'intervention</CoreButton>
       </div>
     </template>
   </CoreModal>

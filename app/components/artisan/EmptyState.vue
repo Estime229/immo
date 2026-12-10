@@ -19,8 +19,8 @@ function onAction() {
     <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700">
       <component :is="icon" class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" />
     </div>
-    <p v-if="title" class="mb-0 mt-3.5 text-[15px] font-bold">{{ title }}</p>
-    <p class="mx-auto mb-0 max-w-[420px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]" :class="title ? 'mt-1.5' : 'mt-3.5'">{{ text }}</p>
+    <p v-if="title" class="mb-0 mt-3.5 text-[16px] font-bold">{{ title }}</p>
+    <p class="mx-auto mb-0 max-w-[420px] text-[15px] leading-[1.55] text-[var(--text-muted)]" :class="title ? 'mt-1.5' : 'mt-3.5'">{{ text }}</p>
     <CoreButton v-if="actionLabel" size="sm" tone="secondary" class="mt-4" @click="onAction">{{ actionLabel }}</CoreButton>
   </div>
 </template>

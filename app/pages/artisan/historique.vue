@@ -50,7 +50,7 @@ onMounted(missions.load)
 const missionById = computed(() => new Map<string, ArtisanRequestSummary>(missions.items.value.map(r => [r.id, r])))
 function missionLabel(r: ArtisanReview) {
   const m = missionById.value.get(r.artisan_request_id)
-  return m ? `${tradeLabel(m.trade_reference_id)} — ${m.unit?.name ?? 'Logement'}` : 'Voir la mission'
+  return m ? `${tradeLabel(m.trade_reference_id)} — ${m.unit?.name ?? 'Logement'}` : 'Voir l\'intervention'
 }
 
 /** `reputation_score`/`review_count` viennent du profil ; la répartition par étoile est calculée depuis la vraie liste (utils/artisanReviews.ts). */
@@ -84,15 +84,15 @@ function formatMonth(iso: string) {
               {{ score != null ? score.toFixed(1).replace('.', ',') : '—' }}
               <Star v-if="score != null" class="h-6 w-6 fill-current text-clay-500" :stroke-width="1.9" aria-hidden="true" />
             </p>
-            <p class="mb-0 mt-1.5 text-[11.5px] text-[var(--text-muted)]">{{ count ? `${count} avis` : 'Aucun avis' }}</p>
+            <p class="mb-0 mt-1.5 text-[13px] text-[var(--text-muted)]">{{ count ? `${count} avis` : 'Aucun avis' }}</p>
           </div>
           <div class="min-w-0 flex-1 lg:mt-4 lg:w-full">
             <div v-for="r in ratingBars" :key="r.star" class="flex items-center gap-2 py-0.5">
-              <span class="inline-flex w-[30px] flex-none items-center gap-0.5 font-mono text-xs text-[var(--text-faint)]">{{ r.star }}<Star class="h-3 w-3" :stroke-width="1.9" aria-hidden="true" /></span>
+              <span class="inline-flex w-[30px] flex-none items-center gap-0.5 font-mono text-[13px] text-[var(--text-faint)]">{{ r.star }}<Star class="h-3 w-3" :stroke-width="1.9" aria-hidden="true" /></span>
               <div class="h-[7px] flex-1 overflow-hidden rounded-pill bg-sand-200">
                 <div class="h-full rounded-pill bg-green-500" :style="{ width: r.pct }" />
               </div>
-              <span class="w-[22px] text-right font-mono text-[11px] text-[var(--text-faint)]">{{ r.n }}</span>
+              <span class="w-[22px] text-right font-mono text-[13px] text-[var(--text-faint)]">{{ r.n }}</span>
             </div>
           </div>
         </div>
@@ -100,8 +100,8 @@ function formatMonth(iso: string) {
 
       <!-- Avis -->
       <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-        <h2 class="m-0 text-[15px] font-bold">Avis des demandeurs</h2>
-        <p class="mb-2 mt-1 text-[13px] text-[var(--text-muted)]">Le demandeur peut laisser un avis une fois la mission clôturée.</p>
+        <h2 class="m-0 text-[16px] font-bold">Avis des propriétaires et locataires</h2>
+        <p class="mb-2 mt-1 text-[14px] text-[var(--text-muted)]">Le propriétaire ou le locataire peut laisser un avis une fois l'intervention clôturée.</p>
 
         <div v-if="reviewsState === 'idle' || reviewsState === 'loading'" class="flex flex-col gap-2.5 pt-2">
           <DataSkeletonCard v-for="i in 3" :key="i" :height="80" :lines="0" />
@@ -112,23 +112,23 @@ function formatMonth(iso: string) {
         </FeedbackAlertBanner>
         <div v-else-if="!reviews.length" class="flex flex-col items-center px-4 py-8 text-center">
           <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Star class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" /></div>
-          <p class="mx-auto mb-0 mt-3 max-w-[380px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">Aucun avis pour l'instant. Les demandeurs peuvent en laisser un quand une mission est clôturée.</p>
-          <CoreButton size="sm" tone="secondary" class="mt-4" @click="navigateTo('/artisan/missions?tab=terminees')">Voir mes missions terminées</CoreButton>
+          <p class="mx-auto mb-0 mt-3 max-w-[380px] text-[15px] leading-[1.55] text-[var(--text-muted)]">Aucun avis pour l'instant. Propriétaires et locataires peuvent en laisser un quand une intervention est clôturée.</p>
+          <CoreButton size="sm" tone="secondary" class="mt-4" @click="navigateTo('/artisan/missions?tab=terminees')">Voir mes interventions terminées</CoreButton>
         </div>
         <div v-else>
           <article v-for="r in reviews" :key="r.id" class="border-b border-sand-200 py-3.5 last:border-b-0 last:pb-0">
             <div class="flex items-center gap-3">
               <CoreAvatar :name="reviewerName(r)" :avatar-url="r.reviewer?.avatar_url" :size="36" />
               <div class="min-w-0 flex-1">
-                <p class="m-0 truncate text-sm font-bold">{{ reviewerName(r) }}</p>
-                <p class="mb-0 mt-0.5 font-mono text-xs text-[var(--text-faint)]">{{ formatMonth(r.created_at) }}</p>
+                <p class="m-0 truncate text-[15px] font-bold">{{ reviewerName(r) }}</p>
+                <p class="mb-0 mt-0.5 font-mono text-[13px] text-[var(--text-faint)]">{{ formatMonth(r.created_at) }}</p>
               </div>
-              <span class="inline-flex flex-none items-center gap-1 rounded-pill bg-sand-100 px-2.5 py-1 font-mono text-[13px] font-bold text-green-900">
+              <span class="inline-flex flex-none items-center gap-1 rounded-pill bg-sand-100 px-2.5 py-1 font-mono text-[14px] font-bold text-green-900">
                 <Star class="h-3.5 w-3.5 fill-current text-clay-500" :stroke-width="1.9" aria-hidden="true" />{{ r.rating }}
               </span>
             </div>
-            <p v-if="r.comment" class="mb-0 mt-2.5 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ r.comment }}</p>
-            <NuxtLink :to="`/artisan/missions?tab=terminees&request=${r.artisan_request_id}`" class="mt-2 inline-flex max-w-full items-center gap-1 text-[12.5px] font-bold text-green-700">
+            <p v-if="r.comment" class="mb-0 mt-2.5 text-[15px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ r.comment }}</p>
+            <NuxtLink :to="`/artisan/missions?tab=terminees&request=${r.artisan_request_id}`" class="mt-2 inline-flex max-w-full items-center gap-1 text-[14px] font-bold text-green-700">
               <span class="truncate">{{ missionLabel(r) }}</span><ArrowRight class="h-3.5 w-3.5 flex-none" :stroke-width="1.9" aria-hidden="true" />
             </NuxtLink>
           </article>

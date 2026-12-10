@@ -186,7 +186,7 @@ async function removePhoto(mediaId: string) {
             </label>
           </div>
           <p class="mb-0 mt-3.5 font-display text-xl font-bold tracking-[-.02em] [overflow-wrap:anywhere]">{{ displayName }}</p>
-          <p class="mb-0 mt-1 flex flex-wrap items-center justify-center gap-x-1.5 text-[13px] text-[var(--text-muted)]">
+          <p class="mb-0 mt-1 flex flex-wrap items-center justify-center gap-x-1.5 text-[14px] text-[var(--text-muted)]">
             <span>{{ profile?.years_experience ? `${profile.years_experience} an${profile.years_experience > 1 ? 's' : ''} d'expérience` : 'Expérience non renseignée' }}</span>
             <span aria-hidden="true">·</span>
             <span v-if="profile?.reputation_score != null" class="inline-flex items-center gap-1">
@@ -195,21 +195,21 @@ async function removePhoto(mediaId: string) {
             </span>
             <span v-else>Aucun avis pour l'instant</span>
           </p>
-          <p v-if="avatarError" class="mb-0 mt-1.5 text-[12.5px] font-semibold text-danger-fg">{{ avatarError }}</p>
+          <p v-if="avatarError" class="mb-0 mt-1.5 text-[14px] font-semibold text-danger-fg">{{ avatarError }}</p>
         </div>
         <dl class="m-0 mt-5">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sand-200 py-3">
-            <dt class="text-[13.5px] text-[var(--text-muted)]">E-mail</dt>
-            <dd class="m-0 text-sm font-semibold [overflow-wrap:anywhere]">{{ currentUser?.email }}</dd>
+            <dt class="text-[15px] text-[var(--text-muted)]">E-mail</dt>
+            <dd class="m-0 text-[15px] font-semibold [overflow-wrap:anywhere]">{{ currentUser?.email }}</dd>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sand-200 py-3">
-            <dt class="text-[13.5px] text-[var(--text-muted)]">Téléphone</dt>
-            <dd class="m-0 font-mono text-sm font-semibold">{{ currentUser?.phone_number || 'Non renseigné' }}</dd>
+            <dt class="text-[15px] text-[var(--text-muted)]">Téléphone</dt>
+            <dd class="m-0 font-mono text-[15px] font-semibold">{{ currentUser?.phone_number || 'Non renseigné' }}</dd>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-3">
-            <dt class="text-[13.5px] text-[var(--text-muted)]">Vérification</dt>
+            <dt class="text-[15px] text-[var(--text-muted)]">Vérification</dt>
             <dd class="m-0">
-              <NuxtLink :to="kycLink" class="inline-flex items-center gap-2 text-[12.5px] font-bold text-green-700">
+              <NuxtLink :to="kycLink" class="inline-flex items-center gap-2 text-[14px] font-bold text-green-700">
                 <CoreBadge :tone="kycBadge.tone">{{ kycBadge.label }}</CoreBadge>Voir
               </NuxtLink>
             </dd>
@@ -221,15 +221,15 @@ async function removePhoto(mediaId: string) {
         <LayoutAccountNameForm />
 
         <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-          <h2 class="m-0 text-[15px] font-bold">Mon activité</h2>
+          <h2 class="m-0 text-[16px] font-bold">Mon activité</h2>
 
           <!-- Métier : obligatoire, c'est lui qui décide des postes ouverts proposés -->
           <fieldset class="m-0 mt-4 border-0 p-0">
-            <legend class="mb-[7px] p-0 text-[12.5px] font-bold">Métier <span class="font-semibold text-danger-fg">*</span></legend>
+            <legend class="mb-[7px] p-0 text-[14px] font-bold">Métier <span class="font-semibold text-danger-fg">*</span></legend>
             <div v-if="artisan.tradesState.value === 'idle' || artisan.tradesState.value === 'loading'" class="flex flex-wrap gap-2">
               <span v-for="i in 4" :key="i" class="h-[38px] w-[96px] animate-pulse rounded-pill bg-sand-200" />
             </div>
-            <p v-else-if="artisan.tradesState.value === 'error'" class="m-0 text-[13px] font-semibold text-danger-fg">
+            <p v-else-if="artisan.tradesState.value === 'error'" class="m-0 text-[14px] font-semibold text-danger-fg">
               La liste des métiers n'a pas pu être chargée.
               <button type="button" class="ml-1 font-bold underline" @click="artisan.loadTrades">Réessayer</button>
             </p>
@@ -238,13 +238,13 @@ async function removePhoto(mediaId: string) {
                 v-for="t in artisan.trades.value"
                 :key="t.id"
                 type="button"
-                class="rounded-pill border px-3.5 py-2 text-[13px] font-bold transition-colors"
+                class="rounded-pill border px-3.5 py-2 text-[14px] font-bold transition-colors"
                 :class="tradeId === t.id ? 'border-green-600 bg-green-50 text-green-800' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:bg-sand-50'"
                 :aria-pressed="tradeId === t.id"
                 @click="tradeId = t.id; saved = ''"
               >{{ t.labels.fr }}</button>
             </div>
-            <p class="mb-0 mt-[7px] text-[12.5px]" :class="tradeId ? 'text-[var(--text-faint)]' : 'font-semibold text-warn-fg'">
+            <p class="mb-0 mt-[7px] text-[14px]" :class="tradeId ? 'text-[var(--text-faint)]' : 'font-semibold text-warn-fg'">
               {{ tradeId ? 'Les postes ouverts proposés correspondent à ce métier.' : 'Choisissez votre métier pour recevoir des demandes.' }}
             </p>
           </fieldset>
@@ -254,13 +254,13 @@ async function removePhoto(mediaId: string) {
           </div>
 
           <label class="mt-4.5 block">
-            <span class="mb-[7px] block text-[12.5px] font-bold">Présentation</span>
-            <textarea v-model="bio" maxlength="1000" placeholder="Plombier depuis 8 ans, spécialisé fuites et sanitaires." class="min-h-[96px] w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3.5 text-[14.5px] outline-none" />
-            <span class="mt-[7px] block text-[12.5px] text-[var(--text-faint)]">Facultatif · <span class="font-mono">{{ bio.length }}</span> / 1 000 caractères</span>
+            <span class="mb-[7px] block text-[14px] font-bold">Présentation</span>
+            <textarea v-model="bio" maxlength="1000" placeholder="Plombier depuis 8 ans, spécialisé fuites et sanitaires." class="min-h-[96px] w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3.5 text-[16px] outline-none" />
+            <span class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Facultatif · <span class="font-mono">{{ bio.length }}</span> / 1 000 caractères</span>
           </label>
 
-          <p v-if="saveError" class="mb-0 mt-3.5 text-[13px] font-semibold text-danger-fg">{{ saveError }}</p>
-          <p v-if="saved" class="mb-0 mt-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">
+          <p v-if="saveError" class="mb-0 mt-3.5 text-[14px] font-semibold text-danger-fg">{{ saveError }}</p>
+          <p v-if="saved" class="mb-0 mt-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">
             {{ saved }}
             <NuxtLink to="/artisan/missions?tab=ouvertes" class="ml-1 font-bold underline">Voir les postes ouverts</NuxtLink>
           </p>
@@ -270,10 +270,10 @@ async function removePhoto(mediaId: string) {
     </div>
 
     <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-      <h2 class="m-0 text-[15px] font-bold">Portfolio</h2>
-      <p class="mb-4 mt-1 text-[13px] text-[var(--text-muted)]">Photos de vos réalisations, rattachées à votre profil d'artisan.</p>
-      <p v-if="portfolioNotice" class="mb-3.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ portfolioNotice }}</p>
-      <p v-if="portfolioError" class="mb-3.5 mt-0 text-[13px] font-semibold text-danger-fg">{{ portfolioError }}</p>
+      <h2 class="m-0 text-[16px] font-bold">Portfolio</h2>
+      <p class="mb-4 mt-1 text-[14px] text-[var(--text-muted)]">Photos de vos réalisations, rattachées à votre profil d'artisan.</p>
+      <p v-if="portfolioNotice" class="mb-3.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ portfolioNotice }}</p>
+      <p v-if="portfolioError" class="mb-3.5 mt-0 text-[14px] font-semibold text-danger-fg">{{ portfolioError }}</p>
 
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <template v-for="p in profile?.portfolio ?? []" :key="p.id ?? p.url">
@@ -303,7 +303,7 @@ async function removePhoto(mediaId: string) {
         <label class="flex h-[130px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-dashed border-[var(--border-default)] bg-white text-[var(--text-muted)] hover:bg-sand-50" :class="{ 'pointer-events-none opacity-60': uploading }">
           <Loader v-if="uploading" class="h-5 w-5 animate-spin" :stroke-width="1.9" aria-hidden="true" />
           <ImagePlus v-else class="h-5 w-5 text-green-700" :stroke-width="1.9" aria-hidden="true" />
-          <span class="text-[12.5px] font-bold">{{ uploading ? 'Envoi…' : 'Ajouter une photo' }}</span>
+          <span class="text-[14px] font-bold">{{ uploading ? 'Envoi…' : 'Ajouter une photo' }}</span>
           <input ref="fileInput" type="file" accept="image/*" class="hidden" :disabled="uploading" @change="onFileSelected">
         </label>
       </div>

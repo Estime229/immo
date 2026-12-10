@@ -2,16 +2,19 @@
 import { CircleCheck } from '@lucide/vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
-import { validateOffer } from '~/utils/artisanRequests'
+import { requesterRoleNoun, validateOffer } from '~/utils/artisanRequests'
 
 /**
- * « Faire une offre », ouverte juste après une candidature (Mes missions). Prix vide au départ
+ * « Faire une offre », ouverte juste après une candidature (Mes interventions). Prix vide au départ
  * (avant : « 40 000 » prérempli, inventé), mêmes champs et même règle que le panneau de
  * négociation (ArtisanOfferForm + validateOffer).
  */
 const modal = useArtisanModal()
 const targetId = useArtisanModalTarget()
 const open = computed(() => modal.value === 'offre')
+/** Demande ciblée (posée par Mes interventions) : son rôle nomme l'autre partie, jamais « le demandeur ». */
+const snapshot = useArtisanModalRequest()
+const requesterNoun = computed(() => requesterRoleNoun(snapshot.value?.requester_role))
 
 const artisanApi = useArtisanRequestsApi()
 const refresh = useArtisanRequestsRefresh()
@@ -69,8 +72,8 @@ function seeMission() {
 <template>
   <CoreModal :open="open" :title="step === 'done' ? 'Offre envoyée' : 'Faire une offre'" width="480px" :dirty="dirty" @close="close">
     <template v-if="step === 'form'">
-      <p class="mb-4 mt-0 text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
-        Le demandeur pourra l'accepter, la refuser ou vous faire une contre-proposition. Une nouvelle offre remplace la précédente.
+      <p class="mb-4 mt-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
+        Le {{ requesterNoun }} pourra l'accepter, la refuser ou vous faire une contre-proposition. Une nouvelle offre remplace la précédente.
       </p>
       <ArtisanOfferForm v-model:price="form.price" v-model:warrantyDays="form.warrantyDays" v-model:retention="form.retention" side="artisan" :error="errorMessage" />
     </template>
@@ -79,8 +82,8 @@ function seeMission() {
       <div class="mx-auto grid h-[46px] w-[46px] animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-50 text-green-700">
         <CircleCheck class="h-6 w-6" :stroke-width="1.9" />
       </div>
-      <p class="mx-auto mb-0 mt-3.5 max-w-[340px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">
-        Votre offre attend la réponse du demandeur : il peut l'accepter, la refuser ou contre-proposer. Suivez la négociation dans Mes missions, onglet En cours.
+      <p class="mx-auto mb-0 mt-3.5 max-w-[340px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
+        Votre offre attend la réponse du {{ requesterNoun }} : il peut l'accepter, la refuser ou contre-proposer. Suivez la négociation dans Mes interventions, onglet En cours.
       </p>
     </div>
 
@@ -91,7 +94,7 @@ function seeMission() {
       </div>
       <div v-else class="flex flex-wrap justify-end gap-2.5">
         <CoreButton tone="secondary" @click="close">Fermer</CoreButton>
-        <CoreButton @click="seeMission">Voir la mission</CoreButton>
+        <CoreButton @click="seeMission">Voir l'intervention</CoreButton>
       </div>
     </template>
   </CoreModal>
