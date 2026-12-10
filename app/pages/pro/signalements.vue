@@ -230,23 +230,23 @@ async function writeTenant(signal: SignalSummary) {
 <template>
   <div class="animate-[im-fade_.3s_ease_backwards]">
     <div class="mb-4.5 flex flex-wrap items-center gap-2.5">
-      <select :value="statusFilter" aria-label="Statut" class="h-[42px] rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-sand-900" @change="onFilter('statut', $event)">
+      <select :value="statusFilter" aria-label="Statut" class="h-[42px] rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[16px] font-semibold text-sand-900" @change="onFilter('statut', $event)">
         <option value="active">En cours</option>
         <option value="">Tous statuts</option>
         <option v-for="(label, val) in SIGNAL_STATUS_LABEL" :key="val" :value="val">{{ label }}</option>
       </select>
-      <select v-if="propertyOptions.length > 1 || propertyFilter" :value="propertyFilter" aria-label="Bien" class="h-[42px] max-w-full rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-sand-900" @change="onFilter('bien', $event)">
+      <select v-if="propertyOptions.length > 1 || propertyFilter" :value="propertyFilter" aria-label="Bien" class="h-[42px] max-w-full rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[16px] font-semibold text-sand-900" @change="onFilter('bien', $event)">
         <option value="">Tous les biens</option>
         <option v-for="p in propertyOptions" :key="p.id" :value="p.id">{{ p.name }}</option>
       </select>
-      <select :value="priorityFilter" aria-label="Priorité" class="h-[42px] rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-sand-900" @change="onFilter('priorite', $event)">
+      <select :value="priorityFilter" aria-label="Priorité" class="h-[42px] rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[16px] font-semibold text-sand-900" @change="onFilter('priorite', $event)">
         <option value="">Toutes priorités</option>
         <option v-for="(label, val) in PRIO_LABEL" :key="val" :value="val">{{ label }}</option>
       </select>
-      <button v-if="hasFilters" type="button" class="text-[12.5px] font-bold text-green-700" @click="resetFilters">Réinitialiser</button>
+      <button v-if="hasFilters" type="button" class="text-[14px] font-bold text-green-700" @click="resetFilters">Réinitialiser</button>
     </div>
 
-    <p v-if="done" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ done }}</p>
+    <p v-if="done" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ done }}</p>
 
     <div v-if="block.state.value === 'loading' || block.state.value === 'idle'" class="flex flex-col gap-4.5">
       <DataSkeletonCard v-for="i in 2" :key="i" :height="150" :lines="1" />
@@ -260,13 +260,13 @@ async function writeTenant(signal: SignalSummary) {
     <!-- Vide total : l'API ne renvoie rien sans filtre de statut -->
     <div v-else-if="block.state.value === 'empty' && !serverStatus" class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
       <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><CircleCheck class="h-5 w-5" :stroke-width="1.9" /></span>
-      <p class="mb-0 mt-3 max-w-[400px] text-[13.5px] text-[var(--text-muted)]">Aucun signalement sur vos biens pour l'instant. Vos locataires signalent un problème depuis leur espace ; il arrive ici.</p>
+      <p class="mb-0 mt-3 max-w-[400px] text-[15px] text-[var(--text-muted)]">Aucun signalement sur vos biens pour l'instant. Vos locataires signalent un problème depuis leur espace ; il arrive ici.</p>
     </div>
 
     <!-- Vide filtré -->
     <div v-else-if="!filteredSignals.length" class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
       <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><CircleCheck class="h-5 w-5" :stroke-width="1.9" /></span>
-      <p class="mb-0 mt-3 max-w-[400px] text-[13.5px] text-[var(--text-muted)]">
+      <p class="mb-0 mt-3 max-w-[400px] text-[15px] text-[var(--text-muted)]">
         {{ statusFilter === 'active' && !priorityFilter && !propertyFilter ? 'Aucun signalement en cours : tout est traité.' : 'Aucun signalement ne correspond à ces filtres.' }}
       </p>
       <CoreButton v-if="hasFilters" size="sm" tone="secondary" class="mt-4" @click="resetFilters">Voir les signalements en cours</CoreButton>
@@ -279,12 +279,12 @@ async function writeTenant(signal: SignalSummary) {
           <span class="grid h-[42px] w-[42px] flex-none place-items-center rounded-md" :class="PRIO_TONE[r.priority] === 'danger' ? 'bg-danger-bg text-danger-fg' : 'bg-sand-200 text-[var(--text-secondary)]'"><Flag class="h-[18px] w-[18px]" :stroke-width="1.9" /></span>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2.5">
-              <p class="m-0 text-[15px] font-bold">{{ r.title }}</p>
+              <p class="m-0 text-[16px] font-bold">{{ r.title }}</p>
               <CoreBadge :tone="SIGNAL_STATUS_TONE[r.status]">{{ SIGNAL_STATUS_LABEL[r.status] }}</CoreBadge>
               <select
                 :value="r.priority"
                 aria-label="Priorité du signalement"
-                class="h-7 rounded-pill border border-[var(--border-default)] bg-white px-2 text-[11.5px] font-bold"
+                class="h-7 rounded-pill border border-[var(--border-default)] bg-white px-2 text-[16px] font-bold"
                 :class="PRIO_TONE[r.priority] === 'danger' ? 'text-danger-fg' : PRIO_TONE[r.priority] === 'warn' ? 'text-warn-fg' : 'text-[var(--text-secondary)]'"
                 :disabled="busyId === r.id || !isActiveSignal(r)"
                 @change="onPriorityChange(r, $event)"
@@ -292,34 +292,34 @@ async function writeTenant(signal: SignalSummary) {
                 <option v-for="(label, val) in PRIO_LABEL" :key="val" :value="val">{{ label }}</option>
               </select>
             </div>
-            <p class="mb-0 mt-1 text-[13.5px] text-[var(--text-muted)]">{{ SIGNAL_TYPE_LABEL[r.signal_type] }} · {{ signalPlace(r) }}</p>
-            <p class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">Déclaré le <span class="font-mono">{{ formatDate(r.created_at) }}</span><template v-if="signalAuthor(r)"> par {{ signalAuthor(r) }}</template></p>
+            <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ SIGNAL_TYPE_LABEL[r.signal_type] }} · {{ signalPlace(r) }}</p>
+            <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">Déclaré le <span class="font-mono">{{ formatDate(r.created_at) }}</span><template v-if="signalAuthor(r)"> par {{ signalAuthor(r) }}</template></p>
           </div>
         </div>
 
-        <p class="mb-0 mt-4 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ r.description }}</p>
+        <p class="mb-0 mt-4 text-[15px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ r.description }}</p>
 
         <div v-if="r.attachment_count > 0" class="mt-3.5 flex flex-wrap gap-2">
           <button
             v-for="i in r.attachment_count"
             :key="i"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[12.5px] font-bold text-sand-900 disabled:opacity-60"
+            class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[14px] font-bold text-sand-900 disabled:opacity-60"
             :disabled="openingAttachment === `${r.id}-${i - 1}`"
             @click="openAttachment(r, i - 1)"
           ><Paperclip class="h-3.5 w-3.5" :stroke-width="1.9" />{{ openingAttachment === `${r.id}-${i - 1}` ? 'Ouverture…' : `Photo ${i}` }}</button>
         </div>
 
-        <p v-if="r.assigned_to" class="mb-0 mt-3.5 inline-flex items-center gap-1.5 text-[13px] text-[var(--text-muted)]"><UserRound class="h-4 w-4" :stroke-width="1.9" />Assigné à <strong class="text-[var(--text-primary)]">{{ r.assigned_to }}</strong></p>
-        <p v-if="r.resolution_notes" class="mb-0 mt-3.5 rounded-md border border-info-border bg-info-bg p-3.5 text-[13.5px] text-info-fg-deep [overflow-wrap:anywhere]">
+        <p v-if="r.assigned_to" class="mb-0 mt-3.5 inline-flex items-center gap-1.5 text-[14px] text-[var(--text-muted)]"><UserRound class="h-4 w-4" :stroke-width="1.9" />Assigné à <strong class="text-[var(--text-primary)]">{{ r.assigned_to }}</strong></p>
+        <p v-if="r.resolution_notes" class="mb-0 mt-3.5 rounded-md border border-info-border bg-info-bg p-3.5 text-[15px] text-info-fg-deep [overflow-wrap:anywhere]">
           <strong>{{ r.status === 'closed' ? 'Note de clôture :' : 'Résolution :' }}</strong> {{ r.resolution_notes }}
         </p>
 
         <!-- Résolution : note facultative transmise au locataire -->
         <div v-if="resolvingId === r.id" class="mt-3.5 rounded-md border border-[var(--border-default)] bg-[var(--surface-page)] p-3.5">
           <label class="block">
-            <span class="mb-[7px] block text-[12.5px] font-bold">Note transmise au locataire (facultative)</span>
-            <textarea v-model="resolutionNote" rows="2" maxlength="1000" placeholder="ex. Joint du robinet remplacé par le plombier le 28 septembre." class="w-full resize-none rounded-sm border border-[var(--border-default)] bg-white p-2.5 text-[13px] outline-none" />
+            <span class="mb-[7px] block text-[14px] font-bold">Note transmise au locataire (facultative)</span>
+            <textarea v-model="resolutionNote" rows="2" maxlength="1000" placeholder="ex. Joint du robinet remplacé par le plombier le 28 septembre." class="w-full resize-none rounded-sm border border-[var(--border-default)] bg-white p-2.5 text-[16px] outline-none" />
           </label>
           <div class="mt-2.5 flex flex-wrap gap-2">
             <CoreButton size="sm" :disabled="busyId === r.id" @click="confirmResolve(r)">Confirmer : résolu</CoreButton>
@@ -344,13 +344,13 @@ async function writeTenant(signal: SignalSummary) {
               v-for="reason in CLOSE_REASONS"
               :key="reason"
               type="button"
-              class="rounded-pill border px-3 py-1.5 text-[12.5px] font-semibold"
+              class="rounded-pill border px-3 py-1.5 text-[14px] font-semibold"
               :class="closeReason === reason ? 'border-danger-fg bg-white text-danger-fg' : 'border-danger-border bg-white text-[var(--text-secondary)]'"
               :aria-pressed="closeReason === reason"
               @click="closeReason = reason"
             >{{ reason }}</button>
           </div>
-          <textarea v-model="closeReason" rows="2" maxlength="1000" placeholder="Motif (obligatoire)" aria-label="Motif de clôture" class="w-full resize-none rounded-sm border border-[var(--border-default)] bg-white p-2.5 text-[13px] outline-none" />
+          <textarea v-model="closeReason" rows="2" maxlength="1000" placeholder="Motif (obligatoire)" aria-label="Motif de clôture" class="w-full resize-none rounded-sm border border-[var(--border-default)] bg-white p-2.5 text-[16px] outline-none" />
         </CoreInlineConfirm>
 
         <div v-if="isActiveSignal(r)" class="mt-4 flex flex-wrap gap-2 border-t border-sand-200 pt-4">
@@ -373,11 +373,11 @@ async function writeTenant(signal: SignalSummary) {
         </div>
 
         <div v-if="assigningId === r.id" class="mt-3 flex flex-wrap items-center gap-2">
-          <input v-model="assignName" placeholder="Nom de l'artisan ou du prestataire" aria-label="Assigné à" class="h-[42px] min-w-0 flex-[1_1_200px] rounded-md border border-[var(--border-default)] bg-white px-3 text-[13px] outline-none">
+          <input v-model="assignName" placeholder="Nom de l'artisan" aria-label="Assigné à" class="h-[42px] min-w-0 flex-[1_1_200px] rounded-md border border-[var(--border-default)] bg-white px-3 text-[16px] outline-none">
           <CoreButton size="sm" :disabled="!assignName.trim() || busyId === r.id" @click="submitAssign(r)">Enregistrer</CoreButton>
           <CoreButton size="sm" tone="secondary" @click="assigningId = null">Annuler</CoreButton>
         </div>
-        <p v-if="errors[r.id]" class="mb-0 mt-2.5 text-[13px] font-semibold text-danger-fg">{{ errors[r.id] }}</p>
+        <p v-if="errors[r.id]" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ errors[r.id] }}</p>
       </section>
     </div>
   </div>

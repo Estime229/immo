@@ -75,15 +75,15 @@ function firstPhoto(p: PropertySearchResult) {
     <div class="mb-4.5 flex flex-wrap items-center gap-2.5">
       <div class="flex h-[42px] min-w-0 flex-[1_1_220px] items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-4 focus-within:border-green-600 sm:max-w-[360px]">
         <Search class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
-        <input v-model="query" type="search" aria-label="Rechercher un bien" placeholder="Nom, quartier ou ville…" class="w-full min-w-0 bg-transparent text-[13.5px] outline-none placeholder:text-[var(--text-faint)]">
+        <input v-model="query" type="search" aria-label="Rechercher un bien" placeholder="Nom, quartier ou ville…" class="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-[var(--text-faint)]">
       </div>
-      <select v-model="statusFilter" aria-label="Visibilité" class="h-[42px] cursor-pointer rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-sand-900 outline-none">
+      <select v-model="statusFilter" aria-label="Visibilité" class="h-[42px] cursor-pointer rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[16px] font-semibold text-sand-900 outline-none">
         <option value="">Toutes les annonces</option>
         <option value="en-ligne">{{ LISTING_LABEL.online }}</option>
         <option value="hors-recherche">{{ LISTING_LABEL.full }}</option>
         <option value="incomplet">{{ LISTING_LABEL.incomplete }}</option>
       </select>
-      <button v-if="hasFilters" type="button" class="flex h-[42px] items-center gap-1.5 rounded-pill px-3 text-[13px] font-bold text-[var(--text-muted)] hover:text-danger-fg" @click="clearFilters">
+      <button v-if="hasFilters" type="button" class="flex h-[42px] items-center gap-1.5 rounded-pill px-3 text-[14px] font-bold text-[var(--text-muted)] hover:text-danger-fg" @click="clearFilters">
         <X class="h-3.5 w-3.5" :stroke-width="1.9" /> Effacer
       </button>
       <CoreButton size="sm" class="ml-auto inline-flex items-center gap-1.5" @click="addProperty">
@@ -104,7 +104,7 @@ function firstPhoto(p: PropertySearchResult) {
       <CoreButton class="inline-flex items-center gap-1.5" @click="addProperty"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" />Ajouter un bien</CoreButton>
     </ProEmptyPanel>
 
-    <div v-else-if="!filtered.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[13.5px] text-[var(--text-muted)]">
+    <div v-else-if="!filtered.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[15px] text-[var(--text-muted)]">
       <p class="m-0">Aucun bien ne correspond à cette recherche.</p>
       <button type="button" class="mt-2 font-bold text-green-700 underline" @click="clearFilters">Effacer la recherche et le filtre</button>
     </div>
@@ -122,29 +122,29 @@ function firstPhoto(p: PropertySearchResult) {
           <div v-if="p.is_suspended" class="flex items-start gap-2 border-b border-danger-border bg-danger-bg px-5 py-2.5">
             <TriangleAlert class="mt-px h-4 w-4 flex-none text-danger-fg" :stroke-width="1.9" />
             <div class="min-w-0">
-              <p class="m-0 text-xs font-bold text-danger-fg">Bien suspendu par Bayo</p>
-              <p v-if="p.suspended_reason" class="mb-0 mt-0.5 text-[11.5px] text-danger-fg-deep">{{ p.suspended_reason }}</p>
+              <p class="m-0 text-[13px] font-bold text-danger-fg">Bien suspendu par Bayo</p>
+              <p v-if="p.suspended_reason" class="mb-0 mt-0.5 text-[13px] text-danger-fg-deep">{{ p.suspended_reason }}</p>
             </div>
           </div>
           <div class="px-5 pb-4.5 pt-4">
-            <p class="m-0 truncate text-[15px] font-bold tracking-[-.01em]">{{ p.name }}</p>
-            <p class="mb-0 mt-0.5 truncate text-xs text-[var(--text-faint)]">{{ [p.neighborhood?.name, p.city?.name].filter(Boolean).join(', ') || 'Adresse non renseignée' }}</p>
+            <p class="m-0 truncate text-[16px] font-bold tracking-[-.01em]">{{ p.name }}</p>
+            <p class="mb-0 mt-0.5 truncate text-[13px] text-[var(--text-faint)]">{{ [p.neighborhood?.name, p.city?.name].filter(Boolean).join(', ') || 'Adresse non renseignée' }}</p>
             <div class="mt-3.5 flex flex-wrap gap-x-5 gap-y-2.5">
               <div>
-                <p class="m-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">Logements</p>
-                <p class="mb-0 mt-1 text-[13px] font-semibold">{{ unitsSummary(p) }}</p>
+                <p class="m-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">Logements</p>
+                <p class="mb-0 mt-1 text-[14px] font-semibold">{{ unitsSummary(p) }}</p>
               </div>
               <div v-if="p.units.length">
-                <p class="m-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">Loyers occupés / mois</p>
-                <p class="mb-0 mt-1 font-mono text-[13px] font-bold">{{ formatFcfaShort(monthlyRevenue(p)) }}</p>
+                <p class="m-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">Loyers occupés / mois</p>
+                <p class="mb-0 mt-1 font-mono text-[14px] font-bold">{{ formatFcfaShort(monthlyRevenue(p)) }}</p>
               </div>
             </div>
           </div>
         </NuxtLink>
         <!-- Bien sans logement : il n'apparaît nulle part tant qu'on n'en ajoute pas un -->
         <div v-if="!p.units.length" class="flex flex-wrap items-center gap-2.5 border-t border-warn-border bg-warn-bg px-5 py-3">
-          <p class="m-0 min-w-0 flex-1 text-[12.5px] font-semibold text-warn-fg-deep">Ajoutez un logement pour mettre l'annonce en ligne.</p>
-          <NuxtLink :to="{ path: '/pro/biens/fiche', query: { id: p.id, ajout: 'logement' } }" class="inline-flex items-center gap-1 rounded-pill border border-warn-border bg-white px-3.5 py-2 text-xs font-bold text-warn-fg-deep">
+          <p class="m-0 min-w-0 flex-1 basis-[200px] text-[14px] font-semibold text-warn-fg-deep">Ajoutez un logement pour mettre l'annonce en ligne.</p>
+          <NuxtLink :to="{ path: '/pro/biens/fiche', query: { id: p.id, ajout: 'logement' } }" class="inline-flex items-center gap-1 rounded-pill border border-warn-border bg-white px-3.5 py-2 text-[13px] font-bold text-warn-fg-deep">
             <Plus class="h-3.5 w-3.5" :stroke-width="1.9" /> Ajouter un logement
           </NuxtLink>
         </div>

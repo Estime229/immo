@@ -180,7 +180,6 @@ async function contactTenant(v: VisitSummary) {
 
 <template>
   <div class="animate-[im-fade_.3s_ease_backwards]">
-    <ProTenantsTabs />
     <div class="mb-4.5 max-w-full overflow-x-auto [&_button]:whitespace-nowrap">
       <FormsSegmentedControl :options="tabOptions" :model-value="tab" size="sm" @update:model-value="setTab" />
     </div>
@@ -195,11 +194,11 @@ async function contactTenant(v: VisitSummary) {
     </FeedbackAlertBanner>
 
     <template v-else>
-      <p v-if="doneNote" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ doneNote }}</p>
+      <p v-if="doneNote" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ doneNote }}</p>
       <div v-if="!rows.length" class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
         <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><component :is="EMPTY_ICON[tab]" class="h-5 w-5" :stroke-width="1.9" /></span>
-        <p class="mb-0 mt-3 max-w-[400px] text-[13.5px] text-[var(--text-muted)]">{{ TABS.find(t => t.key === tab)?.empty }}</p>
-        <NuxtLink v-if="tab === 'todo'" to="/pro/biens" class="mt-4 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[13px] font-bold text-sand-900">Voir mes biens</NuxtLink>
+        <p class="mb-0 mt-3 max-w-[400px] text-[15px] text-[var(--text-muted)]">{{ TABS.find(t => t.key === tab)?.empty }}</p>
+        <NuxtLink v-if="tab === 'todo'" to="/pro/biens" class="mt-4 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900">Voir mes biens</NuxtLink>
         <CoreButton v-else-if="tab !== 'history' && counts.todo" size="sm" tone="secondary" class="mt-4" @click="setTab('todo')">{{ counts.todo }} demande{{ counts.todo > 1 ? 's' : '' }} à traiter</CoreButton>
       </div>
 
@@ -214,17 +213,17 @@ async function contactTenant(v: VisitSummary) {
           <div class="flex flex-wrap items-center gap-4">
             <div class="flex h-[58px] w-[58px] flex-none flex-col items-center justify-center rounded-md bg-green-50">
               <span class="font-mono text-lg font-bold leading-none text-green-900">{{ dayOf(visitDate(v)) }}</span>
-              <span class="mt-0.5 text-[10.5px] font-bold uppercase text-green-700">{{ monthOf(visitDate(v)) }}</span>
+              <span class="mt-0.5 text-[13px] font-bold uppercase text-green-700">{{ monthOf(visitDate(v)) }}</span>
             </div>
             <div class="min-w-0 flex-[1_1_220px]">
               <div class="flex flex-wrap items-center gap-2.5">
-                <p class="m-0 text-sm font-bold">{{ tenantName(v) }}</p>
+                <p class="m-0 text-[15px] font-bold">{{ tenantName(v) }}</p>
                 <CoreBadge :tone="statusBadge(v).tone">{{ statusBadge(v).label }}</CoreBadge>
               </div>
-              <p class="mb-0 mt-1 text-[13.5px] text-[var(--text-muted)]">{{ v.unit?.name ?? 'Logement supprimé' }}<template v-if="v.unit?.property?.name"> · {{ v.unit.property.name }}</template></p>
-              <p class="mb-0 mt-0.5 text-xs text-[var(--text-faint)] first-letter:uppercase">{{ whenOf(visitDate(v)) }}<template v-if="visitMoved(v)"> · demandée pour le {{ whenOf(v.requested_at) }}</template></p>
-              <p v-if="v.note" class="mb-0 mt-1.5 line-clamp-4 text-[13px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ v.note }} »</p>
-              <p v-if="v.status === 'rejected' && v.rejection_reason" class="mb-0 mt-1 text-[13px] text-danger-fg [overflow-wrap:anywhere]">Motif : {{ v.rejection_reason }}</p>
+              <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ v.unit?.name ?? 'Logement supprimé' }}<template v-if="v.unit?.property?.name"> · {{ v.unit.property.name }}</template></p>
+              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)] first-letter:uppercase">{{ whenOf(visitDate(v)) }}<template v-if="visitMoved(v)"> · demandée pour le {{ whenOf(v.requested_at) }}</template></p>
+              <p v-if="v.note" class="mb-0 mt-1.5 line-clamp-4 text-[14px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ v.note }} »</p>
+              <p v-if="v.status === 'rejected' && v.rejection_reason" class="mb-0 mt-1 text-[14px] text-danger-fg [overflow-wrap:anywhere]">Motif : {{ v.rejection_reason }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <template v-if="tab === 'todo'">
@@ -241,7 +240,7 @@ async function contactTenant(v: VisitSummary) {
                 <span class="inline-flex items-center gap-1.5"><MessageCircle class="h-4 w-4" :stroke-width="1.9" />Écrire</span>
               </CoreButton>
               <!-- Suite naturelle d'une visite réussie (Lot 50) : le formulaire de bail arrive pré-rempli. -->
-              <NuxtLink v-if="v.status === 'completed' && v.tenant_id && v.unit" :to="`/pro/baux/nouveau?tenantId=${v.tenant_id}&unitId=${v.unit_id}`" class="inline-flex items-center gap-1.5 rounded-pill border border-green-600 bg-white px-4 py-[9px] text-[13px] font-bold text-green-700">
+              <NuxtLink v-if="v.status === 'completed' && v.tenant_id && v.unit" :to="`/pro/baux/nouveau?tenantId=${v.tenant_id}&unitId=${v.unit_id}`" class="inline-flex items-center gap-1.5 rounded-pill border border-green-600 bg-white px-4 py-[9px] text-[14px] font-bold text-green-700">
                 <FileSignature class="h-4 w-4" :stroke-width="1.9" />Proposer un bail
               </NuxtLink>
             </div>
@@ -249,15 +248,15 @@ async function contactTenant(v: VisitSummary) {
 
           <!-- Autre horaire / replanifier -->
           <div v-if="isOpen(v, 'propose') || isOpen(v, 'reschedule')" class="mt-3.5 rounded-md border border-[var(--border-default)] bg-[var(--surface-page)] p-3.5">
-            <p class="m-0 text-[13px] font-bold">{{ isOpen(v, 'propose') ? 'Confirmer à un autre horaire' : 'Nouvel horaire' }}</p>
+            <p class="m-0 text-[14px] font-bold">{{ isOpen(v, 'propose') ? 'Confirmer à un autre horaire' : 'Nouvel horaire' }}</p>
             <div class="mt-2.5 flex flex-wrap items-end gap-2">
               <label class="block">
-                <span class="mb-1 block text-[12px] font-bold">Date</span>
-                <input v-model="slotDate" type="date" :min="todayIso" class="h-[42px] rounded-md border border-[var(--border-default)] bg-white px-3 text-[13px] outline-none">
+                <span class="mb-1 block text-[13px] font-bold">Date</span>
+                <input v-model="slotDate" type="date" :min="todayIso" class="h-[42px] rounded-md border border-[var(--border-default)] bg-white px-3 text-[16px] outline-none">
               </label>
               <label class="block">
-                <span class="mb-1 block text-[12px] font-bold">Heure</span>
-                <select v-model="slotTime" class="h-[42px] rounded-md border border-[var(--border-default)] bg-white px-3 text-[13px]">
+                <span class="mb-1 block text-[13px] font-bold">Heure</span>
+                <select v-model="slotTime" class="h-[42px] rounded-md border border-[var(--border-default)] bg-white px-3 text-[16px]">
                   <option v-for="s in slots" :key="s" :value="s">{{ s.replace(':', ' h ') }}</option>
                 </select>
               </label>
@@ -283,13 +282,13 @@ async function contactTenant(v: VisitSummary) {
                 v-for="r in REASONS"
                 :key="r"
                 type="button"
-                class="rounded-pill border px-3 py-1.5 text-[12.5px] font-semibold"
+                class="rounded-pill border px-3 py-1.5 text-[14px] font-semibold"
                 :class="reason === r ? 'border-danger-fg bg-white text-danger-fg' : 'border-danger-border bg-white text-[var(--text-secondary)]'"
                 :aria-pressed="reason === r"
                 @click="reason = r"
               >{{ r }}</button>
             </div>
-            <textarea v-model="reason" rows="2" maxlength="300" placeholder="Motif communiqué au candidat (obligatoire)" aria-label="Motif du refus" class="w-full resize-none rounded-sm border border-[var(--border-default)] bg-white p-2.5 text-[13px] outline-none" />
+            <textarea v-model="reason" rows="2" maxlength="300" placeholder="Motif communiqué au candidat (obligatoire)" aria-label="Motif du refus" class="w-full resize-none rounded-sm border border-[var(--border-default)] bg-white p-2.5 text-[16px] outline-none" />
           </CoreInlineConfirm>
 
           <!-- Annulation -->
@@ -305,7 +304,7 @@ async function contactTenant(v: VisitSummary) {
             @cancel="panel = null"
           />
 
-          <p v-if="actionError?.id === v.id" class="mb-0 mt-2.5 text-[13px] font-semibold text-danger-fg">{{ actionError.message }}</p>
+          <p v-if="actionError?.id === v.id" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ actionError.message }}</p>
         </section>
       </div>
     </template>

@@ -127,7 +127,7 @@ async function confirmAccept() {
     accepting.value = null
     if (lease) await navigateTo(`/pro/baux/${lease.id}`)
     else {
-      flash.value = `${name(r)} est retenu : le bail brouillon est dans Baux, à relire puis envoyer.`
+      flash.value = `${name(r)} est retenu : le bail brouillon est dans Locations, à relire puis envoyer.`
       await load()
     }
   } catch (e) {
@@ -212,7 +212,6 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
 
 <template>
   <div class="animate-[im-fade_.3s_ease_backwards]">
-    <ProTenantsTabs />
     <div v-if="state === 'loading'" class="flex flex-col gap-4.5">
       <DataSkeletonCard v-for="i in 2" :key="i" :height="140" :lines="1" />
     </div>
@@ -222,31 +221,31 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
     </FeedbackAlertBanner>
     <div v-else-if="!requests.length" class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
       <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Inbox class="h-5 w-5" :stroke-width="1.9" /></span>
-      <p class="mb-0 mt-3 text-[15px] font-bold">Aucune candidature pour l'instant</p>
-      <p class="mx-auto mb-0 mt-1.5 max-w-[440px] text-[13.5px] text-[var(--text-muted)]">Les locataires vérifiés candidatent depuis l'annonce d'un logement au mois. En retenant un candidat, vous obtenez un bail prêt à relire et à envoyer.</p>
-      <NuxtLink to="/pro/biens" class="mt-4 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[13px] font-bold text-sand-900">Voir mes biens</NuxtLink>
+      <p class="mb-0 mt-3 text-[16px] font-bold">Aucune candidature pour l'instant</p>
+      <p class="mx-auto mb-0 mt-1.5 max-w-[440px] text-[15px] text-[var(--text-muted)]">Les locataires vérifiés candidatent depuis l'annonce d'un logement en location. En retenant un candidat, vous obtenez un bail prêt à relire et à envoyer.</p>
+      <NuxtLink to="/pro/biens" class="mt-4 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900">Voir mes biens</NuxtLink>
     </div>
 
     <template v-else>
       <div class="mb-4.5 max-w-full overflow-x-auto [&_button]:whitespace-nowrap">
         <FormsSegmentedControl :options="tabOptions" :model-value="tab" size="sm" @update:model-value="setTab" />
       </div>
-      <p v-if="flash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ flash }}</p>
-      <p v-if="actionError && !accepting && !rejecting" class="mb-4.5 mt-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger-fg">{{ actionError }}</p>
+      <p v-if="flash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ flash }}</p>
+      <p v-if="actionError && !accepting && !rejecting" class="mb-4.5 mt-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ actionError }}</p>
 
       <template v-if="tab === 'todo'">
         <div v-if="!pendingGroups.length" class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
           <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><UserCheck class="h-5 w-5" :stroke-width="1.9" /></span>
-          <p class="mb-0 mt-3 max-w-[380px] text-[13.5px] text-[var(--text-muted)]">Aucune candidature en attente : tout est traité.</p>
+          <p class="mb-0 mt-3 max-w-[380px] text-[15px] text-[var(--text-muted)]">Aucune candidature en attente : tout est traité.</p>
           <CoreButton v-if="done.length" size="sm" tone="secondary" class="mt-4" @click="setTab('done')">Voir les candidatures traitées</CoreButton>
         </div>
         <div class="flex flex-col gap-4.5">
           <section v-for="g in pendingGroups" :key="g.unitId" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 class="m-0 text-[15px] font-bold">{{ g.unit?.name ?? 'Logement supprimé' }}<template v-if="g.unit?.property?.name"> — {{ g.unit.property.name }}</template></h2>
-              <p class="m-0 text-xs text-[var(--text-faint)]">{{ g.pending }} candidat{{ g.pending > 1 ? 's' : '' }}<template v-if="g.unit"> · <span class="font-mono">{{ formatFcfa(Number(g.unit.price)) }}</span> / mois</template></p>
+              <h2 class="m-0 text-[16px] font-bold">{{ g.unit?.name ?? 'Logement supprimé' }}<template v-if="g.unit?.property?.name"> — {{ g.unit.property.name }}</template></h2>
+              <p class="m-0 text-[13px] text-[var(--text-faint)]">{{ g.pending }} candidat{{ g.pending > 1 ? 's' : '' }}<template v-if="g.unit"> · <span class="font-mono">{{ formatFcfa(Number(g.unit.price)) }}</span> / mois</template></p>
             </div>
-            <div v-if="conflictFor({ unit_id: g.unitId, desired_move_in_at: null })" class="mt-3 rounded-md border border-warn-border bg-warn-bg p-3.5 text-[13px] leading-[1.55] text-warn-fg-deep">
+            <div v-if="conflictFor({ unit_id: g.unitId, desired_move_in_at: null })" class="mt-3 rounded-md border border-warn-border bg-warn-bg p-3.5 text-[14px] leading-[1.55] text-warn-fg-deep">
               Un bail existe déjà sur ce logement ({{ conflictFor({ unit_id: g.unitId, desired_move_in_at: null })?.label }}). Retenir un candidat en créerait un second sur la même période<template v-if="g.requests.some(r => !conflictFor(r))"> — sauf pour un emménagement après le départ du locataire actuel</template>.
               <NuxtLink :to="`/pro/baux/${conflictFor({ unit_id: g.unitId, desired_move_in_at: null })?.id}`" class="font-bold underline">Voir ce bail</NuxtLink>
             </div>
@@ -261,30 +260,32 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
               <div class="flex flex-wrap items-center gap-2.5">
                 <CoreAvatar :name="name(r)" :avatar-url="r.tenant?.avatar_url" :size="36" />
                 <div class="min-w-0 flex-[1_1_180px]">
-                  <p class="m-0 text-sm font-bold">{{ name(r) }}</p>
-                  <p class="mb-0 mt-0.5 text-xs text-[var(--text-faint)] [overflow-wrap:anywhere]">
+                  <p class="m-0 text-[15px] font-bold">{{ name(r) }}</p>
+                  <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)] [overflow-wrap:anywhere]">
                     Candidature du <span class="font-mono">{{ formatDate(r.created_at) }}</span>
                   </p>
                   <!-- Coordonnées réservées aux candidats retenus (audit UX) : tant que la candidature attend,
                   l'échange passe par la messagerie Bayo. L'API les envoie malgré tout (voir hasContact). -->
-                  <p v-if="hasContact(r)" class="mb-0 mt-0.5 text-[11.5px] text-[var(--text-faint)]">Coordonnées visibles quand vous retenez ce candidat</p>
+                  <p v-if="hasContact(r)" class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">Coordonnées visibles quand vous retenez ce candidat</p>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
                   <CoreBadge v-if="r.tenant?.is_verified" tone="ok">Identité vérifiée</CoreBadge>
                   <CoreBadge v-if="r.tenant?.profile?.trust_badge" tone="ok">Badge de confiance</CoreBadge>
-                  <CoreBadge v-if="r.tenant?.profile" tone="neutral">Note <span class="font-mono">{{ r.tenant.profile.reputation_score }}</span>/5</CoreBadge>
+                  <!-- Un seul enfant : le badge espace ses enfants (« 4.6 /5 » avant), et la virgule décimale à la française. -->
+                  <CoreBadge v-if="r.tenant?.profile" tone="neutral"><span>Note <span class="font-mono">{{ Number(r.tenant.profile.reputation_score).toFixed(1).replace('.', ',') }}/5</span></span></CoreBadge>
                 </div>
               </div>
-              <p class="mb-0 mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+              <p class="mb-0 mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
                 <span class="inline-flex items-center gap-1.5 font-semibold" :class="visitLine(r).tone === 'ok' ? 'text-ok-fg' : visitLine(r).tone === 'warn' ? 'text-warn-fg' : 'text-[var(--text-muted)]'">
                   <CalendarCheck class="h-4 w-4" :stroke-width="1.9" />{{ visitLine(r).text }}
                 </span>
                 <span v-if="r.desired_move_in_at" class="text-[var(--text-muted)]">Emménagement souhaité le <span class="font-mono">{{ formatDate(r.desired_move_in_at) }}</span></span>
               </p>
-              <p v-if="r.message" class="mb-0 mt-2.5 rounded-md bg-[var(--surface-page)] p-3 text-[13.5px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ r.message }} »</p>
+              <!-- Retours à la ligne gardés : « Je viendrai… », « Ma situation… » puis le mot du candidat, chacun sur sa ligne. -->
+              <p v-if="r.message" class="mb-0 mt-2.5 whitespace-pre-line rounded-md bg-[var(--surface-page)] p-3 text-[15px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ r.message }} »</p>
               <div class="mt-3 flex flex-wrap gap-2">
                 <CoreButton size="sm" :disabled="!!conflictFor(r) || !r.unit" @click="accepting = r; actionError = ''">Retenir ce candidat</CoreButton>
-                <NuxtLink v-if="r.conversation_id" :to="`/pro/messages?conversation=${r.conversation_id}`" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[13px] font-bold text-sand-900">
+                <NuxtLink v-if="r.conversation_id" :to="`/pro/messages?conversation=${r.conversation_id}`" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900">
                   <MessageCircle class="h-4 w-4" :stroke-width="1.9" />Écrire
                 </NuxtLink>
                 <CoreButton size="sm" tone="ghost" @click="openReject(r)">Refuser</CoreButton>
@@ -297,15 +298,15 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
       <template v-else>
         <div v-if="!done.length" class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
           <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Inbox class="h-5 w-5" :stroke-width="1.9" /></span>
-          <p class="mb-0 mt-3 max-w-[380px] text-[13.5px] text-[var(--text-muted)]">Aucune candidature traitée pour l'instant : celles que vous retenez ou refusez apparaîtront ici.</p>
+          <p class="mb-0 mt-3 max-w-[380px] text-[15px] text-[var(--text-muted)]">Aucune candidature traitée pour l'instant : celles que vous retenez ou refusez apparaîtront ici.</p>
         </div>
         <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5.5 py-2">
           <div v-for="r in done" :id="`request-${r.id}`" :key="r.id" class="flex flex-wrap items-center gap-3 border-b border-sand-200 py-3 last:border-b-0" :class="r.id === highlight ? '-mx-2.5 rounded-md bg-green-50 px-2.5' : ''">
             <CoreAvatar :name="name(r)" :avatar-url="r.tenant?.avatar_url" :size="34" />
             <div class="min-w-0 flex-[1_1_200px]">
-              <p class="m-0 text-sm font-bold">{{ name(r) }} <span class="font-normal text-[var(--text-muted)]">· {{ r.unit?.name ?? 'logement supprimé' }}</span></p>
-              <p class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">{{ CANDIDATURE_LABEL[r.status] }}<template v-if="r.responded_at"> le <span class="font-mono">{{ formatDate(r.responded_at) }}</span></template></p>
-              <p v-if="r.status === 'accepted' && hasContact(r)" class="mb-0 mt-0.5 text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+              <p class="m-0 text-[15px] font-bold">{{ name(r) }} <span class="font-normal text-[var(--text-muted)]">· {{ r.unit?.name ?? 'logement supprimé' }}</span></p>
+              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">{{ CANDIDATURE_LABEL[r.status] }}<template v-if="r.responded_at"> le <span class="font-mono">{{ formatDate(r.responded_at) }}</span></template></p>
+              <p v-if="r.status === 'accepted' && hasContact(r)" class="mb-0 mt-0.5 text-[13px] text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                 <template v-if="r.tenant?.email">{{ r.tenant.email }}</template>
                 <template v-if="r.tenant?.email && r.tenant?.phone_number"> · </template>
                 <span v-if="r.tenant?.phone_number" class="font-mono">{{ r.tenant.phone_number }}</span>
@@ -313,7 +314,7 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
             </div>
             <CoreBadge v-if="r.status === 'accepted' && leaseNeedsSending(r)" tone="warn">Bail à envoyer</CoreBadge>
             <CoreBadge v-else :tone="CANDIDATURE_TONE[r.status]">{{ CANDIDATURE_LABEL[r.status] }}</CoreBadge>
-            <NuxtLink v-if="r.status === 'accepted' && leaseLinkFor(r)" :to="leaseLinkFor(r) ?? ''" class="inline-flex items-center gap-1 text-[12.5px] font-bold text-green-700">
+            <NuxtLink v-if="r.status === 'accepted' && leaseLinkFor(r)" :to="leaseLinkFor(r) ?? ''" class="inline-flex items-center gap-1 text-[14px] font-bold text-green-700">
               <FileSignature class="h-4 w-4" :stroke-width="1.9" />{{ leaseNeedsSending(r) ? 'Relire et envoyer' : 'Voir le bail' }}
             </NuxtLink>
           </div>
@@ -324,9 +325,9 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
     <!-- Retenir : récapitulatif avant l'action définitive -->
     <CoreModal :open="!!(accepting && acceptPreview && acceptStart)" :title="accepting ? `Retenir ${name(accepting)} ?` : ''" width="500px" @close="accepting = null">
       <template v-if="accepting && acceptPreview && acceptStart">
-        <ul class="m-0 list-disc space-y-1.5 pl-5 text-[13.5px] leading-[1.55] text-[var(--text-secondary)]">
+        <ul class="m-0 list-disc space-y-1.5 pl-5 text-[15px] leading-[1.55] text-[var(--text-secondary)]">
           <li>Un <strong>bail brouillon</strong> est préparé ; vous le relisez puis l'envoyez pour signature.</li>
-          <li>Le logement est <strong>bloqué dans votre calendrier</strong> à partir du {{ formatDate(acceptStart.date) }} ; il ne sera marqué <strong>loué</strong> qu'une fois le bail signé et le paiement d'entrée reçu.</li>
+          <li>Le logement est <strong>bloqué dans votre calendrier</strong> à partir du {{ formatDate(acceptStart.date) }} ; il ne sera marqué <strong>loué</strong> qu'une fois le bail signé, puis la caution et l'avance payées.</li>
           <li v-if="others">{{ others > 1 ? `Les ${others} autres candidatures en attente sont refusées` : "L'autre candidature en attente est refusée" }} ; leurs auteurs sont prévenus.</li>
           <li>C'est définitif : l'application ne permet pas de revenir en arrière.</li>
         </ul>
@@ -336,9 +337,9 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
           <DataMoneyLine v-if="acceptPreview.advance" :label="`Avance (${acceptPreview.advanceMonths} mois)`" :value="formatFcfa(acceptPreview.advance)" />
           <DataMoneyLine label="Début du bail" :value="formatDate(acceptStart.date)" total />
         </div>
-        <p v-if="acceptStart.past" class="mb-0 mt-2.5 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[13px] text-warn-fg-deep">La date souhaitée par le candidat est passée : modifiez la date de début dans le brouillon avant de l'envoyer.</p>
-        <p v-if="acceptPreview.prepaidIgnored" class="mb-0 mt-2.5 text-xs text-[var(--text-faint)]">Les loyers prépayés prévus sur le logement ne sont pas repris dans ce brouillon.</p>
-        <p v-if="actionError" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ actionError }}</p>
+        <p v-if="acceptStart.past" class="mb-0 mt-2.5 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] text-warn-fg-deep">La date souhaitée par le candidat est passée : modifiez la date de début dans le brouillon avant de l'envoyer.</p>
+        <p v-if="acceptPreview.prepaidIgnored" class="mb-0 mt-2.5 text-[13px] text-[var(--text-faint)]">Les loyers payés d'avance prévus sur le logement ne sont pas repris dans ce brouillon.</p>
+        <p v-if="actionError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ actionError }}</p>
       </template>
       <template #footer>
         <div class="flex flex-wrap justify-end gap-2.5">
@@ -352,30 +353,30 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
     <CoreModal :open="!!rejecting" :title="rejecting ? `Refuser la candidature de ${name(rejecting)} ?` : ''" width="500px" :dirty="rejectMessage !== rejectInitial" @close="rejecting = null">
       <template v-if="rejecting">
         <template v-if="messageSent[rejecting.id]">
-          <p class="m-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">Votre message est déjà parti. Il reste à enregistrer le refus.</p>
+          <p class="m-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">Votre message est déjà parti. Il reste à enregistrer le refus.</p>
         </template>
         <template v-else-if="rejecting.conversation_id">
-          <p class="m-0 text-[13.5px] leading-[1.6] text-[var(--text-muted)]">L'application ne prévient pas le candidat d'un refus : ce message lui est envoyé dans votre conversation, qui est ensuite archivée.</p>
-          <p class="mb-2 mt-4 text-[12.5px] font-bold">Motif</p>
+          <p class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">L'application ne prévient pas le candidat d'un refus : ce message lui est envoyé dans votre conversation, qui est ensuite archivée.</p>
+          <p class="mb-2 mt-4 text-[14px] font-bold">Motif</p>
           <div class="flex flex-wrap gap-1.5">
             <button
               v-for="reason in REJECT_REASONS"
               :key="reason"
               type="button"
-              class="rounded-pill border px-3 py-1.5 text-left text-[12.5px] font-semibold"
+              class="rounded-pill border px-3 py-1.5 text-left text-[14px] font-semibold"
               :class="rejectReason === reason ? 'border-green-600 bg-green-50 text-green-800' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)]'"
               :aria-pressed="rejectReason === reason"
               @click="pickReason(reason)"
             >{{ reason }}</button>
           </div>
           <label class="mt-3.5 block">
-            <span class="mb-[7px] block text-[12.5px] font-bold">Message au candidat</span>
-            <textarea v-model="rejectMessage" rows="4" maxlength="1000" placeholder="Choisissez un motif ci-dessus, ou écrivez le vôtre." class="w-full resize-none rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3 text-sm outline-none" />
-            <span class="mt-[7px] block text-[12.5px] text-[var(--text-faint)]">Obligatoire : le candidat saura pourquoi sa candidature n'est pas retenue.</span>
+            <span class="mb-[7px] block text-[14px] font-bold">Message au candidat</span>
+            <textarea v-model="rejectMessage" rows="4" maxlength="1000" placeholder="Choisissez un motif ci-dessus, ou écrivez le vôtre." class="w-full resize-none rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3 text-[16px] outline-none" />
+            <span class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Obligatoire : le candidat saura pourquoi sa candidature n'est pas retenue.</span>
           </label>
         </template>
-        <p v-else class="m-0 text-[13.5px] leading-[1.6] text-[var(--text-muted)]">Aucune conversation n'est ouverte avec ce candidat : l'application ne pourra pas lui envoyer de message, et ne le prévient pas d'un refus.</p>
-        <p v-if="actionError" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ actionError }}</p>
+        <p v-else class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">Aucune conversation n'est ouverte avec ce candidat : l'application ne pourra pas lui envoyer de message, et ne le prévient pas d'un refus.</p>
+        <p v-if="actionError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ actionError }}</p>
       </template>
       <template #footer>
         <div class="flex flex-wrap justify-end gap-2.5">

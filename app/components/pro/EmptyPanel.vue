@@ -23,8 +23,8 @@ withDefaults(defineProps<{
     <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700">
       <component :is="icon" class="h-5 w-5" :stroke-width="1.9" />
     </span>
-    <p class="mb-0 mt-3.5 text-[15px] font-bold text-[var(--text-primary)]">{{ title }}</p>
-    <p v-if="text" class="mx-auto mb-0 mt-1.5 max-w-[440px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">{{ text }}</p>
+    <p class="mb-0 mt-3.5 text-[16px] font-bold text-[var(--text-primary)]">{{ title }}</p>
+    <p v-if="text" class="mx-auto mb-0 mt-1.5 max-w-[440px] text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ text }}</p>
     <div v-if="$slots.default" class="mt-4.5 flex flex-wrap justify-center gap-2.5">
       <slot />
     </div>

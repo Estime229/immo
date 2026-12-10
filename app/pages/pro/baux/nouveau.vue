@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, FileText, UserRound } from '@lucide/vue'
+import { ArrowLeft, ChevronDown, FileText, UserRound } from '@lucide/vue'
 import type { PropertySearchResult } from '~/types/property'
 import type { LeaseBillingFrequency, LeaseContractType } from '~/types/tenant'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
@@ -103,6 +103,16 @@ const contractModel = computed({ get: () => contractType.value as string, set: (
 const CONTRACT_OPTIONS = CONTRACT_TYPES.map(c => ({ value: c, label: CONTRACT_TYPE_LABEL[c]! }))
 const depositAck = ref(false)
 const noticePeriod = ref('3')
+/**
+ * Fréquence, modèle de contrat et préavis ont des valeurs par défaut (mensuel, standard, 3 mois) :
+ * rangés derrière « Options avancées » (audit « utilisateur le moins instruit », #10).
+ */
+const showAdvanced = ref(false)
+/** Caution habituelle proposée d'un toucher : 2 mois de loyer, comme la valeur par défaut des logements. */
+const suggestedDeposit = computed(() => {
+  const rent = Number(monthlyRent.value)
+  return billingFrequency.value === 'monthly' && rent > 0 ? rent * 2 : 0
+})
 
 /**
  * Loyer pré-rempli depuis la grille tarifaire de la fréquence choisie (celle
@@ -164,6 +174,8 @@ async function submit() {
     tenantId: tenantId.value, unitId: unitId.value, rent: monthlyRent.value, deposit: depositAmount.value,
     startDate: startDate.value, endDate: endDate.value, noticePeriod: noticePeriod.value
   }) ?? (depositExceeds.value && !depositAck.value ? "Confirmez l'accord des deux parties pour une caution au-delà de 3 mois de loyer." : '')
+  // Une erreur sur un champ replié (préavis) : on déplie les options avancées pour qu'il soit visible.
+  if (/préavis/i.test(errorMessage.value)) showAdvanced.value = true
   if (errorMessage.value || !unit) return
   loading.value = true
   try {
@@ -200,48 +212,48 @@ function fmtDate(iso: string) {
 
 <template>
   <div class="animate-[im-fade_.3s_ease_backwards]">
-    <NuxtLink to="/pro/baux" class="mb-4 inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700">
-      <ArrowLeft class="h-4 w-4" :stroke-width="1.9" /> Tous les baux
+    <NuxtLink to="/pro/baux" class="mb-4 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700">
+      <ArrowLeft class="h-4 w-4" :stroke-width="1.9" /> Toutes les locations
     </NuxtLink>
 
     <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div class="flex min-w-0 flex-col gap-4.5">
         <!-- Parties -->
         <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-          <h2 class="m-0 text-[15px] font-bold">Locataire et logement</h2>
-          <p class="mb-4 mt-1 text-[13.5px] text-[var(--text-muted)]">Le bail est créé en brouillon : rien n'est envoyé au locataire avant que vous ne le signiez.</p>
+          <h2 class="m-0 text-[16px] font-bold">Locataire et logement</h2>
+          <p class="mb-4 mt-1 text-[15px] text-[var(--text-muted)]">Le bail est créé en brouillon : rien n'est envoyé au locataire avant que vous ne le signiez.</p>
 
           <div v-if="candidatesState === 'loading'" class="h-[72px] animate-pulse rounded-md bg-sand-100" />
           <template v-else-if="tenantCandidates.length">
             <FormsSelect v-model="tenantId" label="Locataire" placeholder="Choisir parmi vos candidatures, visites et conversations" :options="tenantOptions" class="[&_select]:w-full" />
-            <p class="mb-0 mt-[7px] text-[12.5px] text-[var(--text-faint)]">Le locataire doit avoir un compte Bayo : il signera et paiera son entrée en ligne.</p>
+            <p class="mb-0 mt-[7px] text-[14px] text-[var(--text-faint)]">Le locataire doit avoir un compte Bayo : il signera et paiera la caution et l'avance en ligne.</p>
           </template>
           <div v-else class="flex items-start gap-3 rounded-md border border-dashed border-[var(--border-default)] p-4">
             <span class="grid h-[46px] w-[46px] flex-none place-items-center rounded-pill bg-green-50 text-green-700"><UserRound class="h-5 w-5" :stroke-width="1.9" /></span>
             <div class="min-w-0">
-              <p class="m-0 text-sm font-bold">Aucun locataire à proposer pour l'instant</p>
-              <p class="mb-0 mt-1 text-[13px] leading-[1.55] text-[var(--text-muted)]">Un locataire apparaît ici dès qu'il a candidaté, visité un de vos logements ou vous a écrit.</p>
-              <div class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] font-bold">
+              <p class="m-0 text-[15px] font-bold">Aucun locataire à proposer pour l'instant</p>
+              <p class="mb-0 mt-1 text-[14px] leading-[1.55] text-[var(--text-muted)]">Un locataire apparaît ici dès qu'il a candidaté, visité un de vos logements ou vous a écrit.</p>
+              <div class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[14px] font-bold">
                 <NuxtLink to="/pro/candidatures" class="text-green-700">Candidatures</NuxtLink>
                 <NuxtLink to="/pro/visites" class="text-green-700">Visites</NuxtLink>
                 <NuxtLink to="/pro/messages" class="text-green-700">Messages</NuxtLink>
               </div>
             </div>
           </div>
-          <p v-if="candidatesPartial" class="mb-0 mt-2 text-[12.5px] font-semibold text-warn-fg">
+          <p v-if="candidatesPartial" class="mb-0 mt-2 text-[14px] font-semibold text-warn-fg">
             Une partie de vos candidatures, visites ou conversations n'a pas pu être lue : la liste peut être incomplète.
             <button type="button" class="font-bold underline" @click="loadCandidates">Réessayer</button>
           </p>
 
           <div class="mt-4">
             <div v-if="unitsState === 'loading'" class="h-[72px] animate-pulse rounded-md bg-sand-100" />
-            <p v-else-if="unitsState === 'error'" class="m-0 text-[13px] font-semibold text-danger-fg">
+            <p v-else-if="unitsState === 'error'" class="m-0 text-[14px] font-semibold text-danger-fg">
               Impossible de charger vos logements. <button type="button" class="font-bold underline" @click="loadUnits">Réessayer</button>
             </p>
             <template v-else-if="myUnits.length">
               <FormsSelect v-model="unitId" label="Logement" placeholder="Choisir un de vos logements" :options="unitOptions" class="[&_select]:w-full" />
             </template>
-            <p v-else class="m-0 text-[13px] text-[var(--text-muted)]">
+            <p v-else class="m-0 text-[14px] text-[var(--text-muted)]">
               Vous n'avez encore aucun logement. <NuxtLink to="/pro/biens/ajouter" class="font-bold text-green-700">Ajouter un bien</NuxtLink>
             </p>
           </div>
@@ -249,48 +261,71 @@ function fmtDate(iso: string) {
 
         <!-- Conditions -->
         <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-          <h2 class="m-0 mb-4 text-[15px] font-bold">Conditions</h2>
+          <h2 class="m-0 mb-4 text-[16px] font-bold">Conditions</h2>
           <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <FormsSelect v-model="frequencyModel" label="Fréquence de paiement" :options="FREQUENCY_OPTIONS" class="[&_select]:w-full" />
-            <FormsInput :model-value="monthlyRent" label="Loyer par période (FCFA)" type="number" mono :hint="rentHint || undefined" @update:model-value="onRentInput" />
-            <FormsInput v-model="depositAmount" label="Caution (FCFA)" type="number" mono hint="Conservée par Bayo pendant tout le bail. 0 si aucune." />
+            <FormsMoneyInput :model-value="monthlyRent" :label="`Loyer ${RENT_SUFFIX[billingFrequency]}`" :hint="rentHint || undefined" @update:model-value="onRentInput" />
             <div>
-              <FormsSelect v-model="contractModel" label="Modèle de contrat" :options="CONTRACT_OPTIONS" class="[&_select]:w-full" />
-              <p class="mb-0 mt-[7px] text-[12.5px] text-[var(--text-faint)]">{{ CONTRACT_TYPE_HINT[contractType] }}</p>
+              <FormsMoneyInput v-model="depositAmount" label="Caution" hint="Gardée par Bayo pendant tout le bail. 0 si aucune." />
+              <button
+                v-if="suggestedDeposit && Number(depositAmount) !== suggestedDeposit"
+                type="button"
+                class="mt-2 inline-flex min-h-11 items-center rounded-pill border border-[var(--border-default)] bg-white px-4 text-[14px] font-bold hover:border-green-600"
+                @click="depositAmount = String(suggestedDeposit)"
+              >2 mois de loyer : {{ formatFcfa(suggestedDeposit) }}</button>
             </div>
           </div>
-          <p class="mb-0 mt-3 text-[12.5px] leading-[1.55] text-[var(--text-muted)]">{{ CONTRACT_TYPE_HELP }}</p>
 
           <div v-if="depositExceeds" class="mt-4 rounded-md border border-warn-border bg-warn-bg p-4">
-            <p class="m-0 text-[13.5px] font-bold text-warn-fg-deep">Caution supérieure au plafond légal</p>
-            <p class="mb-3 mt-1.5 text-[13px] leading-[1.55] text-warn-fg-deep">La Loi 2022-30 plafonne la caution à 3 mois de loyer hors charges. Vous demandez l'équivalent de <span class="font-mono">{{ depositMonths.toFixed(1).replace('.', ',') }}</span> mois : il faut l'accord explicite des deux parties.</p>
+            <p class="m-0 text-[15px] font-bold text-warn-fg-deep">Caution supérieure au plafond légal</p>
+            <p class="mb-3 mt-1.5 text-[14px] leading-[1.55] text-warn-fg-deep">La Loi 2022-30 plafonne la caution à 3 mois de loyer hors charges. Vous demandez l'équivalent de <span class="font-mono">{{ depositMonths.toFixed(1).replace('.', ',') }}</span> mois : il faut l'accord explicite des deux parties.</p>
             <FormsToggle v-model="depositAck" label="Je confirme cet accord dérogatoire des deux parties" />
           </div>
         </section>
 
         <!-- Dates -->
         <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-          <h2 class="m-0 mb-4 text-[15px] font-bold">Durée</h2>
+          <h2 class="m-0 mb-4 text-[16px] font-bold">Durée</h2>
           <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <FormsInput v-model="startDate" label="Date de début" type="date" />
             <FormsInput v-model="endDate" label="Date de fin (facultatif)" type="date" hint="Vide : durée indéterminée." />
-            <FormsInput v-model="noticePeriod" label="Préavis du locataire (mois)" type="number" mono hint="Entre 1 et 12 mois." />
           </div>
-          <p v-if="startWarning" class="mb-0 mt-3.5 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[12.5px] text-warn-fg">{{ startWarning }}</p>
+          <p v-if="startWarning" class="mb-0 mt-3.5 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] text-warn-fg">{{ startWarning }}</p>
+        </section>
+
+        <!-- Options avancées : valeurs par défaut suffisantes dans la plupart des cas -->
+        <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <button type="button" class="flex min-h-11 w-full items-center justify-between gap-3 text-left" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">
+            <span>
+              <span class="block text-[16px] font-bold">Options avancées</span>
+              <span class="mt-0.5 block text-[14px] text-[var(--text-muted)]">Loyer {{ RENT_SUFFIX[billingFrequency] }} · contrat {{ (CONTRACT_TYPE_LABEL[contractType] ?? '').toLowerCase() }} · préavis {{ noticePeriod || '3' }} mois</span>
+            </span>
+            <ChevronDown class="h-5 w-5 flex-none text-[var(--text-faint)] transition-transform" :class="showAdvanced ? 'rotate-180' : ''" :stroke-width="1.9" />
+          </button>
+          <template v-if="showAdvanced">
+            <div class="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <FormsSelect v-model="frequencyModel" label="Fréquence de paiement" :options="FREQUENCY_OPTIONS" class="[&_select]:w-full" />
+              <FormsInput v-model="noticePeriod" label="Préavis du locataire (mois)" type="number" mono hint="Entre 1 et 12 mois." />
+              <div class="sm:col-span-2">
+                <FormsSelect v-model="contractModel" label="Modèle de contrat" :options="CONTRACT_OPTIONS" class="[&_select]:w-full" />
+                <p class="mb-0 mt-[7px] text-[14px] text-[var(--text-faint)]">{{ CONTRACT_TYPE_HINT[contractType] }}</p>
+              </div>
+            </div>
+            <p class="mb-0 mt-3 text-[14px] leading-[1.55] text-[var(--text-muted)]">{{ CONTRACT_TYPE_HELP }}</p>
+          </template>
         </section>
       </div>
 
       <!-- Récapitulatif et action -->
       <aside class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 lg:sticky lg:top-[94px]">
-        <h2 class="m-0 text-[15px] font-bold">Récapitulatif</h2>
+        <h2 class="m-0 text-[16px] font-bold">Récapitulatif</h2>
         <div class="mt-3 flex flex-col">
           <div class="flex items-center gap-3 border-b border-sand-200 py-3">
             <UserRound class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
-            <p class="m-0 min-w-0 flex-1 truncate text-[13.5px]" :class="selectedTenant ? 'font-bold' : 'text-[var(--text-faint)]'">{{ selectedTenant?.name ?? 'Locataire à choisir' }}</p>
+            <p class="m-0 min-w-0 flex-1 truncate text-[15px]" :class="selectedTenant ? 'font-bold' : 'text-[var(--text-faint)]'">{{ selectedTenant?.name ?? 'Locataire à choisir' }}</p>
           </div>
           <div class="flex items-center gap-3 border-b border-sand-200 py-3">
             <FileText class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
-            <p class="m-0 min-w-0 flex-1 truncate text-[13.5px]" :class="selectedUnit ? 'font-bold' : 'text-[var(--text-faint)]'">{{ selectedUnit?.label ?? 'Logement à choisir' }}</p>
+            <p class="m-0 min-w-0 flex-1 truncate text-[15px]" :class="selectedUnit ? 'font-bold' : 'text-[var(--text-faint)]'">{{ selectedUnit?.label ?? 'Logement à choisir' }}</p>
           </div>
         </div>
         <div class="mt-2">
@@ -300,10 +335,10 @@ function fmtDate(iso: string) {
           <DataMoneyLine label="Contrat" :value="CONTRACT_TYPE_LABEL[contractType] ?? ''" />
         </div>
 
-        <p v-if="errorMessage" class="mb-0 mt-4 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger-fg">{{ errorMessage }}</p>
+        <p v-if="errorMessage" class="mb-0 mt-4 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
         <CoreButton full-width class="mt-4.5" :disabled="!!missing || loading" @click="submit">{{ loading ? 'Création…' : 'Créer le bail en brouillon' }}</CoreButton>
-        <p v-if="missing" class="mb-0 mt-2 text-center text-[12.5px] font-semibold text-[var(--text-muted)]">{{ missing }}</p>
-        <p class="mb-0 mt-3 text-xs leading-[1.5] text-[var(--text-faint)]">Ensuite : vous relisez le contrat, puis vous l'envoyez, ce qui vaut votre signature. Dès sa création, le logement est bloqué dans votre calendrier sur cette période.</p>
+        <p v-if="missing" class="mb-0 mt-2 text-center text-[14px] font-semibold text-[var(--text-muted)]">{{ missing }}</p>
+        <p class="mb-0 mt-3 text-[13px] leading-[1.5] text-[var(--text-faint)]">Ensuite : vous relisez le contrat, puis vous l'envoyez, ce qui vaut votre signature. Dès sa création, le logement est bloqué dans votre calendrier sur cette période.</p>
       </aside>
     </div>
   </div>

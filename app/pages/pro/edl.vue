@@ -25,6 +25,8 @@ interface EdlRow {
   inventory: InventoryDetail | null
   /** Réservation dont la retenue attend un état des lieux (`requires_booking_inventory`). */
   required?: boolean
+  /** Date de l'entrée ou de la sortie : à statut égal, la plus proche (ou la plus en retard) passe devant. */
+  date: string
 }
 
 function tenantName(p?: { first_name?: string | null; last_name?: string | null; email?: string }) {
@@ -59,36 +61,39 @@ async function load() {
       const invs = await inventoriesApi.fetchByLease(l.id).catch(() => [] as InventoryDetail[])
       const unit = l.unit?.name ?? 'logement supprimé'
       const phase = leasePhase(l)
-      out.push({ key: `${l.id}-entry`, title: `Entrée — ${unit}`, meta: `Bail · ${tenantName(l.tenant)}`, tenant: tenantName(l.tenant), leaseId: l.id, type: 'entry', inventory: pickInventory(invs, 'entry') })
+      out.push({ key: `${l.id}-entry`, title: `Entrée — ${unit}`, meta: `Bail · ${tenantName(l.tenant)}`, tenant: tenantName(l.tenant), leaseId: l.id, type: 'entry', inventory: pickInventory(invs, 'entry'), date: l.start_date })
       // Sortie : dès le préavis (on la prépare avant le départ), ou si elle existe déjà.
       const exit = pickInventory(invs, 'exit')
       if (phase === 'notice' || phase === 'terminated' || exit) {
-        out.push({ key: `${l.id}-exit`, title: `Sortie — ${unit}`, meta: phase === 'notice' ? `Préavis donné · ${tenantName(l.tenant)}` : `Bail · ${tenantName(l.tenant)}`, tenant: tenantName(l.tenant), leaseId: l.id, type: 'exit', inventory: exit })
+        out.push({ key: `${l.id}-exit`, title: `Sortie — ${unit}`, meta: phase === 'notice' ? `Préavis donné · ${tenantName(l.tenant)}` : `Bail · ${tenantName(l.tenant)}`, tenant: tenantName(l.tenant), leaseId: l.id, type: 'exit', inventory: exit, date: l.end_date ?? l.start_date })
       }
     }))
     const bookingCandidates = bookings.filter((b: LandlordBookingSummary) => b.status === 'confirmed')
     await Promise.all(bookingCandidates.map(async b => {
       const invs = await inventoriesApi.fetchByBooking(b.id).catch(() => [] as InventoryDetail[])
-      const checkIn = new Date(b.check_in).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
-      out.push({
+      const checkIn = new Date(b.check_in).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+      const phase = bookingPhase(b)
+      const entry = pickInventory(invs, 'entry')
+      // Séjour terminé sans état des lieux d'arrivée : il est trop tard pour le faire, seul le départ reste utile.
+      if (entry || phase !== 'past') out.push({
         key: `${b.id}-entry`,
         title: `Arrivée du ${checkIn} — ${b.unit?.name ?? 'logement supprimé'}`,
         meta: `Séjour · ${tenantName(b.tenant)}`,
         tenant: tenantName(b.tenant),
         bookingId: b.id,
         type: 'entry',
-        inventory: pickInventory(invs, 'entry'),
-        required: !!b.unit?.requires_booking_inventory
+        inventory: entry,
+        required: !!b.unit?.requires_booking_inventory,
+        date: b.check_in
       })
       // Départ : proposé dès le début du séjour (l'API l'accepte), pour constater l'état au check-out.
       const exit = pickInventory(invs, 'exit')
-      const phase = bookingPhase(b)
       if (exit || phase === 'ongoing' || phase === 'past') {
-        const checkOut = new Date(b.check_out).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
-        out.push({ key: `${b.id}-exit`, title: `Départ du ${checkOut} — ${b.unit?.name ?? 'logement supprimé'}`, meta: `Séjour · ${tenantName(b.tenant)}`, tenant: tenantName(b.tenant), bookingId: b.id, type: 'exit', inventory: exit })
+        const checkOut = new Date(b.check_out).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+        out.push({ key: `${b.id}-exit`, title: `Départ du ${checkOut} — ${b.unit?.name ?? 'logement supprimé'}`, meta: `Séjour · ${tenantName(b.tenant)}`, tenant: tenantName(b.tenant), bookingId: b.id, type: 'exit', inventory: exit, date: b.check_out })
       }
     }))
-    rows.value = out.sort((a, b) => rank(a) - rank(b))
+    rows.value = out.sort((a, b) => rank(a) - rank(b) || a.date.localeCompare(b.date))
     state.value = rows.value.length ? 'success' : 'empty'
     openFromQuery()
   } catch {
@@ -181,20 +186,20 @@ function onSaved() {
     </FeedbackAlertBanner>
 
     <ProEmptyPanel v-else-if="state === 'empty'" :icon="ClipboardCheck" title="Aucun état des lieux à faire" text="Un état des lieux se rattache à un bail signé ou à un séjour confirmé. Il apparaîtra ici dès que l'un des deux existe.">
-      <NuxtLink to="/pro/baux" class="inline-flex items-center rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[14px] font-bold text-sand-900">Voir mes baux</NuxtLink>
+      <NuxtLink to="/pro/baux" class="inline-flex items-center rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-sand-900">Voir mes locations</NuxtLink>
     </ProEmptyPanel>
 
     <template v-else>
-      <p class="mb-4.5 mt-0 text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
+      <p class="mb-4.5 mt-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
         Faites l'état des lieux d'entrée à la remise des clés et celui de sortie au départ, idéalement ensemble : chacun signe sur son téléphone. Une fois signé des deux côtés, il ne peut plus être modifié.
       </p>
-      <p v-if="queryMiss" class="mb-4 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[13px] font-semibold text-warn-fg">
+      <p v-if="queryMiss" class="mb-4 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] font-semibold text-warn-fg">
         L'état des lieux demandé par le lien n'est pas dans votre liste : le bail ou le séjour n'est peut-être plus actif.
       </p>
       <div class="mb-4.5 max-w-full overflow-x-auto">
         <FormsSegmentedControl v-model="tabModel" :options="tabOptions" size="sm" class="whitespace-nowrap" />
       </div>
-      <p v-if="!shown.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[13.5px] text-[var(--text-muted)]">
+      <p v-if="!shown.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[15px] text-[var(--text-muted)]">
         {{ tab === 'todo' ? 'Rien à faire pour l\'instant : tout est envoyé ou signé.' : tab === 'waiting' ? 'Aucun état des lieux en attente du locataire.' : 'Aucun état des lieux signé pour l\'instant.' }}
       </p>
       <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5.5 py-2">
@@ -205,16 +210,16 @@ function onSaved() {
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <p class="m-0 text-sm font-bold">{{ r.title }}</p>
+              <p class="m-0 text-[15px] font-bold">{{ r.title }}</p>
               <CoreBadge :tone="badge(r).tone">{{ badge(r).label }}</CoreBadge>
             </div>
-            <p class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">
+            <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">
               {{ r.meta }}<template v-if="r.required && !r.inventory"> · la retenue du séjour n'est versée qu'une fois l'état des lieux fait</template>
             </p>
           </div>
           <div class="flex flex-none items-center gap-1">
-            <NuxtLink v-if="r.leaseId" :to="`/pro/baux/${r.leaseId}`" class="inline-flex items-center gap-1 rounded-pill px-3 py-2 text-xs font-bold text-[var(--text-secondary)] hover:bg-sand-100"><FileText class="h-3.5 w-3.5" :stroke-width="1.9" />Bail</NuxtLink>
-            <NuxtLink v-else-if="r.bookingId" :to="{ path: '/pro/reservations', query: { booking: r.bookingId } }" class="inline-flex items-center gap-1 rounded-pill px-3 py-2 text-xs font-bold text-[var(--text-secondary)] hover:bg-sand-100">Séjour</NuxtLink>
+            <NuxtLink v-if="r.leaseId" :to="`/pro/baux/${r.leaseId}`" class="inline-flex items-center gap-1 rounded-pill px-3 py-2 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-sand-100"><FileText class="h-3.5 w-3.5" :stroke-width="1.9" />Voir le bail</NuxtLink>
+            <NuxtLink v-else-if="r.bookingId" :to="{ path: '/pro/reservations', query: { booking: r.bookingId } }" class="inline-flex items-center gap-1 rounded-pill px-3 py-2 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-sand-100">Voir le séjour</NuxtLink>
             <CoreButton size="sm" tone="secondary" @click="editing = r">{{ r.inventory ? 'Ouvrir' : 'Commencer' }}</CoreButton>
           </div>
         </div>

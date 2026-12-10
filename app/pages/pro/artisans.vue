@@ -259,7 +259,7 @@ function toggleInvite() {
       </CoreButton>
     </div>
 
-    <p v-if="flash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ flash }}</p>
+    <p v-if="flash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ flash }}</p>
 
     <!-- ===== Interventions ===== -->
     <template v-if="tab === 'interventions'">
@@ -272,7 +272,7 @@ function toggleInvite() {
       </FeedbackAlertBanner>
       <div v-else-if="block.state.value === 'empty'" class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
         <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Wrench class="h-5 w-5" :stroke-width="1.9" /></span>
-        <p class="mb-0 mt-3 max-w-[400px] text-[13.5px] text-[var(--text-muted)]">Aucune demande d'intervention pour l'instant. Choisissez un artisan dans l'annuaire, ou publiez un poste ouvert aux artisans du métier.</p>
+        <p class="mb-0 mt-3 max-w-[400px] text-[15px] text-[var(--text-muted)]">Aucune demande d'intervention pour l'instant. Choisissez un artisan dans l'annuaire, ou publiez un poste ouvert aux artisans du métier.</p>
         <CoreButton size="sm" tone="secondary" class="mt-4" @click="setTab('annuaire')">Parcourir l'annuaire</CoreButton>
       </div>
       <div v-else class="flex flex-col gap-4.5">
@@ -287,18 +287,18 @@ function toggleInvite() {
             <span class="grid h-[42px] w-[42px] flex-none place-items-center rounded-md bg-info-bg text-info-fg"><Wrench class="h-[18px] w-[18px]" :stroke-width="1.9" /></span>
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2.5">
-                <p class="m-0 text-[15px] font-bold">{{ tradeLabel(r.trade_reference_id) }}</p>
+                <p class="m-0 text-[16px] font-bold">{{ tradeLabel(r.trade_reference_id) }}</p>
                 <CoreBadge :tone="statusTone(r)">{{ statusLabel(r) }}</CoreBadge>
               </div>
-              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-muted)]">{{ r.unit?.name ?? 'Logement' }} · demandée le <span class="font-mono">{{ formatDate(r.created_at) }}</span></p>
-              <p class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">
+              <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ r.unit?.name ?? 'Logement' }} · demandée le <span class="font-mono">{{ formatDate(r.created_at) }}</span></p>
+              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">
                 <template v-if="r.target_artisan">Envoyée à {{ targetArtisanName(r) }}</template>
                 <template v-else>Poste ouvert{{ r.restricted_to_partners ? ' à vos partenaires' : '' }} · {{ postingCandidates(r).length }} candidature{{ postingCandidates(r).length > 1 ? 's' : '' }}</template>
               </p>
             </div>
           </div>
-          <p class="mb-0 mt-3.5 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ r.description }}</p>
-          <p v-if="r.status === 'in_progress' && r.retained_amount !== null && r.retained_amount !== undefined" class="mb-0 mt-2.5 text-[13px] leading-[1.55] text-[var(--text-muted)]">
+          <p class="mb-0 mt-3.5 text-[15px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ r.description }}</p>
+          <p v-if="r.status === 'in_progress' && r.retained_amount !== null && r.retained_amount !== undefined" class="mb-0 mt-2.5 text-[14px] leading-[1.55] text-[var(--text-muted)]">
             Payée : la part retenue (<span class="font-mono">{{ formatFcfa(Number(r.retained_amount)) }}</span>) est conservée par Bayo jusqu'à la fin de la garantie. L'artisan marque l'intervention terminée une fois le travail fait.
           </p>
 
@@ -315,20 +315,20 @@ function toggleInvite() {
           <div v-else class="mt-4 flex flex-wrap items-center gap-2 border-t border-sand-200 pt-4">
             <CoreButton v-if="r.status === 'agreed'" size="sm" @click="openPayModal(r)">Payer l'intervention</CoreButton>
             <CoreButton v-if="r.target_artisan_id && (r.status === 'open' || r.status === 'agreed')" size="sm" tone="secondary" @click="toggleExpand(r)">{{ expandedId === r.id ? 'Masquer les offres' : 'Voir les offres' }}</CoreButton>
-            <NuxtLink v-if="r.conversation_id" :to="`/pro/messages?conversation=${r.conversation_id}`" class="rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[13px] font-bold text-sand-900">Conversation</NuxtLink>
+            <NuxtLink v-if="r.conversation_id" :to="`/pro/messages?conversation=${r.conversation_id}`" class="rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900">Conversation</NuxtLink>
             <CoreButton v-if="canReview(r) && !reviewed[r.id]" size="sm" tone="secondary" @click="reviewingId = reviewingId === r.id ? null : r.id">Laisser un avis</CoreButton>
-            <span v-else-if="reviewed[r.id]" class="inline-flex items-center gap-1 text-[13px] font-semibold text-ok-fg"><Check class="h-4 w-4" :stroke-width="2" />Avis envoyé</span>
+            <span v-else-if="reviewed[r.id]" class="inline-flex items-center gap-1 text-[14px] font-semibold text-ok-fg"><Check class="h-4 w-4" :stroke-width="2" />Avis envoyé</span>
             <CoreButton v-if="canCancel(r)" size="sm" tone="ghost" @click="confirming = r.id; actionError = null">{{ r.target_artisan_id ? 'Annuler la demande' : 'Annuler le poste' }}</CoreButton>
           </div>
 
           <div v-if="reviewingId === r.id" class="mt-3.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] p-4">
-            <p class="mb-2 mt-0 text-[12.5px] font-bold">Note</p>
+            <p class="mb-2 mt-0 text-[14px] font-bold">Note</p>
             <div class="mb-3 flex gap-1" role="radiogroup" aria-label="Note sur 5">
               <button v-for="n in 5" :key="n" type="button" :aria-label="`${n} sur 5`" :aria-checked="n === reviewRating" role="radio" class="p-0.5" @click="reviewRating = n">
                 <Star class="h-6 w-6" :class="n <= reviewRating ? 'text-warn-fg' : 'text-sand-300'" :fill="n <= reviewRating ? 'currentColor' : 'none'" :stroke-width="1.6" />
               </button>
             </div>
-            <textarea v-model="reviewComment" maxlength="1000" placeholder="Votre commentaire (facultatif), visible sur le profil de l'artisan" class="min-h-[64px] w-full resize-y rounded-md border border-[var(--border-default)] bg-white p-3 text-[13.5px] outline-none" />
+            <textarea v-model="reviewComment" maxlength="1000" placeholder="Votre commentaire (facultatif), visible sur le profil de l'artisan" class="min-h-[64px] w-full resize-y rounded-md border border-[var(--border-default)] bg-white p-3 text-[16px] outline-none" />
             <div class="mt-3 flex flex-wrap gap-2">
               <CoreButton size="sm" :disabled="busyId === r.id" @click="submitReview(r)">{{ busyId === r.id ? 'Envoi…' : "Publier l'avis" }}</CoreButton>
               <CoreButton size="sm" tone="secondary" @click="reviewingId = null">Annuler</CoreButton>
@@ -339,7 +339,7 @@ function toggleInvite() {
           <div v-if="!r.target_artisan_id && postingCandidates(r).length" class="mt-3.5 flex flex-col gap-2.5">
             <div v-for="c in postingCandidates(r)" :key="c.id" class="rounded-md border border-[var(--border-subtle)] p-3.5">
               <div class="flex flex-wrap items-center gap-2">
-                <p class="m-0 min-w-0 flex-1 text-[13.5px] font-bold">Candidature de {{ targetArtisanName(c) }}</p>
+                <p class="m-0 min-w-[180px] flex-1 text-[15px] font-bold">Candidature de {{ targetArtisanName(c) }}</p>
                 <CoreBadge :tone="statusTone(c)">{{ statusLabel(c) }}</CoreBadge>
               </div>
               <ArtisanOfferPanel v-if="c.status === 'open' || c.status === 'agreed'" :request="c" side="requester" @changed="block.load" />
@@ -349,7 +349,7 @@ function toggleInvite() {
 
           <ArtisanOfferPanel v-if="expandedId === r.id && r.target_artisan_id && (r.status === 'open' || r.status === 'agreed')" :request="r" side="requester" @changed="block.load" />
           <ArtisanDisputePanel v-if="r.status === 'completed' || r.status === 'closed'" :request="r" side="requester" @changed="block.load" />
-          <p v-if="actionError?.id === r.id" class="mb-0 mt-2.5 text-[13px] font-semibold text-danger-fg">{{ actionError.message }}</p>
+          <p v-if="actionError?.id === r.id" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ actionError.message }}</p>
         </section>
 
         <section v-for="c in retainedCandidates" :id="`request-${c.id}`" :key="c.id" class="rounded-2xl border bg-white p-5.5" :class="c.id === highlight ? 'border-green-600 ring-2 ring-green-100' : 'border-[var(--border-subtle)]'">
@@ -357,10 +357,10 @@ function toggleInvite() {
             <span class="grid h-[42px] w-[42px] flex-none place-items-center rounded-md bg-info-bg text-info-fg"><Wrench class="h-[18px] w-[18px]" :stroke-width="1.9" /></span>
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2.5">
-                <p class="m-0 text-[15px] font-bold">{{ tradeLabel(c.trade_reference_id) }}</p>
+                <p class="m-0 text-[16px] font-bold">{{ tradeLabel(c.trade_reference_id) }}</p>
                 <CoreBadge :tone="statusTone(c)">{{ statusLabel(c) }}</CoreBadge>
               </div>
-              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-muted)]">{{ c.unit?.name ?? 'Logement' }} · candidat retenu : {{ targetArtisanName(c) }}</p>
+              <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ c.unit?.name ?? 'Logement' }} · candidat retenu : {{ targetArtisanName(c) }}</p>
             </div>
           </div>
           <ArtisanDisputePanel v-if="c.status === 'completed' || c.status === 'closed'" :request="c" side="requester" @changed="block.load" />
@@ -379,7 +379,7 @@ function toggleInvite() {
           v-for="t in trades"
           :key="t.id"
           type="button"
-          class="h-[38px] rounded-pill border px-3.5 text-[13px] font-semibold transition-colors"
+          class="h-[38px] rounded-pill border px-3.5 text-[14px] font-semibold transition-colors"
           :class="dirTradeId === t.id ? 'border-green-600 bg-green-600 text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)]'"
           :aria-pressed="dirTradeId === t.id"
           @click="dirTradeId = t.id"
@@ -396,7 +396,7 @@ function toggleInvite() {
         </FeedbackAlertBanner>
         <div v-else-if="dirBlock.state.value === 'empty'" class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
           <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Search class="h-5 w-5" :stroke-width="1.9" /></span>
-          <p class="mb-0 mt-3 max-w-[400px] text-[13.5px] text-[var(--text-muted)]">Aucun artisan inscrit en {{ tradeLabel(dirTradeId).toLowerCase() }} pour l'instant. Un poste ouvert sera visible des artisans de ce métier dès leur inscription.</p>
+          <p class="mb-0 mt-3 max-w-[400px] text-[15px] text-[var(--text-muted)]">Aucun artisan inscrit en {{ tradeLabel(dirTradeId).toLowerCase() }} pour l'instant. Un poste ouvert sera visible des artisans de ce métier dès leur inscription.</p>
           <CoreButton size="sm" tone="secondary" class="mt-4" @click="openRequest">Publier un poste ouvert</CoreButton>
         </div>
         <div v-else class="grid grid-cols-1 gap-4.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -404,15 +404,15 @@ function toggleInvite() {
             <div class="flex items-center gap-3">
               <CoreAvatar :name="artisanName(a)" :avatar-url="a.avatar_url" :size="44" color="var(--color-green-700)" />
               <div class="min-w-0">
-                <p class="m-0 flex items-center gap-1.5 text-sm font-bold">{{ artisanName(a) }}<BadgeCheck v-if="a.trust_badge" class="h-4 w-4 flex-none text-green-600" :stroke-width="1.9" aria-label="Badge de confiance" /></p>
-                <p class="mb-0 mt-0.5 flex flex-wrap items-center gap-1 text-xs text-[var(--text-faint)]">
-                  <template v-if="a.reputation_score !== null"><Star class="h-3.5 w-3.5 text-warn-fg" fill="currentColor" :stroke-width="1.6" /><span class="font-mono">{{ a.reputation_score.toFixed(1) }}</span> · {{ a.review_count }} avis</template>
+                <p class="m-0 flex items-center gap-1.5 text-[15px] font-bold">{{ artisanName(a) }}<BadgeCheck v-if="a.trust_badge" class="h-4 w-4 flex-none text-green-600" :stroke-width="1.9" aria-label="Badge de confiance" /></p>
+                <p class="mb-0 mt-0.5 flex flex-wrap items-center gap-1 text-[13px] text-[var(--text-faint)]">
+                  <template v-if="a.reputation_score !== null"><Star class="h-3.5 w-3.5 text-warn-fg" fill="currentColor" :stroke-width="1.6" /><span class="font-mono">{{ a.reputation_score.toFixed(1).replace('.', ',') }}</span> · {{ a.review_count }} avis</template>
                   <template v-else>Aucun avis pour l'instant</template>
                   <template v-if="a.years_experience"> · {{ a.years_experience }} ans d'expérience</template>
                 </p>
               </div>
             </div>
-            <p v-if="a.bio" class="mb-0 mt-3 line-clamp-3 text-[13px] leading-[1.55] text-[var(--text-secondary)]">{{ a.bio }}</p>
+            <p v-if="a.bio" class="mb-0 mt-3 line-clamp-3 text-[14px] leading-[1.55] text-[var(--text-secondary)]">{{ a.bio }}</p>
             <div class="mt-auto flex flex-wrap items-center gap-2 pt-4">
               <CoreButton size="sm" tone="secondary" @click="requestFrom(a)">
                 <span class="inline-flex items-center gap-1.5"><CoreLockIcon v-if="!canAct" />Demander une intervention</span>
@@ -422,7 +422,7 @@ function toggleInvite() {
                 <span class="inline-flex items-center gap-1.5"><Handshake class="h-4 w-4" :stroke-width="1.9" />{{ busyId === a.user_id ? 'Envoi…' : 'Inviter comme partenaire' }}</span>
               </CoreButton>
             </div>
-            <p v-if="actionError?.id === a.user_id" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ actionError.message }}</p>
+            <p v-if="actionError?.id === a.user_id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ actionError.message }}</p>
           </section>
         </div>
       </template>
@@ -433,8 +433,8 @@ function toggleInvite() {
       <section class="mb-4.5 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
         <div class="flex flex-wrap items-center gap-3">
           <div class="min-w-0 flex-[1_1_260px]">
-            <h2 class="m-0 text-[15px] font-bold">Vos artisans partenaires</h2>
-            <p class="mb-0 mt-1 text-[13.5px] text-[var(--text-muted)]">Un partenaire accède aux postes que vous réservez à vos partenaires. Il accepte ou refuse votre invitation depuis son espace.</p>
+            <h2 class="m-0 text-[16px] font-bold">Vos artisans partenaires</h2>
+            <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Un partenaire accède aux postes que vous réservez à vos partenaires. Il accepte ou refuse votre invitation depuis son espace.</p>
           </div>
           <CoreButton size="sm" tone="secondary" @click="toggleInvite">
             <span class="inline-flex items-center gap-1.5"><Plus v-if="!inviting" class="h-4 w-4" :stroke-width="2" />{{ inviting ? 'Fermer la recherche' : 'Inviter un partenaire' }}</span>
@@ -442,35 +442,35 @@ function toggleInvite() {
         </div>
 
         <div v-if="inviting" class="mt-4 border-t border-sand-200 pt-4">
-          <p class="mb-2 mt-0 text-[12.5px] font-bold">Métier</p>
-          <p v-if="tradesState === 'error'" class="m-0 text-[13px] font-semibold text-danger-fg">Liste des métiers indisponible. <button type="button" class="font-bold underline" @click="loadTrades">Réessayer</button></p>
+          <p class="mb-2 mt-0 text-[14px] font-bold">Métier</p>
+          <p v-if="tradesState === 'error'" class="m-0 text-[14px] font-semibold text-danger-fg">Liste des métiers indisponible. <button type="button" class="font-bold underline" @click="loadTrades">Réessayer</button></p>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="t in trades"
               :key="t.id"
               type="button"
-              class="h-[36px] rounded-pill border px-3.5 text-[12.5px] font-semibold transition-colors"
+              class="h-[36px] rounded-pill border px-3.5 text-[14px] font-semibold transition-colors"
               :class="inviteTradeId === t.id ? 'border-green-600 bg-green-600 text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)]'"
               :aria-pressed="inviteTradeId === t.id"
               @click="inviteTradeId = t.id"
             >{{ t.labels.fr }}</button>
           </div>
           <div class="mt-3.5">
-            <p v-if="!inviteTradeId" class="m-0 text-[13px] text-[var(--text-muted)]">Choisissez un métier pour voir les artisans inscrits.</p>
+            <p v-if="!inviteTradeId" class="m-0 text-[14px] text-[var(--text-muted)]">Choisissez un métier pour voir les artisans inscrits.</p>
             <div v-else-if="inviteBlock.state.value === 'loading' || inviteBlock.state.value === 'idle'" class="flex flex-col gap-2">
               <DataSkeletonCard v-for="i in 2" :key="i" :height="52" :lines="0" />
             </div>
-            <p v-else-if="inviteBlock.state.value === 'error'" class="m-0 text-[13px] font-semibold text-danger-fg">Les artisans n'ont pas pu être chargés. <button type="button" class="font-bold underline" @click="inviteBlock.load">Réessayer</button></p>
-            <p v-else-if="inviteBlock.state.value === 'empty'" class="m-0 text-[13px] text-[var(--text-muted)]">Aucun artisan inscrit pour ce métier pour l'instant.</p>
+            <p v-else-if="inviteBlock.state.value === 'error'" class="m-0 text-[14px] font-semibold text-danger-fg">Les artisans n'ont pas pu être chargés. <button type="button" class="font-bold underline" @click="inviteBlock.load">Réessayer</button></p>
+            <p v-else-if="inviteBlock.state.value === 'empty'" class="m-0 text-[14px] text-[var(--text-muted)]">Aucun artisan inscrit pour ce métier pour l'instant.</p>
             <template v-else>
               <div v-for="a in inviteBlock.items.value" :key="a.user_id" class="border-b border-sand-200 py-3 last:border-b-0">
                 <div class="flex flex-wrap items-center gap-3">
                   <CoreAvatar :name="artisanName(a)" :avatar-url="a.avatar_url" :size="34" color="var(--color-green-700)" />
-                  <p class="m-0 min-w-0 flex-1 text-sm font-bold">{{ artisanName(a) }}</p>
+                  <p class="m-0 min-w-0 flex-1 basis-[200px] text-[15px] font-bold">{{ artisanName(a) }}</p>
                   <CoreBadge v-if="partnershipWith(a.user_id)" :tone="PART_STATUS[partnershipWith(a.user_id)!.status]?.tone ?? 'neutral'">{{ PART_STATUS[partnershipWith(a.user_id)!.status]?.label }}</CoreBadge>
                   <CoreButton v-else size="sm" tone="secondary" :disabled="busyId === a.user_id" @click="invite(a)">{{ busyId === a.user_id ? 'Envoi…' : 'Inviter' }}</CoreButton>
                 </div>
-                <p v-if="actionError?.id === a.user_id" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ actionError.message }}</p>
+                <p v-if="actionError?.id === a.user_id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ actionError.message }}</p>
               </div>
             </template>
           </div>
@@ -486,15 +486,15 @@ function toggleInvite() {
       </FeedbackAlertBanner>
       <div v-else-if="partBlock.state.value === 'empty'" class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
         <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Handshake class="h-5 w-5" :stroke-width="1.9" /></span>
-        <p class="mb-0 mt-3 max-w-[380px] text-[13.5px] text-[var(--text-muted)]">Aucun partenariat pour l'instant. Invitez les artisans avec qui vous travaillez déjà, depuis la recherche ci-dessus ou l'annuaire.</p>
+        <p class="mb-0 mt-3 max-w-[380px] text-[15px] text-[var(--text-muted)]">Aucun partenariat pour l'instant. Invitez les artisans avec qui vous travaillez déjà, depuis la recherche ci-dessus ou l'annuaire.</p>
       </div>
       <div v-else class="grid grid-cols-1 gap-4.5 sm:grid-cols-2 lg:grid-cols-3">
         <section v-for="p in partSorted" :key="p.id" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
           <div class="flex items-center gap-3">
             <CoreAvatar :name="partnershipArtisanName(p)" :avatar-url="p.artisan?.avatar_url" :size="40" color="var(--color-green-700)" />
             <div class="min-w-0 flex-1">
-              <p class="m-0 text-sm font-bold">{{ partnershipArtisanName(p) }}</p>
-              <p v-if="p.artisan?.trade_reference_id" class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">{{ tradeLabel(p.artisan.trade_reference_id) }}</p>
+              <p class="m-0 text-[15px] font-bold">{{ partnershipArtisanName(p) }}</p>
+              <p v-if="p.artisan?.trade_reference_id" class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">{{ tradeLabel(p.artisan.trade_reference_id) }}</p>
             </div>
             <CoreBadge :tone="PART_STATUS[p.status]?.tone ?? 'neutral'">{{ PART_STATUS[p.status]?.label ?? 'Statut inconnu' }}</CoreBadge>
           </div>
@@ -511,7 +511,7 @@ function toggleInvite() {
             />
             <CoreButton v-else size="sm" tone="ghost" class="mt-3" @click="confirming = p.id; actionError = null">{{ p.status === 'pending' ? "Annuler l'invitation" : 'Mettre fin au partenariat' }}</CoreButton>
           </template>
-          <p v-if="actionError?.id === p.id" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ actionError.message }}</p>
+          <p v-if="actionError?.id === p.id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ actionError.message }}</p>
         </section>
       </div>
     </template>

@@ -181,32 +181,32 @@ const chosenName = computed(() => {
 </script>
 
 <template>
-  <CoreModal :open="open" :title="step === 'form' ? 'Demander une intervention' : 'Demande publiée'" width="520px" :dirty="dirty" @close="close">
+  <CoreModal :open="open" :title="step === 'form' ? 'Demander une intervention' : mode === 'direct' ? 'Demande envoyée' : 'Poste publié'" width="520px" :dirty="dirty" @close="close">
     <div v-if="step === 'form'" class="flex flex-col gap-4">
       <label class="block">
-        <span class="mb-[7px] block text-[12.5px] font-bold">Logement concerné</span>
-        <select v-model="unitId" :disabled="unitsState !== 'ready' || !units.length" class="h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-3.5 text-sm text-sand-900" @change="touched = true">
+        <span class="mb-[7px] block text-[14px] font-bold">Logement concerné</span>
+        <select v-model="unitId" :disabled="unitsState !== 'ready' || !units.length" class="h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-3.5 text-[16px] text-sand-900" @change="touched = true">
           <option v-if="unitsState === 'loading'" value="">Chargement de vos logements…</option>
           <option v-else-if="!units.length" value="">Aucun logement</option>
           <option v-for="u in units" :key="u.id" :value="u.id">{{ u.label }}</option>
         </select>
-        <span v-if="unitsState === 'error'" class="mt-[7px] block text-[12.5px] font-semibold text-danger-fg">
+        <span v-if="unitsState === 'error'" class="mt-[7px] block text-[14px] font-semibold text-danger-fg">
           Vos logements n'ont pas pu être chargés. <button type="button" class="font-bold underline" @click="loadUnits">Réessayer</button>
         </span>
-        <span v-else-if="unitsState === 'ready' && !units.length" class="mt-[7px] block text-[12.5px] text-[var(--text-faint)]">
+        <span v-else-if="unitsState === 'ready' && !units.length" class="mt-[7px] block text-[14px] text-[var(--text-faint)]">
           Une intervention se rattache à un logement. <NuxtLink to="/pro/biens/ajouter" class="font-bold text-green-700" @click="close">Ajouter un bien</NuxtLink>
         </span>
       </label>
 
       <div>
-        <p class="mb-[7px] mt-0 text-[12.5px] font-bold">Métier</p>
-        <p v-if="!trades.length" class="m-0 text-[12.5px] text-[var(--text-muted)]">Liste des métiers indisponible pour le moment.</p>
+        <p class="mb-[7px] mt-0 text-[14px] font-bold">Métier</p>
+        <p v-if="!trades.length" class="m-0 text-[14px] text-[var(--text-muted)]">Liste des métiers indisponible pour le moment.</p>
         <div class="flex flex-wrap gap-2">
           <button
             v-for="t in trades"
             :key="t.id"
             type="button"
-            class="rounded-pill border px-3.5 py-2 text-[13px] font-semibold transition-colors"
+            class="rounded-pill border px-3.5 py-2 text-[14px] font-semibold transition-colors"
             :class="tradeId === t.id ? 'border-green-600 bg-green-600 text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)]'"
             :aria-pressed="tradeId === t.id"
             @click="pickTrade(t.id)"
@@ -215,17 +215,17 @@ const chosenName = computed(() => {
       </div>
 
       <div>
-        <p class="mb-[7px] mt-0 text-[12.5px] font-bold">Destinataire</p>
+        <p class="mb-[7px] mt-0 text-[14px] font-bold">Destinataire</p>
         <FormsSegmentedControl :model-value="mode" :options="MODES" size="sm" @update:model-value="setMode" />
         <div class="mt-3">
           <template v-if="mode === 'direct'">
             <div v-if="artisansState === 'loading'" class="flex flex-col gap-2">
               <DataSkeletonCard v-for="i in 2" :key="i" :height="58" :lines="0" />
             </div>
-            <p v-else-if="artisansState === 'error'" class="m-0 text-[13px] font-semibold text-danger-fg">
+            <p v-else-if="artisansState === 'error'" class="m-0 text-[14px] font-semibold text-danger-fg">
               Les artisans n'ont pas pu être chargés. <button type="button" class="font-bold underline" @click="loadArtisans">Réessayer</button>
             </p>
-            <p v-else-if="!artisans.length" class="m-0 text-[13px] text-[var(--text-muted)]">
+            <p v-else-if="!artisans.length" class="m-0 text-[14px] text-[var(--text-muted)]">
               Aucun artisan inscrit pour ce métier. Publiez plutôt un <button type="button" class="font-bold text-green-700" @click="setMode('open')">poste ouvert</button>.
             </p>
             <div v-else class="flex max-h-[260px] flex-col gap-2 overflow-y-auto">
@@ -240,9 +240,9 @@ const chosenName = computed(() => {
               >
                 <CoreAvatar :name="artisanName(a)" :avatar-url="a.avatar_url" :size="34" color="var(--color-green-700)" />
                 <span class="min-w-0 flex-1">
-                  <span class="block text-[13.5px] font-bold">{{ artisanName(a) }}</span>
-                  <span class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-[var(--text-faint)]">
-                    <template v-if="a.reputation_score !== null"><Star class="h-3.5 w-3.5 text-warn-fg" :stroke-width="1.9" /><span class="font-mono">{{ a.reputation_score.toFixed(1) }}</span> · {{ a.review_count }} avis</template>
+                  <span class="block text-[15px] font-bold">{{ artisanName(a) }}</span>
+                  <span class="mt-0.5 flex flex-wrap items-center gap-1 text-[13px] text-[var(--text-faint)]">
+                    <template v-if="a.reputation_score !== null"><Star class="h-3.5 w-3.5 text-warn-fg" :stroke-width="1.9" /><span class="font-mono">{{ a.reputation_score.toFixed(1).replace('.', ',') }}</span> · {{ a.review_count }} avis</template>
                     <template v-else>Aucun avis pour l'instant</template>
                     <template v-if="a.years_experience"> · {{ a.years_experience }} ans d'expérience</template>
                   </span>
@@ -250,7 +250,7 @@ const chosenName = computed(() => {
               </button>
             </div>
           </template>
-          <label v-else class="flex cursor-pointer items-center gap-2.5 text-[13.5px] text-[var(--text-secondary)]">
+          <label v-else class="flex cursor-pointer items-center gap-2.5 text-[15px] text-[var(--text-secondary)]">
             <input v-model="restrictedToPartners" type="checkbox" class="h-4 w-4 accent-green-600" @change="touched = true">
             Réserver à mes artisans partenaires
           </label>
@@ -258,31 +258,30 @@ const chosenName = computed(() => {
       </div>
 
       <label class="block">
-        <span class="mb-[7px] block text-[12.5px] font-bold">Description des travaux</span>
-        <textarea v-model="description" maxlength="2000" placeholder="Précisez la nature de l'intervention…" class="min-h-[90px] w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3.5 text-sm outline-none" />
-        <span class="mt-[7px] block text-[12.5px] text-[var(--text-faint)]">Visible par {{ mode === 'direct' ? "l'artisan choisi" : 'les artisans du métier' }}.</span>
+        <span class="mb-[7px] block text-[14px] font-bold">Description des travaux</span>
+        <textarea v-model="description" maxlength="2000" placeholder="Précisez la nature de l'intervention…" class="min-h-[90px] w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3.5 text-[16px] outline-none" />
+        <span class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Visible par {{ mode === 'direct' ? "l'artisan choisi" : 'les artisans du métier' }}.</span>
       </label>
 
-      <p v-if="errorMessage" class="m-0 text-[13px] font-semibold text-danger-fg">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="m-0 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
     </div>
 
     <div v-else class="flex flex-col items-center px-1 py-2 text-center">
       <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><CircleCheck class="h-6 w-6" :stroke-width="1.9" /></span>
-      <p class="mb-0 mt-3.5 text-[15px] font-bold">Demande publiée</p>
-      <p class="mx-auto mb-0 mt-2 max-w-[360px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">
+      <p class="mx-auto mb-0 mt-3.5 max-w-[360px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
         {{ mode === 'direct' ? `La demande apparaît dans l'espace de ${chosenName}, qui peut y répondre par une offre.` : 'Les artisans du métier peuvent maintenant faire une offre ; vous les comparerez dans Interventions.' }}
       </p>
-      <p v-if="signalUpdated" class="mx-auto mb-0 mt-2 max-w-[360px] text-[12.5px] font-semibold text-ok-fg">Le signalement est passé « En examen », avec l'artisan en assigné.</p>
+      <p v-if="signalUpdated" class="mx-auto mb-0 mt-2 max-w-[360px] text-[14px] font-semibold text-ok-fg">Le signalement est passé «&nbsp;En examen&nbsp;», avec l'artisan en assigné.</p>
     </div>
 
     <template #footer>
       <div v-if="step === 'form'" class="flex flex-col gap-2">
-        <p v-if="missing && !loading" class="m-0 text-xs text-[var(--text-faint)]">{{ missing }}</p>
-        <CoreButton size="lg" full-width :disabled="!canSubmit || loading" @click="submit">{{ loading ? 'Publication…' : 'Publier la demande' }}</CoreButton>
+        <p v-if="missing && !loading" class="m-0 text-[13px] text-[var(--text-faint)]">{{ missing }}</p>
+        <CoreButton size="lg" full-width :disabled="!canSubmit || loading" @click="submit">{{ mode === 'direct' ? (loading ? 'Envoi…' : 'Envoyer la demande') : (loading ? 'Publication…' : 'Publier le poste') }}</CoreButton>
       </div>
       <div v-else class="flex flex-wrap justify-end gap-2.5">
         <CoreButton tone="secondary" @click="close">Fermer</CoreButton>
-        <NuxtLink :to="createdId ? `/pro/artisans?request=${createdId}` : '/pro/artisans'" class="inline-flex items-center rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[14px] font-bold text-white shadow-action" @click="close">Suivre la demande</NuxtLink>
+        <NuxtLink :to="createdId ? `/pro/artisans?request=${createdId}` : '/pro/artisans'" class="inline-flex items-center rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action" @click="close">Suivre la demande</NuxtLink>
       </div>
     </template>
   </CoreModal>

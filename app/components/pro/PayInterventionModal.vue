@@ -104,42 +104,41 @@ async function submit() {
 </script>
 
 <template>
-  <CoreModal :open="open" :title="modalTitle" width="480px" @close="close">
+  <CoreModal help="paiement" :open="open" :title="modalTitle" width="480px" @close="close">
     <div v-if="step === 'loading'" class="flex flex-col gap-2.5">
       <DataSkeletonCard :height="120" :lines="1" />
     </div>
 
-    <p v-else-if="step === 'error'" class="m-0 text-[13.5px] font-semibold text-danger-fg">{{ loadError }} Fermez cette fenêtre puis réessayez depuis la liste.</p>
+    <p v-else-if="step === 'error'" class="m-0 text-[15px] font-semibold text-danger-fg">{{ loadError }} Fermez cette fenêtre puis réessayez depuis la liste.</p>
 
     <template v-else-if="step === 'confirm'">
-      <p class="m-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">{{ tradeLabel(request?.trade_reference_id) }} · {{ artisanName(request) }}</p>
+      <p class="m-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ tradeLabel(request?.trade_reference_id) }} · {{ artisanName(request) }}</p>
 
       <div class="mt-3 rounded-md border border-[var(--border-default)] bg-white px-4 py-3">
         <DataMoneyLine label="Montant de l'intervention" :value="formatFcfa(price)" />
         <DataMoneyLine label="Versé à l'artisan tout de suite" :value="formatFcfa(immediateAmount)" />
         <DataMoneyLine v-if="retainedAmount > 0" :label="`Retenu en garantie (${retentionPct} %, ${offer?.warranty_days} j)`" :value="formatFcfa(retainedAmount)" />
       </div>
-      <p v-if="retainedAmount > 0" class="mb-0 mt-2.5 flex items-start gap-2 text-[12.5px] leading-[1.5] text-[var(--text-muted)]">
+      <p v-if="retainedAmount > 0" class="mb-0 mt-2.5 flex items-start gap-2 text-[14px] leading-[1.5] text-[var(--text-muted)]">
         <Lock class="mt-0.5 h-3.5 w-3.5 flex-none" :stroke-width="1.9" />
         La part retenue est conservée par Bayo et versée à l'artisan à la fin de la garantie, sauf si vous signalez un problème d'ici là.
       </p>
 
       <div class="mt-3.5 flex items-center justify-between gap-3 px-1">
-        <span class="text-[12.5px] text-[var(--text-muted)]">Solde après paiement</span>
-        <span v-if="balanceKnown" class="font-mono text-[13px] font-bold" :class="insufficientBalance ? 'text-danger-fg' : 'text-[var(--text-secondary)]'">{{ formatFcfa(balanceAfter) }}</span>
-        <span v-else class="text-[12.5px] text-[var(--text-faint)]">Solde indisponible · <button type="button" class="font-bold text-green-700" @click="wallet.reload()">Réessayer</button></span>
+        <span class="text-[14px] text-[var(--text-muted)]">{{ insufficientBalance ? 'Votre solde' : 'Solde après paiement' }}</span>
+        <span v-if="balanceKnown" class="font-mono text-[14px] font-bold text-[var(--text-secondary)]">{{ formatFcfa(insufficientBalance ? wallet.balanceTotal.value : balanceAfter) }}</span>
+        <span v-else class="text-[14px] text-[var(--text-faint)]">Solde indisponible · <button type="button" class="font-bold text-green-700" @click="wallet.reload()">Réessayer</button></span>
       </div>
-      <p v-if="!balanceKnown" class="mb-0 mt-1.5 px-1 text-xs text-[var(--text-faint)]">Votre solde sera vérifié au moment du paiement.</p>
-      <p v-if="insufficientBalance" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">
-        Solde insuffisant pour ce paiement. <NuxtLink to="/pro/wallet" class="font-bold underline" @click="close">Voir mon wallet</NuxtLink>
+      <p v-if="!balanceKnown" class="mb-0 mt-1.5 px-1 text-[13px] text-[var(--text-faint)]">Votre solde sera vérifié au moment du paiement.</p>
+      <p v-if="insufficientBalance" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">
+        Il manque <span class="font-mono">{{ formatFcfa(price - wallet.balanceTotal.value) }}</span> sur votre solde pour payer. <NuxtLink to="/pro/wallet" class="font-bold underline" @click="close">Voir mon portefeuille</NuxtLink>
       </p>
-      <p v-if="submitError" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ submitError }}</p>
+      <p v-if="submitError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ submitError }}</p>
     </template>
 
     <div v-else class="flex flex-col items-center py-2 text-center">
       <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><CircleCheck class="h-6 w-6" :stroke-width="1.9" /></span>
-      <p class="mb-0 mt-3.5 text-[15px] font-bold">Paiement effectué</p>
-      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">
+      <p class="mx-auto mb-0 mt-3.5 max-w-[340px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
         <span class="font-mono">{{ formatFcfa(immediateAmount) }}</span> versés à l'artisan<template v-if="retainedAmount > 0">, <span class="font-mono">{{ formatFcfa(retainedAmount) }}</span> retenus en garantie</template>. Il réalise l'intervention puis la marque terminée.
       </p>
     </div>

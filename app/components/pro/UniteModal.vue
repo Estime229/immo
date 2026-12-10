@@ -130,11 +130,13 @@ function snapshot() {
 }
 const baseline = ref<string | null>(null)
 const dirty = computed(() => step.value === 'form' && baseline.value !== null && snapshot() !== baseline.value)
+/** Mode lu sur les tarifs, en mode édition : « Proposé en location », « en séjour »… (LEXIQUE.md). */
+const OFFER_TEXT: Record<RentalChoice, string> = { mois: 'location', nuit: 'séjour', les_deux: 'séjour et en location' }
 const hasMonthly = computed(() => rentalChoice.value !== 'nuit')
 const hasNightly = computed(() => !isEdit.value && rentalChoice.value !== 'mois')
 const priceLabel = computed(() => {
   if (isEdit.value) return rentalChoice.value === 'nuit' ? 'Prix par nuit (base)' : 'Loyer mensuel'
-  return 'Loyer mensuel (FCFA)'
+  return 'Loyer mensuel'
 })
 
 const formError = computed(() => {
@@ -220,10 +222,10 @@ function close() {
 <template>
   <CoreModal :open="true" :title="step === 'done' ? (isEdit ? 'Logement mis à jour' : 'Logement ajouté') : (isEdit ? 'Modifier le logement' : 'Ajouter un logement')" width="600px" :dirty="dirty" @close="close">
     <template v-if="step === 'form'">
-      <p class="mb-4 mt-0 text-[13.5px] text-[var(--text-muted)]">{{ isEdit ? propertyName : `Nouveau logement dans ${propertyName}.` }}</p>
+      <p class="mb-4 mt-0 text-[15px] text-[var(--text-muted)]">{{ isEdit ? propertyName : `Nouveau logement dans ${propertyName}.` }}</p>
 
       <div v-if="!isEdit" class="mb-4">
-        <p class="mb-2 mt-0 text-[12.5px] font-bold">Ce logement se loue</p>
+        <p class="mb-2 mt-0 text-[14px] font-bold">Ce logement se loue</p>
         <div class="grid grid-cols-3 gap-2">
           <button
             v-for="r in RENTAL_CHOICES"
@@ -234,18 +236,18 @@ function close() {
             :class="rentalChoice === r.key ? 'border-green-600 bg-green-50 ring-1 ring-green-600' : 'border-[var(--border-default)] bg-white'"
             @click="rentalChoice = r.key"
           >
-            <p class="m-0 text-[13px] font-bold">{{ r.label }}</p>
+            <p class="m-0 text-[14px] font-bold">{{ r.label }}</p>
           </button>
         </div>
       </div>
-      <p v-else class="mb-4 mt-0 rounded-md bg-sand-100 px-3.5 py-2.5 text-[12.5px] text-[var(--text-secondary)]">
-        Location <strong>{{ RENTAL_CHOICES.find(r => r.key === rentalChoice)?.label.toLowerCase() }}</strong> (d'après vos tarifs).
+      <p v-else class="mb-4 mt-0 rounded-md bg-sand-100 px-3.5 py-2.5 text-[14px] text-[var(--text-secondary)]">
+        Proposé en <strong>{{ OFFER_TEXT[rentalChoice] }}</strong> (d'après vos tarifs).
         <NuxtLink :to="{ path: '/pro/tarifs', query: { unit: unit?.id } }" class="font-bold text-green-700">Changer les tarifs</NuxtLink>
       </p>
 
       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        <FormsInput v-if="isEdit || hasMonthly" v-model="price" :label="priceLabel" type="number" mono />
-        <FormsInput v-if="hasNightly" v-model="nightlyPrice" label="Prix par nuit (FCFA)" type="number" mono />
+        <FormsMoneyInput v-if="isEdit || hasMonthly" v-model="price" :label="priceLabel" />
+        <FormsMoneyInput v-if="hasNightly" v-model="nightlyPrice" label="Prix par nuit" />
         <FormsInput v-model="name" label="Nom du logement" placeholder="Appartement C1" />
         <FormsSelect v-model="unitTypeId" label="Type" :options="unitTypeOptions" class="[&_select]:w-full" />
         <FormsSelect v-model="furnishedLevel" label="Ameublement" placeholder="Non précisé" :options="toOptions(furnishedOptions)" class="[&_select]:w-full" />
@@ -261,17 +263,17 @@ function close() {
         <FormsSelect v-model="meterType" label="Compteur" placeholder="Non précisé" :options="toOptions(meterOptions)" class="[&_select]:w-full" />
         <FormsSelect v-model="toiletType" label="Toilettes" placeholder="Non précisé" :options="toOptions(toiletOptions)" class="[&_select]:w-full" />
       </div>
-      <p class="mb-0 mt-2 text-xs text-[var(--text-faint)]">Un logement « Occupée » disparaît de la recherche ; « En maintenance » et « Bientôt disponible » y restent visibles.</p>
+      <p class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">Un logement « Occupé » disparaît de la recherche ; « En maintenance » et « Bientôt disponible » y restent visibles.</p>
 
       <div v-if="featureOptions.length" class="mt-4">
-        <p class="mb-2 mt-0 text-[12.5px] font-bold">Équipements</p>
+        <p class="mb-2 mt-0 text-[14px] font-bold">Équipements</p>
         <div class="flex flex-wrap gap-2">
           <button
             v-for="f in featureOptions"
             :key="f.code"
             type="button"
             :aria-pressed="features.includes(f.code)"
-            class="inline-flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[12.5px] font-semibold disabled:opacity-50"
+            class="inline-flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[14px] font-semibold disabled:opacity-50"
             :class="features.includes(f.code) ? 'border-green-600 bg-green-50 text-green-800' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)]'"
             :disabled="isEdit && loadedFeatures === null"
             @click="toggleFeature(f.code)"
@@ -280,24 +282,23 @@ function close() {
       </div>
 
       <label class="mt-4 block">
-        <span class="mb-[7px] block text-[12.5px] font-bold">Description (facultatif)</span>
-        <textarea v-model="description" class="min-h-[64px] w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3 text-sm outline-none" />
+        <span class="mb-[7px] block text-[14px] font-bold">Description (facultatif)</span>
+        <textarea v-model="description" class="min-h-[64px] w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3 text-[16px] outline-none" />
       </label>
 
       <div v-if="hasMonthly" class="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <FormsInput v-model="cautionMonths" label="Caution (mois)" type="number" mono />
         <FormsInput v-model="avanceMonths" label="Avance (mois)" type="number" mono />
-        <FormsInput v-model="fraisDossier" label="Frais de dossier" type="number" mono />
+        <FormsMoneyInput v-model="fraisDossier" label="Frais de dossier" />
       </div>
-      <p v-if="hasMonthly" class="mb-0 mt-2 text-xs text-[var(--text-faint)]">Loi 2022-30 : caution et avance plafonnées à 3 mois chacune.</p>
+      <p v-if="hasMonthly" class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">Loi 2022-30 : caution et avance plafonnées à 3 mois chacune. Les frais de dossier ne passent pas par Bayo : le locataire vous les règle directement.</p>
 
-      <p v-if="(showFormError && formError) || errorMessage" class="mb-0 mt-3.5 text-[13px] font-semibold text-danger-fg">{{ errorMessage || formError }}</p>
+      <p v-if="(showFormError && formError) || errorMessage" class="mb-0 mt-3.5 text-[14px] font-semibold text-danger-fg">{{ errorMessage || formError }}</p>
     </template>
     <div v-else class="px-0.5 py-1 text-center">
       <span class="mx-auto grid h-[46px] w-[46px] animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-ok-bg text-ok-fg"><CircleCheck class="h-6 w-6" :stroke-width="1.9" /></span>
-      <p class="mb-0 mt-4 text-[15px] font-bold">{{ isEdit ? 'Logement mis à jour' : 'Logement ajouté' }}</p>
-      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">{{ name }} {{ isEdit ? 'a été mis à jour' : `est enregistré dans ${propertyName}` }}.</p>
-      <p v-if="pricingNote" class="mx-auto mb-0 mt-2.5 max-w-[360px] rounded-md bg-warn-bg px-3 py-2 text-[13px] text-warn-fg">{{ pricingNote }}</p>
+      <p class="mx-auto mb-0 mt-4 max-w-[340px] text-[15px] leading-[1.6] text-[var(--text-muted)]">{{ name }} {{ isEdit ? 'a été mis à jour' : `est enregistré dans ${propertyName}` }}.</p>
+      <p v-if="pricingNote" class="mx-auto mb-0 mt-2.5 max-w-[360px] rounded-md bg-warn-bg px-3 py-2 text-[14px] text-warn-fg">{{ pricingNote }}</p>
     </div>
 
     <template #footer>

@@ -3,6 +3,7 @@ import { ClipboardCheck, FileText, FolderOpen, Receipt, Search, X } from '@lucid
 import type { Component } from 'vue'
 import type { DocumentResult } from '~/composables/usePdfDocument'
 import type { InventoryDetail } from '~/types/tenant'
+import { missionTitle } from '~/utils/artisanRequests'
 
 definePageMeta({ layout: 'pro' })
 
@@ -28,6 +29,8 @@ interface DocRow {
 }
 
 const TYPE_LABEL: Record<DocType, string> = { bail: 'Contrat de bail', edl: 'État des lieux', facture: "Facture d'artisan", recu: 'Reçu de séjour' }
+/** Le type est déjà dans le nom du document : la ligne du dessous dit à quoi correspond la date. */
+const DATE_LABEL: Record<DocType, string> = { bail: 'Début le', edl: 'Signé le', facture: 'Payée le', recu: 'Arrivée le' }
 const TYPE_ICON: Record<DocType, Component> = { bail: FileText, edl: ClipboardCheck, facture: Receipt, recu: Receipt }
 const SOURCE_LABEL = { leases: 'les baux et états des lieux', artisans: "les factures d'artisan", bookings: 'les reçus de séjour' } as const
 type Source = keyof typeof SOURCE_LABEL
@@ -74,7 +77,7 @@ async function load() {
 
   if (artisansRes.status === 'fulfilled') {
     for (const r of artisansRes.value.filter(x => x.paid_at)) {
-      out.push({ key: `art-${r.id}`, name: `Facture d'artisan · ${r.description?.slice(0, 60) || 'intervention'}`, type: 'facture', date: r.paid_at ?? null, to: `/pro/artisans?request=${r.id}`, pdfUrl: `/artisan-requests/${r.id}/invoice` })
+      out.push({ key: `art-${r.id}`, name: `Facture d'artisan · ${missionTitle(r.description, 'Intervention').text}`, type: 'facture', date: r.paid_at ?? null, to: `/pro/artisans?request=${r.id}`, pdfUrl: `/artisan-requests/${r.id}/invoice` })
     }
   } else failed.push('artisans')
 
@@ -160,13 +163,13 @@ async function openDoc(row: DocRow) {
     <div class="mb-4.5 flex flex-wrap items-center gap-2.5">
       <div class="flex h-[42px] min-w-0 flex-[1_1_220px] items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-4 focus-within:border-green-600 sm:max-w-[360px]">
         <Search class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
-        <input v-model="query" type="search" aria-label="Rechercher un document" placeholder="Logement, locataire…" class="w-full min-w-0 bg-transparent text-[13.5px] outline-none placeholder:text-[var(--text-faint)]">
+        <input v-model="query" type="search" aria-label="Rechercher un document" placeholder="Logement, locataire…" class="w-full min-w-0 bg-transparent text-[16px] outline-none placeholder:text-[var(--text-faint)]">
       </div>
-      <select v-model="typeFilter" aria-label="Type de document" class="h-[42px] cursor-pointer rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-sand-900 outline-none">
+      <select v-model="typeFilter" aria-label="Type de document" class="h-[42px] cursor-pointer rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[16px] font-semibold text-sand-900 outline-none">
         <option value="">Tous les types</option>
         <option v-for="(label, t) in TYPE_LABEL" :key="t" :value="t">{{ label }}</option>
       </select>
-      <button v-if="hasFilters" type="button" class="flex h-[42px] items-center gap-1.5 rounded-pill px-3 text-[13px] font-bold text-[var(--text-muted)] hover:text-danger-fg" @click="clearFilters">
+      <button v-if="hasFilters" type="button" class="flex h-[42px] items-center gap-1.5 rounded-pill px-3 text-[14px] font-bold text-[var(--text-muted)] hover:text-danger-fg" @click="clearFilters">
         <X class="h-3.5 w-3.5" :stroke-width="1.9" /> Effacer
       </button>
     </div>
@@ -181,7 +184,7 @@ async function openDoc(row: DocRow) {
     </FeedbackAlertBanner>
 
     <ProEmptyPanel v-else-if="state === 'empty'" :icon="FolderOpen" title="Aucun document pour l'instant" text="Les contrats de bail envoyés, les états des lieux signés, les factures d'artisan payées et les reçus de séjour s'ajoutent ici automatiquement.">
-      <NuxtLink to="/pro/baux" class="inline-flex items-center rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[14px] font-bold text-sand-900">Voir mes baux</NuxtLink>
+      <NuxtLink to="/pro/baux" class="inline-flex items-center rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-sand-900">Voir mes locations</NuxtLink>
     </ProEmptyPanel>
 
     <template v-else>
@@ -190,7 +193,7 @@ async function openDoc(row: DocRow) {
         <button type="button" class="ml-2 font-bold underline" @click="load">Réessayer</button>
       </FeedbackAlertBanner>
 
-      <div v-if="!filtered.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[13.5px] text-[var(--text-muted)]">
+      <div v-if="!filtered.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[15px] text-[var(--text-muted)]">
         <p class="m-0">{{ rows.length ? 'Aucun document ne correspond à cette recherche.' : 'Aucun document dans les sources chargées.' }}</p>
         <button v-if="hasFilters" type="button" class="mt-2 font-bold text-green-700 underline" @click="clearFilters">Effacer la recherche et le filtre</button>
       </div>
@@ -202,13 +205,13 @@ async function openDoc(row: DocRow) {
               <component :is="TYPE_ICON[d.type]" class="h-4 w-4" :stroke-width="1.9" />
             </div>
             <div class="min-w-0 flex-1">
-              <NuxtLink v-if="d.to" :to="d.to" class="m-0 block truncate text-sm font-bold hover:text-green-700">{{ d.name }}</NuxtLink>
-              <p v-else class="m-0 truncate text-sm font-bold">{{ d.name }}</p>
-              <p class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">{{ TYPE_LABEL[d.type] }}<template v-if="d.date"> · <span class="font-mono">{{ fmtDate(d.date) }}</span></template></p>
+              <NuxtLink v-if="d.to" :to="d.to" class="m-0 block truncate text-[15px] font-bold hover:text-green-700">{{ d.name }}</NuxtLink>
+              <p v-else class="m-0 truncate text-[15px] font-bold">{{ d.name }}</p>
+              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]"><template v-if="d.date">{{ DATE_LABEL[d.type] }} <span class="font-mono">{{ fmtDate(d.date) }}</span></template><template v-else>{{ TYPE_LABEL[d.type] }}</template></p>
             </div>
             <CoreButton size="sm" tone="secondary" :disabled="openingKey === d.key" @click="openDoc(d)">{{ openingKey === d.key ? 'Génération…' : 'Ouvrir' }}</CoreButton>
           </div>
-          <p v-if="openError?.key === d.key" class="mb-0 mt-2 pl-12 text-[13px] font-semibold text-danger-fg">{{ openError.text }}</p>
+          <p v-if="openError?.key === d.key" class="mb-0 mt-2 pl-12 text-[14px] font-semibold text-danger-fg">{{ openError.text }}</p>
         </div>
       </section>
     </template>

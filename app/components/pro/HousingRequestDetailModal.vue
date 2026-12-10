@@ -37,7 +37,7 @@ const criteria = computed(() => {
   const r = props.request
   const out: { label: string; value: string }[] = [
     { label: 'Budget', value: requestBudgetLabel(r) ?? 'Non précisé' },
-    { label: 'Location', value: r.desired_billing_frequency ? (REQUEST_FREQUENCY_LABEL[r.desired_billing_frequency] ?? r.desired_billing_frequency) : 'Peu importe' },
+    { label: 'Formule', value: r.desired_billing_frequency ? (REQUEST_FREQUENCY_LABEL[r.desired_billing_frequency] ?? r.desired_billing_frequency) : 'Peu importe' },
     { label: 'Où', value: [r.neighborhood?.name, r.city?.name].filter(Boolean).join(', ') || 'Non précisé' },
     { label: 'Emménagement', value: r.move_in_date ? formatDate(r.move_in_date) : 'Non précisé' }
   ]
@@ -95,33 +95,33 @@ async function submit() {
   <CoreModal :open="true" :title="requesterName" width="580px" :dirty="dirty" @close="emit('close')">
     <div class="flex items-center gap-3">
       <CoreAvatar :name="requesterName" :size="40" color="var(--color-info-fg)" />
-      <p class="m-0 text-xs text-[var(--text-faint)]">Recherche publiée {{ daysAgoLabel(request.created_at) }}</p>
+      <p class="m-0 text-[13px] text-[var(--text-faint)]">Demande publiée {{ daysAgoLabel(request.created_at) }}</p>
     </div>
-    <p class="mb-0 mt-3.5 text-[15px] leading-[1.6] text-[var(--text-primary)] [overflow-wrap:anywhere]">« {{ request.description }} »</p>
+    <p class="mb-0 mt-3.5 text-[16px] leading-[1.6] text-[var(--text-primary)] [overflow-wrap:anywhere]">« {{ request.description }} »</p>
 
     <div class="mt-4.5 grid grid-cols-2 gap-2.5">
       <div v-for="c in criteria" :key="c.label" class="rounded-lg border border-[var(--border-subtle)] bg-white p-3">
-        <p class="m-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">{{ c.label }}</p>
-        <p class="mb-0 mt-1 text-[13.5px] font-bold" :class="c.label === 'Budget' ? 'font-mono' : ''">{{ c.value }}</p>
+        <p class="m-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ c.label }}</p>
+        <p class="mb-0 mt-1 text-[15px] font-bold" :class="c.label === 'Budget' ? 'font-mono' : ''">{{ c.value }}</p>
       </div>
     </div>
 
     <div class="mt-5 border-t border-sand-200 pt-5">
       <div v-if="answered" class="mb-4 rounded-md border border-ok-border bg-ok-bg px-3.5 py-3">
-        <p class="m-0 flex items-start gap-2 text-[13.5px] font-semibold text-green-900"><CircleCheck class="mt-0.5 h-4 w-4 flex-none" :stroke-width="2" />Vous avez proposé {{ answered.unitIds.length }} logement{{ answered.unitIds.length > 1 ? 's' : '' }} : le locataire a été notifié.</p>
-        <NuxtLink v-if="answered.conversationId" :to="`/pro/messages?conversation=${answered.conversationId}`" class="mt-2.5 inline-flex items-center gap-1.5 rounded-pill border border-green-600 bg-white px-4 py-[9px] text-[13px] font-bold text-green-700">
+        <p class="m-0 flex items-start gap-2 text-[15px] font-semibold text-green-900"><CircleCheck class="mt-0.5 h-4 w-4 flex-none" :stroke-width="2" />Vous avez proposé {{ answered.unitIds.length }} logement{{ answered.unitIds.length > 1 ? 's' : '' }} : le locataire a été notifié.</p>
+        <NuxtLink v-if="answered.conversationId" :to="`/pro/messages?conversation=${answered.conversationId}`" class="mt-2.5 inline-flex items-center gap-1.5 rounded-pill border border-green-600 bg-white px-4 py-[9px] text-[14px] font-bold text-green-700">
           <MessageCircle class="h-4 w-4" :stroke-width="1.9" />Ouvrir la conversation
         </NuxtLink>
-        <NuxtLink v-else to="/pro/messages" class="mt-2 inline-block text-[12.5px] font-bold text-green-700">Voir mes messages</NuxtLink>
+        <NuxtLink v-else to="/pro/messages" class="mt-2 inline-block text-[14px] font-bold text-green-700">Voir mes messages</NuxtLink>
       </div>
 
       <template v-if="showForm">
-        <h3 class="mb-2.5 mt-0 text-[15px] font-bold">{{ answered ? 'Proposer un autre logement' : 'Proposer un de mes logements' }}</h3>
+        <h3 class="mb-2.5 mt-0 text-[16px] font-bold">{{ answered ? 'Proposer un autre logement' : 'Proposer un de mes logements' }}</h3>
         <div v-if="!unitsLoaded" class="flex flex-col gap-2">
           <DataSkeletonCard v-for="i in 2" :key="i" :height="48" :lines="0" />
         </div>
-        <p v-else-if="!myUnits.length" class="m-0 text-[13.5px] text-[var(--text-muted)]">Vous n'avez pas encore de logement. <NuxtLink to="/pro/biens/ajouter" class="font-bold text-green-700">Ajouter un bien</NuxtLink></p>
-        <p v-else-if="!proposable.length" class="m-0 text-[13.5px] text-[var(--text-muted)]">Aucun autre logement libre à proposer.</p>
+        <p v-else-if="!myUnits.length" class="m-0 text-[15px] text-[var(--text-muted)]">Vous n'avez pas encore de logement. <NuxtLink to="/pro/biens/ajouter" class="font-bold text-green-700">Ajouter un bien</NuxtLink></p>
+        <p v-else-if="!proposable.length" class="m-0 text-[15px] text-[var(--text-muted)]">Aucun autre logement libre à proposer.</p>
         <template v-else>
           <div class="flex max-h-[220px] flex-col gap-2 overflow-y-auto">
             <label
@@ -132,19 +132,19 @@ async function submit() {
             >
               <input v-model="selectedUnitId" type="radio" name="unit" :value="u.id" class="h-4 w-4 accent-green-600">
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-[13.5px] font-semibold">{{ u.label }}</span>
-                <span v-if="fitLabel(u.price)" class="block text-xs" :class="fitLabel(u.price) === 'dans le budget' ? 'text-ok-fg' : 'text-[var(--text-faint)]'">{{ fitLabel(u.price) }}</span>
+                <span class="block truncate text-[15px] font-semibold">{{ u.label }}</span>
+                <span v-if="fitLabel(u.price)" class="block text-[13px]" :class="fitLabel(u.price) === 'dans le budget' ? 'text-ok-fg' : 'text-[var(--text-faint)]'">{{ fitLabel(u.price) }}</span>
               </span>
-              <span class="font-mono text-[13px] font-bold">{{ formatFcfaShort(u.price) }}</span>
+              <span class="font-mono text-[14px] font-bold">{{ formatFcfaShort(u.price) }}</span>
             </label>
           </div>
-          <p v-if="occupiedCount" class="mb-0 mt-2 text-xs text-[var(--text-faint)]">{{ occupiedCount }} logement{{ occupiedCount > 1 ? 's' : '' }} occupé{{ occupiedCount > 1 ? 's' : '' }} non proposé{{ occupiedCount > 1 ? 's' : '' }}.</p>
+          <p v-if="occupiedCount" class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">{{ occupiedCount }} logement{{ occupiedCount > 1 ? 's' : '' }} occupé{{ occupiedCount > 1 ? 's' : '' }} non proposé{{ occupiedCount > 1 ? 's' : '' }}.</p>
           <label class="mt-3 block">
-            <span class="mb-[7px] block text-[12.5px] font-bold">Message au locataire</span>
-            <textarea v-model="message" rows="3" maxlength="1000" placeholder="Disponibilité, visite possible…" class="w-full resize-none rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-3 py-2.5 text-[13.5px] outline-none" />
-            <span class="mt-[7px] block text-[12.5px] text-[var(--text-faint)]">Conseillé : il ouvre la conversation.</span>
+            <span class="mb-[7px] block text-[14px] font-bold">Message au locataire</span>
+            <textarea v-model="message" rows="3" maxlength="1000" placeholder="Disponibilité, visite possible…" class="w-full resize-none rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-3 py-2.5 text-[16px] outline-none" />
+            <span class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Conseillé : il ouvre la conversation.</span>
           </label>
-          <p v-if="errorMessage" class="mb-0 mt-2.5 text-[13px] font-semibold text-danger-fg">{{ errorMessage }}</p>
+          <p v-if="errorMessage" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
         </template>
       </template>
       <CoreButton v-else size="sm" tone="secondary" @click="justSent = false">

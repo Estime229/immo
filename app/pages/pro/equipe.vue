@@ -283,9 +283,9 @@ function propertyList(list: { name: string }[]) {
     </FeedbackAlertBanner>
 
     <template v-else-if="registry">
-      <p v-if="flash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ flash }}</p>
+      <p v-if="flash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ flash }}</p>
       <div v-if="lostInvite" class="mb-4.5 flex flex-wrap items-center gap-2.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5">
-        <p class="m-0 min-w-[200px] flex-1 text-[13px] font-semibold text-danger-fg-deep">L'ancienne invitation de {{ lostInvite }} est annulée, mais la nouvelle n'a pas pu être créée.</p>
+        <p class="m-0 min-w-0 flex-1 basis-[200px] text-[14px] font-semibold text-danger-fg-deep">L'ancienne invitation de {{ lostInvite }} est annulée, mais la nouvelle n'a pas pu être créée.</p>
         <CoreButton size="sm" tone="secondary" @click="openInvite(lostInvite); lostInvite = null">Inviter à nouveau</CoreButton>
       </div>
 
@@ -293,9 +293,9 @@ function propertyList(list: { name: string }[]) {
         <!-- En-tête de l'équipe -->
         <section class="mb-4.5 flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
           <span class="grid h-[46px] w-[46px] flex-none place-items-center rounded-pill bg-green-50 text-green-700"><Users class="h-5 w-5" :stroke-width="1.9" /></span>
-          <div class="min-w-0 flex-1">
-            <h2 class="m-0 text-[15px] font-bold">{{ team?.team?.name ?? "Vous n'avez pas encore d'équipe" }}</h2>
-            <p class="mb-0 mt-1 text-[13.5px] text-[var(--text-muted)]">
+          <div class="min-w-0 flex-1 basis-[200px]">
+            <h2 class="m-0 text-[16px] font-bold">{{ team?.team?.name ?? "Vous n'avez pas encore d'équipe" }}</h2>
+            <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">
               <template v-if="team?.team">
                 <span class="font-mono">{{ members.length }}</span> membre{{ members.length > 1 ? 's' : '' }} actif{{ members.length > 1 ? 's' : '' }}
                 · <span class="font-mono">{{ pendingCount }}</span> invitation{{ pendingCount > 1 ? 's' : '' }} en attente
@@ -312,10 +312,10 @@ function propertyList(list: { name: string }[]) {
           <div class="flex min-w-0 flex-col gap-4.5">
             <!-- Membres actifs -->
             <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-              <h2 class="m-0 text-[15px] font-bold">Membres</h2>
+              <h2 class="m-0 text-[16px] font-bold">Membres</h2>
               <div v-if="!members.length" class="flex flex-col items-center px-2 py-6 text-center">
                 <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Users class="h-5 w-5" :stroke-width="1.9" /></span>
-                <p class="mb-0 mt-3 max-w-[360px] text-[13.5px] text-[var(--text-muted)]">
+                <p class="mb-0 mt-3 max-w-[360px] text-[15px] text-[var(--text-muted)]">
                   {{ pendingCount ? "Personne n'a encore accepté : les invitations en attente sont listées ci-dessous." : "Aucun membre pour l'instant. Invitez quelqu'un pour lui confier vos baux, logements ou demandes." }}
                 </p>
               </div>
@@ -324,9 +324,9 @@ function propertyList(list: { name: string }[]) {
                 <div class="flex flex-wrap items-center gap-3">
                   <CoreAvatar :name="memberName(m)" :avatar-url="m.avatar_url" :size="40" />
                   <div class="min-w-0 flex-[1_1_200px]">
-                    <p class="m-0 text-sm font-bold">{{ memberName(m) }}</p>
-                    <p v-if="m.email && m.email !== memberName(m)" class="m-0 text-xs text-[var(--text-faint)] [overflow-wrap:anywhere]">{{ m.email }}</p>
-                    <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-muted)]">{{ roleLabel(registry, m.role_preset, m.custom_preset_name) }} · {{ propertyList(m.properties) }}</p>
+                    <p class="m-0 text-[15px] font-bold">{{ memberName(m) }}</p>
+                    <p v-if="m.email && m.email !== memberName(m)" class="m-0 text-[13px] text-[var(--text-faint)] [overflow-wrap:anywhere]">{{ m.email }}</p>
+                    <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ roleLabel(registry, m.role_preset, m.custom_preset_name) }} · {{ propertyList(m.properties) }}</p>
                   </div>
                   <CoreBadge :tone="MEMBER_STATUS[m.status]?.tone ?? 'neutral'">{{ MEMBER_STATUS[m.status]?.label ?? 'Statut inconnu' }}</CoreBadge>
                   <div class="flex gap-2">
@@ -346,28 +346,28 @@ function propertyList(list: { name: string }[]) {
                 />
                 <div v-if="editingId === m.id" class="mt-3 rounded-md border border-[var(--border-default)] bg-[var(--surface-page)] p-4">
                   <label class="block">
-                    <span class="mb-[7px] block text-[12.5px] font-bold">Poste</span>
-                    <select v-model="edit.preset" class="h-[42px] w-full rounded-md border border-[var(--border-default)] bg-white px-3 text-[13.5px]">
+                    <span class="mb-[7px] block text-[14px] font-bold">Poste</span>
+                    <select v-model="edit.preset" class="h-[42px] w-full rounded-md border border-[var(--border-default)] bg-white px-3 text-[16px]">
                       <option v-for="(p, key) in registry.presets" :key="key" :value="key">{{ p.label }}</option>
                       <option value="custom">Personnalisé</option>
                     </select>
                   </label>
                   <div v-for="g in groups" :key="g.category" class="mt-3">
-                    <p class="mb-1.5 mt-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.category }}</p>
+                    <p class="mb-1.5 mt-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.category }}</p>
                     <div class="flex flex-wrap gap-1.5">
                       <button
                         v-for="p in g.items"
                         :key="p.key"
                         type="button"
-                        class="inline-flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[12.5px] font-semibold"
+                        class="inline-flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[14px] font-semibold"
                         :class="edit.permissions.includes(p.key) ? 'border-green-600 bg-green-50 text-green-800' : 'border-[var(--border-default)] bg-white text-[var(--text-muted)]'"
                         :aria-pressed="edit.permissions.includes(p.key)"
                         @click="toggle(edit.permissions, p.key)"
                       ><Check v-if="edit.permissions.includes(p.key)" class="h-3.5 w-3.5" :stroke-width="2.2" />{{ p.label }}</button>
                     </div>
                   </div>
-                  <p class="mb-1 mt-3.5 text-[12.5px] font-bold">Biens confiés</p>
-                  <label v-for="p in properties" :key="p.id" class="flex cursor-pointer items-center gap-2.5 py-1.5 text-[13.5px]">
+                  <p class="mb-1 mt-3.5 text-[14px] font-bold">Biens confiés</p>
+                  <label v-for="p in properties" :key="p.id" class="flex cursor-pointer items-center gap-2.5 py-1.5 text-[15px]">
                     <input type="checkbox" :checked="edit.propertyIds.includes(p.id)" class="h-4 w-4 accent-green-600" @change="toggle(edit.propertyIds, p.id)">
                     {{ p.name }}
                   </label>
@@ -376,22 +376,22 @@ function propertyList(list: { name: string }[]) {
                     <CoreButton size="sm" tone="secondary" @click="editingId = null">Annuler</CoreButton>
                   </div>
                 </div>
-                <p v-if="rowError?.id === m.id" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ rowError.message }}</p>
+                <p v-if="rowError?.id === m.id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ rowError.message }}</p>
               </div>
             </section>
 
             <!-- Invitations en attente -->
             <section v-if="pendingCount" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-              <h2 class="m-0 text-[15px] font-bold">Invitations en attente</h2>
-              <p class="mb-1 mt-1 text-[13.5px] text-[var(--text-muted)]">La personne rejoint l'équipe en ouvrant son lien d'invitation. Un lien perdu ? Créez-en un nouveau.</p>
+              <h2 class="m-0 text-[16px] font-bold">Invitations en attente</h2>
+              <p class="mb-1 mt-1 text-[15px] text-[var(--text-muted)]">La personne rejoint l'équipe en ouvrant son lien d'invitation. Un lien perdu ? Créez-en un nouveau.</p>
 
               <div v-for="i in pending.invitations" :key="i.id" class="border-b border-sand-200 py-3.5 last:border-b-0">
                 <div class="flex flex-wrap items-center gap-3">
                   <CoreAvatar :name="i.email" :size="40" />
                   <div class="min-w-0 flex-[1_1_200px]">
-                    <p class="m-0 text-sm font-bold [overflow-wrap:anywhere]">{{ i.email }}</p>
-                    <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-muted)]">{{ roleLabel(registry, i.role_preset, i.custom_preset_name) }}</p>
-                    <p class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">Invitation {{ expiryLabel(i.expires_at).text }}</p>
+                    <p class="m-0 text-[15px] font-bold [overflow-wrap:anywhere]">{{ i.email }}</p>
+                    <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ roleLabel(registry, i.role_preset, i.custom_preset_name) }}</p>
+                    <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">Invitation {{ expiryLabel(i.expires_at).text }}</p>
                   </div>
                   <CoreBadge :tone="expiryLabel(i.expires_at).expired ? 'neutral' : 'warn'">{{ expiryLabel(i.expires_at).expired ? 'Expirée' : 'En attente' }}</CoreBadge>
                   <div class="flex gap-2">
@@ -422,18 +422,18 @@ function propertyList(list: { name: string }[]) {
                   @cancel="confirming = null"
                 />
                 <div v-if="freshLink && freshLink.email.toLowerCase() === i.email.toLowerCase()" class="mt-3 rounded-md border border-ok-border bg-ok-bg p-3.5">
-                  <p class="m-0 text-[13px] font-semibold text-green-900">
+                  <p class="m-0 text-[14px] font-semibold text-green-900">
                     {{ freshLink.sent ? 'Un e-mail est parti avec ce lien. Vous pouvez aussi le transmettre vous-même :' : 'Transmettez ce lien (WhatsApp, SMS…) : aucun e-mail n\'a pu partir.' }}
                   </p>
                   <div class="mt-2.5 flex flex-wrap gap-2">
-                    <input :value="freshLink.link" readonly aria-label="Nouveau lien d'invitation" class="h-[38px] min-w-0 flex-[1_1_200px] rounded-md border border-[var(--border-default)] bg-white px-3 font-mono text-[12px]" @focus="($event.target as HTMLInputElement).select()">
+                    <input :value="freshLink.link" readonly aria-label="Nouveau lien d'invitation" class="h-[38px] min-w-0 flex-[1_1_200px] rounded-md border border-[var(--border-default)] bg-white px-3 font-mono text-[16px]" @focus="($event.target as HTMLInputElement).select()">
                     <CoreButton size="sm" tone="secondary" @click="copyFresh">
                       <span class="inline-flex items-center gap-1.5"><component :is="copied ? Check : Copy" class="h-4 w-4" :stroke-width="1.9" />{{ copied ? 'Copié' : 'Copier' }}</span>
                     </CoreButton>
                   </div>
-                  <p class="mb-0 mt-2 text-xs text-[var(--text-faint)]">Ce lien ne sera plus affiché après avoir quitté la page.</p>
+                  <p class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">Ce lien ne sera plus affiché après avoir quitté la page.</p>
                 </div>
-                <p v-if="rowError?.id === i.id" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ rowError.message }}</p>
+                <p v-if="rowError?.id === i.id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ rowError.message }}</p>
               </div>
 
               <!-- Comptes invités avant l'arrivée des liens : on ne peut que les annuler -->
@@ -441,14 +441,14 @@ function propertyList(list: { name: string }[]) {
                 <div class="flex flex-wrap items-center gap-3">
                   <CoreAvatar :name="memberName(m)" :avatar-url="m.avatar_url" :size="40" />
                   <div class="min-w-0 flex-[1_1_200px]">
-                    <p class="m-0 text-sm font-bold">{{ memberName(m) }}</p>
-                    <p v-if="m.email && m.email !== memberName(m)" class="m-0 text-xs text-[var(--text-faint)] [overflow-wrap:anywhere]">{{ m.email }}</p>
-                    <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-muted)]">{{ roleLabel(registry, m.role_preset, m.custom_preset_name) }} · {{ propertyList(m.properties) }}</p>
+                    <p class="m-0 text-[15px] font-bold">{{ memberName(m) }}</p>
+                    <p v-if="m.email && m.email !== memberName(m)" class="m-0 text-[13px] text-[var(--text-faint)] [overflow-wrap:anywhere]">{{ m.email }}</p>
+                    <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ roleLabel(registry, m.role_preset, m.custom_preset_name) }} · {{ propertyList(m.properties) }}</p>
                   </div>
                   <CoreBadge tone="warn">En attente</CoreBadge>
                   <CoreButton size="sm" tone="ghost" @click="ask(m.id, 'remove')">Annuler</CoreButton>
                 </div>
-                <p class="mb-0 mt-2 text-xs leading-[1.5] text-[var(--text-faint)]">Pour lui envoyer un lien, annulez cette invitation puis invitez-le à nouveau.</p>
+                <p class="mb-0 mt-2 text-[13px] leading-[1.5] text-[var(--text-faint)]">Pour lui envoyer un lien, annulez cette invitation puis invitez-le à nouveau.</p>
                 <CoreInlineConfirm
                   v-if="isAsking(m.id, 'remove')"
                   class="mt-3"
@@ -459,7 +459,7 @@ function propertyList(list: { name: string }[]) {
                   @confirm="removeMember(m)"
                   @cancel="confirming = null"
                 />
-                <p v-if="rowError?.id === m.id" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ rowError.message }}</p>
+                <p v-if="rowError?.id === m.id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ rowError.message }}</p>
               </div>
             </section>
           </div>
@@ -468,32 +468,33 @@ function propertyList(list: { name: string }[]) {
             <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
               <div class="flex items-center gap-2.5">
                 <ShieldCheck class="h-[18px] w-[18px] flex-none text-green-700" :stroke-width="1.9" />
-                <h2 class="m-0 text-[15px] font-bold">Ce que vos membres peuvent faire</h2>
+                <h2 class="m-0 text-[16px] font-bold">Ce que vos membres peuvent faire</h2>
               </div>
-              <p class="mb-2.5 mt-1 text-[13.5px] text-[var(--text-muted)]">Sur les biens que vous leur confiez, selon leurs permissions :</p>
+              <p class="mb-2.5 mt-1 text-[15px] text-[var(--text-muted)]">Sur les biens que vous leur confiez, selon leurs permissions :</p>
               <ul class="m-0 flex list-none flex-col gap-2 p-0">
-                <li v-for="(what, key) in ENFORCED_PERMISSIONS" :key="key" class="flex gap-2 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
+                <li v-for="(what, key) in ENFORCED_PERMISSIONS" :key="key" class="flex gap-2 text-[14px] leading-[1.5] text-[var(--text-secondary)]">
                   <Check class="mt-0.5 h-4 w-4 flex-none text-ok-fg" :stroke-width="2" />
-                  <span><strong>{{ labels[key] ?? 'Permission' }}</strong> : {{ what }}</span>
+                  <span v-if="labels[key]"><strong>{{ labels[key] }}</strong> : {{ what }}</span>
+                  <span v-else>{{ what.charAt(0).toUpperCase() + what.slice(1) }}</span>
                 </li>
               </ul>
-              <p class="mb-0 mt-3 text-xs leading-[1.5] text-[var(--text-faint)]">Les autres permissions (voir les paiements, la messagerie, les statistiques…) sont enregistrées mais n'ont pas encore d'effet.</p>
+              <p class="mb-0 mt-3 text-[13px] leading-[1.5] text-[var(--text-faint)]">Les autres permissions (voir les paiements, la messagerie, les statistiques…) sont enregistrées mais n'ont pas encore d'effet.</p>
             </section>
 
             <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
               <div class="flex items-baseline justify-between gap-2">
-                <h2 class="m-0 text-[15px] font-bold">Vos postes</h2>
-                <button v-if="!presetForm" type="button" class="inline-flex items-center gap-1 text-[12.5px] font-bold text-green-700" @click="newPreset"><Plus class="h-3.5 w-3.5" :stroke-width="2.2" />Nouveau poste</button>
+                <h2 class="m-0 text-[16px] font-bold">Vos postes</h2>
+                <button v-if="!presetForm" type="button" class="inline-flex items-center gap-1 text-[14px] font-bold text-green-700" @click="newPreset"><Plus class="h-3.5 w-3.5" :stroke-width="2.2" />Nouveau poste</button>
               </div>
-              <p class="mb-2 mt-1 text-[13.5px] text-[var(--text-muted)]">Des modèles de permissions réutilisables à l'invitation (ex. « Gardien »).</p>
-              <p v-if="!presets.length && !presetForm" class="m-0 py-2 text-[13px] text-[var(--text-muted)]">Aucun poste pour l'instant.</p>
+              <p class="mb-2 mt-1 text-[15px] text-[var(--text-muted)]">Des modèles de permissions réutilisables à l'invitation (ex. «&nbsp;Gardien&nbsp;»).</p>
+              <p v-if="!presets.length && !presetForm" class="m-0 py-2 text-[14px] text-[var(--text-muted)]">Aucun poste pour l'instant.</p>
               <div v-for="p in presets" :key="p.id" class="border-b border-sand-200 py-3 last:border-b-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <p class="m-0 min-w-0 flex-1 text-sm font-bold">{{ p.name }}</p>
+                  <p class="m-0 min-w-0 flex-1 basis-[200px] text-[15px] font-bold">{{ p.name }}</p>
                   <CoreButton size="sm" tone="ghost" @click="editPreset(p)">Modifier</CoreButton>
                   <CoreButton size="sm" tone="ghost" @click="ask(p.id, 'preset')">Supprimer</CoreButton>
                 </div>
-                <p class="mb-0 mt-1 text-xs leading-[1.5] text-[var(--text-faint)]">{{ p.permissions.map(k => labels[k] ?? k).join(' · ') }}</p>
+                <p class="mb-0 mt-1 text-[13px] leading-[1.5] text-[var(--text-faint)]">{{ p.permissions.map(k => labels[k] ?? k).join(' · ') }}</p>
                 <CoreInlineConfirm
                   v-if="isAsking(p.id, 'preset')"
                   class="mt-2.5"
@@ -504,25 +505,25 @@ function propertyList(list: { name: string }[]) {
                   @confirm="deletePreset(p)"
                   @cancel="confirming = null"
                 />
-                <p v-if="rowError?.id === p.id" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ rowError.message }}</p>
+                <p v-if="rowError?.id === p.id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ rowError.message }}</p>
               </div>
               <div v-if="presetForm" class="mt-2 rounded-md border border-[var(--border-default)] bg-[var(--surface-page)] p-3.5">
                 <FormsInput v-model="presetForm.name" label="Nom du poste" placeholder="ex. Gardien" />
                 <div v-for="g in groups" :key="g.category" class="mt-3">
-                  <p class="mb-1.5 mt-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.category }}</p>
+                  <p class="mb-1.5 mt-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.category }}</p>
                   <div class="flex flex-wrap gap-1.5">
                     <button
                       v-for="k in g.items"
                       :key="k.key"
                       type="button"
-                      class="inline-flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[12.5px] font-semibold"
+                      class="inline-flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[14px] font-semibold"
                       :class="presetForm.permissions.includes(k.key) ? 'border-green-600 bg-green-50 text-green-800' : 'border-[var(--border-default)] bg-white text-[var(--text-muted)]'"
                       :aria-pressed="presetForm.permissions.includes(k.key)"
                       @click="toggle(presetForm.permissions, k.key)"
                     ><Check v-if="presetForm.permissions.includes(k.key)" class="h-3.5 w-3.5" :stroke-width="2.2" />{{ k.label }}</button>
                   </div>
                 </div>
-                <p v-if="presetError" class="mb-0 mt-2.5 text-[13px] font-semibold text-danger-fg">{{ presetError }}</p>
+                <p v-if="presetError" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ presetError }}</p>
                 <div class="mt-3.5 flex flex-wrap gap-2">
                   <CoreButton size="sm" :disabled="busyId === 'preset-form'" @click="savePreset">Enregistrer le poste</CoreButton>
                   <CoreButton size="sm" tone="secondary" @click="presetForm = null">Annuler</CoreButton>
@@ -535,18 +536,18 @@ function propertyList(list: { name: string }[]) {
 
       <!-- Équipes dont je suis membre -->
       <section v-if="memberships.length || !canManage" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5" :class="canManage ? 'mt-5.5' : ''">
-        <h2 class="m-0 text-[15px] font-bold">Équipes dont vous êtes membre</h2>
+        <h2 class="m-0 text-[16px] font-bold">Équipes dont vous êtes membre</h2>
         <div v-if="!memberships.length" class="flex flex-col items-center px-2 py-6 text-center">
           <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Users class="h-5 w-5" :stroke-width="1.9" /></span>
-          <p class="mb-0 mt-3 max-w-[380px] text-[13.5px] text-[var(--text-muted)]">Vous ne faites partie d'aucune équipe. Un propriétaire ou une agence vous envoie un lien d'invitation : ouvrez-le pour la rejoindre.</p>
+          <p class="mb-0 mt-3 max-w-[380px] text-[15px] text-[var(--text-muted)]">Vous ne faites partie d'aucune équipe. Un propriétaire ou une agence vous envoie un lien d'invitation : ouvrez-le pour la rejoindre.</p>
         </div>
         <div v-for="m in memberships" :key="m.membership_id" class="border-b border-sand-200 py-3.5 last:border-b-0">
           <div class="flex flex-wrap items-center gap-3">
             <CoreAvatar :name="m.team.name" :size="40" />
             <div class="min-w-0 flex-[1_1_200px]">
-              <p class="m-0 text-sm font-bold">{{ m.team.name }} <span class="font-normal text-[var(--text-muted)]">· {{ ownerName(m) }}</span></p>
-              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-muted)]">{{ roleLabel(registry, m.role_preset) }} · {{ propertyList(m.properties) }}</p>
-              <p class="mb-0 mt-0.5 text-xs leading-[1.5] text-[var(--text-faint)]">Vous pouvez : {{ m.permissions.filter(k => ENFORCED_PERMISSIONS[k]).map(k => ENFORCED_PERMISSIONS[k]).join(' ; ') || 'consulter seulement' }}.</p>
+              <p class="m-0 text-[15px] font-bold">{{ m.team.name }} <span class="font-normal text-[var(--text-muted)]">· {{ ownerName(m) }}</span></p>
+              <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ roleLabel(registry, m.role_preset) }} · {{ propertyList(m.properties) }}</p>
+              <p class="mb-0 mt-0.5 text-[13px] leading-[1.5] text-[var(--text-faint)]">Vous pouvez : {{ m.permissions.filter(k => ENFORCED_PERMISSIONS[k]).map(k => ENFORCED_PERMISSIONS[k]).join(' ; ') || 'consulter seulement' }}.</p>
             </div>
             <CoreButton size="sm" tone="ghost" @click="ask(m.membership_id, 'leave')">
               <span class="inline-flex items-center gap-1.5"><LogOut class="h-4 w-4" :stroke-width="1.9" />Quitter</span>
@@ -562,7 +563,7 @@ function propertyList(list: { name: string }[]) {
             @confirm="leave(m)"
             @cancel="confirming = null"
           />
-          <p v-if="rowError?.id === m.membership_id" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ rowError.message }}</p>
+          <p v-if="rowError?.id === m.membership_id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ rowError.message }}</p>
         </div>
       </section>
     </template>

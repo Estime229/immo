@@ -39,14 +39,19 @@ const closed = computed(() => block.items.value.filter(l => closedPhases.include
 const shown = computed(() => (tab.value === 'current' ? current.value : closed.value))
 const tabs = computed(() => [
   { value: 'current', label: `En cours · ${current.value.length}` },
-  { value: 'closed', label: `Terminés · ${closed.value.length}` }
+  { value: 'closed', label: `Terminées · ${closed.value.length}` }
 ])
 
 function tenantName(l: LeaseSummary) {
   return `${l.tenant.first_name ?? ''} ${l.tenant.last_name ?? ''}`.trim() || 'Locataire'
 }
+/** « du … au … », ou sans date de fin « depuis le … » (déjà commencé) / « à partir du … ». */
+function periodLine(l: { start_date: string; end_date?: string | null }) {
+  if (l.end_date) return `du ${fmtDate(l.start_date)} au ${fmtDate(l.end_date)}`
+  return l.start_date.slice(0, 10) <= new Date().toISOString().slice(0, 10) ? `depuis le ${fmtDate(l.start_date)}` : `à partir du ${fmtDate(l.start_date)}`
+}
 function fmtDate(iso: string) {
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /**
@@ -66,7 +71,7 @@ function overdueLine(l: LeaseSummary): string {
 }
 
 /**
- * « Écrire au locataire » : même mécanisme que « Écrire au voyageur » (pro/reservations) —
+ * « Écrire au locataire » : même mécanisme que sur les séjours (pro/reservations) —
  * la conversation existante sur ce logement est rouverte, sinon créée. Pas de relance
  * automatique côté API : c'est au propriétaire d'écrire, avec ses mots.
  */
@@ -95,7 +100,7 @@ function nextLine(l: LeaseSummary): string {
     case 'awaiting_tenant': return 'Envoyé — en attente de la signature du locataire.'
     case 'awaiting_entry': {
       const u = cancelUnpaidState(l)
-      return u?.allowed ? "Entrée toujours impayée après 72 h : vous pouvez annuler le bail." : `Entrée non payée${u ? ` — annulable dans ${u.hoursLeft} h si rien ne bouge` : ''}.`
+      return u?.allowed ? "Caution et avance toujours impayées après 72 h : vous pouvez annuler le bail." : `Caution et avance non payées${u ? ` — bail annulable dans ${u.hoursLeft} h si rien ne bouge` : ''}.`
     }
     case 'notice': {
       const d = noticeDepartureDate(l)
@@ -107,7 +112,7 @@ function nextLine(l: LeaseSummary): string {
       return l.next_billing_date ? `Prochaine échéance le ${fmtDate(l.next_billing_date)}.` : 'Bail en cours.'
     }
     case 'terminated': return l.end_date ? `Terminé le ${fmtDate(l.end_date)}.` : 'Terminé.'
-    case 'cancelled_unpaid': return "Annulé : l'entrée n'a pas été payée."
+    case 'cancelled_unpaid': return "Annulé : la caution et l'avance n'ont pas été payées."
     case 'inconsistent': return 'Statut incohérent — contactez le support.'
   }
 }
@@ -120,22 +125,22 @@ function nextLine(l: LeaseSummary): string {
     </div>
 
     <FeedbackAlertBanner v-else-if="block.state.value === 'error'" tone="danger">
-      Impossible de charger vos baux pour le moment.
+      Impossible de charger vos locations pour le moment.
       <button type="button" class="ml-2 font-bold underline" @click="block.load">Réessayer</button>
     </FeedbackAlertBanner>
 
-    <ProEmptyPanel v-else-if="block.state.value === 'empty'" :icon="FileText" title="Aucun bail pour l'instant" text="Après une visite ou une candidature retenue, créez le bail : le locataire le signe en ligne, paie son entrée, et les loyers sont suivis ici.">
-      <NuxtLink to="/pro/baux/nouveau" class="inline-flex items-center gap-1.5 rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[14px] font-bold text-white shadow-action"><Plus class="h-4 w-4" :stroke-width="1.9" />Créer un bail</NuxtLink>
+    <ProEmptyPanel v-else-if="block.state.value === 'empty'" :icon="FileText" title="Aucune location pour l'instant" text="Après une visite ou une candidature retenue, créez le bail : le locataire le signe en ligne, paie la caution et l'avance, et les loyers sont suivis ici.">
+      <NuxtLink to="/pro/baux/nouveau" class="inline-flex items-center gap-1.5 rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action"><Plus class="h-4 w-4" :stroke-width="1.9" />Créer un bail</NuxtLink>
     </ProEmptyPanel>
 
     <template v-else>
       <div class="mb-4.5 flex flex-wrap items-center gap-2.5">
         <FormsSegmentedControl v-model="tabModel" :options="tabs" size="sm" />
-        <NuxtLink to="/pro/baux/nouveau" class="ml-auto inline-flex items-center gap-1.5 rounded-pill bg-[image:var(--action-primary)] px-4 py-[9px] text-[13px] font-bold text-white shadow-action"><Plus class="h-4 w-4" :stroke-width="1.9" />Créer un bail</NuxtLink>
+        <NuxtLink to="/pro/baux/nouveau" class="ml-auto inline-flex items-center gap-1.5 rounded-pill bg-[image:var(--action-primary)] px-4 py-[9px] text-[14px] font-bold text-white shadow-action"><Plus class="h-4 w-4" :stroke-width="1.9" />Créer un bail</NuxtLink>
       </div>
 
-      <p v-if="!shown.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[13.5px] text-[var(--text-muted)]">
-        {{ tab === 'current' ? 'Aucun bail en cours : les baux terminés sont dans l\'autre onglet.' : 'Aucun bail terminé pour l\'instant.' }}
+      <p v-if="!shown.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[15px] text-[var(--text-muted)]">
+        {{ tab === 'current' ? 'Aucune location en cours : les locations terminées sont dans l\'autre onglet.' : 'Aucune location terminée pour l\'instant.' }}
       </p>
 
       <!-- Carte entière cliquable par le lien étiré du nom (after:inset-0) : un <button> ne peut pas
@@ -151,15 +156,15 @@ function nextLine(l: LeaseSummary): string {
           <CoreAvatar :name="tenantName(l)" :size="40" />
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <NuxtLink :to="`/pro/baux/${l.id}`" class="m-0 text-[15px] font-bold tracking-[-.01em] after:absolute after:inset-0 after:rounded-2xl group-hover:text-green-700">{{ tenantName(l) }}</NuxtLink>
+              <NuxtLink :to="`/pro/baux/${l.id}`" class="m-0 text-[16px] font-bold tracking-[-.01em] after:absolute after:inset-0 after:rounded-2xl group-hover:text-green-700">{{ tenantName(l) }}</NuxtLink>
               <CoreBadge :tone="LEASE_PHASE_TONE[leasePhase(l)]">{{ LEASE_PHASE_LABEL[leasePhase(l)] }}</CoreBadge>
             </div>
-            <p class="mb-0 mt-1 text-xs text-[var(--text-faint)]">
-              {{ l.unit?.name ?? 'Logement supprimé' }}<template v-if="l.property"> · {{ l.property.name }}</template> · <span class="font-mono">{{ formatFcfa(Number(l.signed_rent)) }} {{ RENT_SUFFIX[l.billing_frequency ?? 'monthly'] }}</span> · <span class="font-mono">{{ fmtDate(l.start_date) }}{{ l.end_date ? ` au ${fmtDate(l.end_date)}` : '' }}</span>
+            <p class="mb-0 mt-1 text-[13px] text-[var(--text-faint)]">
+              {{ l.unit?.name ?? 'Logement supprimé' }}<template v-if="l.property"> · {{ l.property.name }}</template> · <span class="font-mono">{{ formatFcfa(Number(l.signed_rent)) }} {{ RENT_SUFFIX[l.billing_frequency ?? 'monthly'] }}</span> · {{ periodLine(l) }}
             </p>
-            <p v-if="nextLine(l)" class="mb-0 mt-1.5 text-[13.5px] font-semibold text-[var(--text-secondary)]">{{ nextLine(l) }}</p>
+            <p v-if="nextLine(l)" class="mb-0 mt-1.5 text-[15px] font-semibold text-[var(--text-secondary)]">{{ nextLine(l) }}</p>
             <div v-if="overdueLine(l)" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <p class="m-0 text-[13.5px] font-semibold text-danger-fg">{{ overdueLine(l) }}</p>
+              <p class="m-0 text-[15px] font-semibold text-danger-fg">{{ overdueLine(l) }}</p>
               <CoreButton
                 v-if="l.unit"
                 size="sm"
@@ -171,7 +176,7 @@ function nextLine(l: LeaseSummary): string {
                 <MessageSquare class="h-3.5 w-3.5" :stroke-width="1.9" />{{ contactingId === l.id ? 'Ouverture…' : 'Écrire au locataire' }}
               </CoreButton>
             </div>
-            <p v-if="contactError?.id === l.id" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ contactError?.message }}</p>
+            <p v-if="contactError?.id === l.id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ contactError?.message }}</p>
           </div>
           <ChevronRight class="h-5 w-5 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
         </div>

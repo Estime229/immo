@@ -19,7 +19,7 @@ const landlordPropertiesApi = useLandlordPropertiesApi()
 const route = useRoute()
 const router = useRouter()
 const tab = ref<'liste' | 'promo'>(route.query.onglet === 'promo' ? 'promo' : 'liste')
-const MAIN_TABS = [{ value: 'liste', label: 'Réservations' }, { value: 'promo', label: 'Codes promo' }]
+const MAIN_TABS = [{ value: 'liste', label: 'Séjours' }, { value: 'promo', label: 'Codes promo' }]
 const tabModel = computed({ get: () => tab.value as string, set: (v: string) => { tab.value = v === 'promo' ? 'promo' : 'liste' } })
 watch(tab, t => router.replace({ query: { ...route.query, onglet: t === 'promo' ? 'promo' : undefined } }))
 watch(() => route.query.onglet, v => { tab.value = v === 'promo' ? 'promo' : 'liste' })
@@ -40,9 +40,9 @@ onMounted(() => {
 type BookingTab = 'upcoming' | 'hold' | 'past' | 'cancelled'
 const BOOKING_TABS: { key: BookingTab; label: string; phases: BookingPhase[]; empty: string }[] = [
   { key: 'upcoming', label: 'À venir', phases: ['upcoming', 'ongoing'], empty: 'Aucun séjour payé à venir.' },
-  { key: 'hold', label: 'Paiement en cours', phases: ['hold'], empty: 'Aucune réservation en attente de paiement.' },
-  { key: 'past', label: 'Terminées', phases: ['past'], empty: 'Aucun séjour terminé.' },
-  { key: 'cancelled', label: 'Annulées / expirées', phases: ['cancelled', 'hold_expired'], empty: 'Aucune réservation annulée.' }
+  { key: 'hold', label: 'Paiement en cours', phases: ['hold'], empty: 'Aucun séjour en attente de paiement.' },
+  { key: 'past', label: 'Terminés', phases: ['past'], empty: 'Aucun séjour terminé.' },
+  { key: 'cancelled', label: 'Annulés / expirés', phases: ['cancelled', 'hold_expired'], empty: 'Aucun séjour annulé.' }
 ]
 function bookingTabFrom(v: unknown): BookingTab {
   return BOOKING_TABS.some(t => t.key === v) ? (v as BookingTab) : 'upcoming'
@@ -100,7 +100,9 @@ function tenantName(b: LandlordBookingSummary) {
   if (!b.tenant) return 'Locataire'
   return `${b.tenant.first_name ?? ''} ${b.tenant.last_name ?? ''}`.trim() || 'Locataire'
 }
-function fmtDate(iso: string) { return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) }
+/** « À payer » est la formulation du locataire : côté hôte, c'est lui qui attend le paiement. */
+const HOST_PHASE_LABEL: Record<BookingPhase, string> = { ...PHASE_LABEL, hold: 'Paiement en attente' }
+function fmtDate(iso: string) { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) }
 function fmtFcfa(v: string) { return `${Number(v).toLocaleString('fr-FR')} F` }
 
 /* ---- Codes promo : résolution du nom du bien/unité pour l'affichage de la portée ---- */
@@ -120,19 +122,19 @@ function scopeLabel(p: PromoCodeSummary) {
       const u = prop.units.find(x => x.id === p.unit_id)
       if (u) return `${u.name} — ${prop.name}`
     }
-    return 'Une unité'
+    return 'Un logement'
   }
   if (p.property_id) return myProperties.value.find(x => x.id === p.property_id)?.name ?? 'Un bien'
-  if (p.landlord_id) return 'Tout le portefeuille'
+  if (p.landlord_id) return 'Tous vos biens'
   return 'Portée inconnue'
 }
 function discountLabel(p: PromoCodeSummary) {
   if (!p.referred_discount_type || p.referred_discount_value == null) return null
-  return p.referred_discount_type === 'percentage' ? `-${Number(p.referred_discount_value)}% locataire` : `-${fmtFcfa(p.referred_discount_value)} locataire`
+  return p.referred_discount_type === 'percentage' ? `−${Number(p.referred_discount_value)}\u202f% pour le locataire` : `−${fmtFcfa(p.referred_discount_value)} pour le locataire`
 }
 function rewardLabel(p: PromoCodeSummary) {
   if (!p.referrer_reward_type || p.referrer_reward_value == null) return null
-  return p.referrer_reward_type === 'percentage' ? `+${Number(p.referrer_reward_value)}% parrain` : `+${fmtFcfa(p.referrer_reward_value)} parrain`
+  return p.referrer_reward_type === 'percentage' ? `+${Number(p.referrer_reward_value)}\u202f% pour le parrain` : `+${fmtFcfa(p.referrer_reward_value)} pour le parrain`
 }
 
 /* ---- Activer / désactiver : la désactivation se confirme (le code cesse aussitôt de s'appliquer) ---- */
@@ -151,7 +153,7 @@ async function toggleActive(p: PromoCodeSummary) {
   try {
     await usePromoCodesApi().update(p.id, { is_active: !p.is_active })
     confirmPromoId.value = null
-    promoFlash.value = `Code ${p.code ?? 'auto-appliqué'} ${p.is_active ? 'désactivé : il ne s\'applique plus aux nouvelles réservations' : 'réactivé'}.`
+    promoFlash.value = `Code ${p.code ?? 'auto-appliqué'} ${p.is_active ? 'désactivé : il ne s\'applique plus aux séjours réservés ensuite' : 'réactivé'}.`
     await promoList.reload()
   } catch (e) {
     promoError.value = e instanceof ApiRequestError ? errorText(e.mapped, 'La modification du code a échoué.') : 'La modification du code a échoué.'
@@ -170,19 +172,19 @@ async function toggleActive(p: PromoCodeSummary) {
         <DataSkeletonCard v-for="i in 2" :key="i" :height="90" :lines="1" />
       </div>
       <FeedbackAlertBanner v-else-if="bookingsBlock.state.value === 'error'" tone="danger">
-        Impossible de charger vos réservations pour le moment.
+        Impossible de charger vos séjours pour le moment.
         <button type="button" class="ml-2 font-bold underline" @click="bookingsBlock.load">Réessayer</button>
       </FeedbackAlertBanner>
-      <ProEmptyPanel v-else-if="bookingsBlock.state.value === 'empty'" :icon="CalendarCheck" title="Aucune réservation pour l'instant" text="Les séjours à la nuit réservés en ligne apparaissent ici. Il faut un tarif « À la nuit » actif sur le logement pour ouvrir la réservation.">
-        <NuxtLink to="/pro/tarifs" class="inline-flex items-center rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[14px] font-bold text-sand-900">Tarifs et disponibilités</NuxtLink>
+      <ProEmptyPanel v-else-if="bookingsBlock.state.value === 'empty'" :icon="CalendarCheck" title="Aucun séjour pour l'instant" text="Les séjours réservés en ligne apparaissent ici. Il faut un tarif à la nuit actif sur le logement pour l'ouvrir aux séjours.">
+        <NuxtLink to="/pro/tarifs" class="inline-flex items-center rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-sand-900">Tarifs et disponibilités</NuxtLink>
       </ProEmptyPanel>
       <template v-else>
         <div class="mb-4.5 max-w-full overflow-x-auto">
           <FormsSegmentedControl v-model="bookingTabModel" :options="bookingTabOptions" size="sm" class="whitespace-nowrap" />
         </div>
-        <p v-if="cancelFlash" class="mb-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ cancelFlash }}</p>
-        <p v-if="bookingError" class="mb-3.5 text-[13px] font-semibold text-danger-fg">{{ bookingError }}</p>
-        <p v-if="!bookingRows.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[13.5px] text-[var(--text-muted)]">{{ BOOKING_TABS.find(t => t.key === bookingTab)?.empty }}</p>
+        <p v-if="cancelFlash" class="mb-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ cancelFlash }}</p>
+        <p v-if="bookingError" class="mb-3.5 text-[14px] font-semibold text-danger-fg">{{ bookingError }}</p>
+        <p v-if="!bookingRows.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[15px] text-[var(--text-muted)]">{{ BOOKING_TABS.find(t => t.key === bookingTab)?.empty }}</p>
         <article
           v-for="b in bookingRows"
           :id="`booking-${b.id}`"
@@ -193,31 +195,30 @@ async function toggleActive(p: PromoCodeSummary) {
         >
           <div class="flex flex-wrap items-start gap-3">
             <CoreAvatar :name="tenantName(b)" :avatar-url="b.tenant?.avatar_url" :size="40" />
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 basis-[200px]">
               <div class="flex flex-wrap items-center gap-2">
-                <p class="m-0 text-[15px] font-bold">{{ b.unit?.name ?? 'Logement supprimé' }}</p>
-                <CoreBadge :tone="PHASE_TONE[phaseOf(b)]">{{ PHASE_LABEL[phaseOf(b)] }}</CoreBadge>
+                <p class="m-0 text-[16px] font-bold">{{ b.unit?.name ?? 'Logement supprimé' }}</p>
+                <CoreBadge :tone="PHASE_TONE[phaseOf(b)]">{{ HOST_PHASE_LABEL[phaseOf(b)] }}</CoreBadge>
                 <CoreBadge v-if="b.extended_from_booking_id" tone="info">Prolongation</CoreBadge>
               </div>
-              <p class="mb-0 mt-1 text-xs text-[var(--text-faint)]">{{ tenantName(b) }} · <span class="font-mono">{{ fmtDate(b.check_in) }}</span> au <span class="font-mono">{{ fmtDate(b.check_out) }}</span> · {{ nightsOf(b) }} nuit{{ nightsOf(b) > 1 ? 's' : '' }}</p>
+              <p class="mb-0 mt-1 text-[13px] text-[var(--text-faint)]">{{ tenantName(b) }} · du <span class="font-mono">{{ fmtDate(b.check_in) }}</span> au <span class="font-mono">{{ fmtDate(b.check_out) }}</span> · {{ nightsOf(b) }} nuit{{ nightsOf(b) > 1 ? 's' : '' }}</p>
             </div>
             <CoreButton v-if="phaseOf(b) !== 'cancelled' && phaseOf(b) !== 'hold_expired' && phaseOf(b) !== 'past'" size="sm" tone="secondary" class="inline-flex items-center gap-1.5" :disabled="contactingId === b.id" @click="contactGuest(b)">
-              <MessageSquare class="h-3.5 w-3.5" :stroke-width="1.9" />{{ contactingId === b.id ? 'Ouverture…' : 'Écrire au voyageur' }}
+              <MessageSquare class="h-3.5 w-3.5" :stroke-width="1.9" />{{ contactingId === b.id ? 'Ouverture…' : 'Écrire au locataire' }}
             </CoreButton>
           </div>
           <div v-if="b.status === 'confirmed'" class="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-3.5"><p class="m-0 font-mono text-base font-bold text-green-900">{{ formatFcfaShort(hostAmounts(b).paid) }}</p><p class="mb-0 mt-1 text-[11.5px] text-[var(--text-muted)]">payé par le voyageur</p></div>
-            <div v-if="Number(b.discount_amount ?? 0) > 0" class="rounded-lg border border-[var(--border-subtle)] bg-white p-3.5"><p class="m-0 font-mono text-base font-bold text-green-900">−{{ formatFcfaShort(Number(b.discount_amount)) }}</p><p class="mb-0 mt-1 text-[11.5px] text-[var(--text-muted)]">réduction</p></div>
-            <div class="rounded-lg border border-ok-border bg-ok-bg p-3.5"><p class="m-0 font-mono text-base font-bold text-green-900">{{ formatFcfaShort(hostAmounts(b).received) }}</p><p class="mb-0 mt-1 text-[11.5px] text-ok-fg">reçu sur votre wallet</p></div>
-            <div v-if="hostAmounts(b).retained > 0" class="rounded-lg border border-[var(--border-escrow)] bg-[var(--surface-escrow)] p-3.5"><p class="m-0 font-mono text-base font-bold text-clay-900">{{ formatFcfaShort(hostAmounts(b).retained) }}</p><p class="mb-0 mt-1 text-[11.5px] text-clay-900">{{ hostAmounts(b).released ? 'retenue versée' : 'retenu jusqu\'au départ' }}</p></div>
+            <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-3.5"><p class="m-0 font-mono text-base font-bold text-green-900">{{ formatFcfaShort(hostAmounts(b).paid) }}</p><p class="mb-0 mt-1 text-[13px] text-[var(--text-muted)]">payé par le locataire<template v-if="Number(b.discount_amount ?? 0) > 0">, après <span class="font-mono">{{ formatFcfaShort(Number(b.discount_amount)) }}</span> de réduction</template></p></div>
+            <div class="rounded-lg border border-ok-border bg-ok-bg p-3.5"><p class="m-0 font-mono text-base font-bold text-green-900">{{ formatFcfaShort(hostAmounts(b).received) }}</p><p class="mb-0 mt-1 text-[13px] text-ok-fg">reçu sur votre portefeuille</p></div>
+            <div v-if="hostAmounts(b).retained > 0" class="rounded-lg border border-[var(--border-escrow)] bg-[var(--surface-escrow)] p-3.5"><p class="m-0 font-mono text-base font-bold text-clay-900">{{ formatFcfaShort(hostAmounts(b).retained) }}</p><p class="mb-0 mt-1 text-[13px] text-clay-900">{{ hostAmounts(b).released ? 'retenue versée' : 'retenu par Bayo jusqu\'au départ' }}</p></div>
           </div>
-          <p v-else class="mb-0 mt-3 text-[13px] text-[var(--text-muted)]"><span class="font-mono font-bold">{{ fmtFcfa(b.total_price) }}</span><template v-if="phaseOf(b) === 'hold'"> · le voyageur a 15 min pour payer, rien n'est encore bloqué.</template></p>
+          <p v-else class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]"><span class="font-mono font-bold">{{ fmtFcfa(b.total_price) }}</span><template v-if="phaseOf(b) === 'hold'"> · le locataire a 15 min pour payer, rien n'est encore bloqué.</template><template v-else> · montant du séjour</template></p>
           <div v-if="b.status === 'confirmed' && (phaseOf(b) === 'upcoming' || phaseOf(b) === 'ongoing')" class="mt-3 flex justify-end">
-            <button type="button" class="text-[12.5px] font-semibold text-danger-fg underline" @click="cancelHost = b">Annuler ce séjour</button>
+            <button type="button" class="text-[14px] font-semibold text-danger-fg underline" @click="cancelHost = b">Annuler ce séjour</button>
           </div>
           <div v-if="b.status === 'confirmed' && b.unit?.requires_booking_inventory && !b.retention_released_at" class="mt-3.5 flex flex-wrap items-center gap-2.5 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5">
-            <p class="m-0 min-w-0 flex-1 text-[12.5px] text-warn-fg">État des lieux exigé pour ce logement : la retenue n'est versée qu'une fois l'état des lieux d'arrivée fait.</p>
-            <NuxtLink :to="{ path: '/pro/edl', query: { booking: b.id } }" class="inline-flex items-center gap-1.5 rounded-pill border border-warn-border bg-white px-3.5 py-2 text-xs font-bold text-warn-fg-deep">
+            <p class="m-0 min-w-0 flex-1 basis-[200px] text-[14px] text-warn-fg">État des lieux exigé pour ce logement : la retenue n'est versée qu'une fois l'état des lieux d'arrivée fait.</p>
+            <NuxtLink :to="{ path: '/pro/edl', query: { booking: b.id } }" class="inline-flex items-center gap-1.5 rounded-pill border border-warn-border bg-white px-3.5 py-2 text-[13px] font-bold text-warn-fg-deep">
               <ClipboardCheck class="h-3.5 w-3.5" :stroke-width="1.9" />Faire l'état des lieux
             </NuxtLink>
           </div>
@@ -227,12 +228,12 @@ async function toggleActive(p: PromoCodeSummary) {
 
     <template v-else>
       <div class="mb-4.5 flex flex-wrap items-center gap-3">
-        <p class="m-0 min-w-0 flex-1 text-[13.5px] text-[var(--text-muted)]">Une réduction pour le voyageur, une récompense pour qui partage le code. Un code désactivé ne s'applique plus aux nouvelles réservations.</p>
+        <p class="m-0 min-w-0 flex-1 basis-[200px] text-[15px] text-[var(--text-muted)]">Une réduction pour le locataire, une récompense pour qui partage le code. Un code désactivé ne s'applique plus aux séjours réservés ensuite.</p>
         <CoreButton size="sm" class="inline-flex items-center gap-1.5" @click="modal = 'promo'"><Plus class="h-4 w-4" :stroke-width="1.9" />Créer un code</CoreButton>
       </div>
 
-      <p v-if="promoFlash" class="mb-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ promoFlash }}</p>
-      <p v-if="promoError" class="mb-3.5 text-[13px] font-semibold text-danger-fg">{{ promoError }}</p>
+      <p v-if="promoFlash" class="mb-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ promoFlash }}</p>
+      <p v-if="promoError" class="mb-3.5 text-[14px] font-semibold text-danger-fg">{{ promoError }}</p>
       <div v-if="promoList.state.value === 'loading'" class="flex flex-col gap-3">
         <DataSkeletonCard v-for="i in 2" :key="i" :height="60" :lines="1" />
       </div>
@@ -240,20 +241,20 @@ async function toggleActive(p: PromoCodeSummary) {
         Impossible de charger vos codes promo pour le moment.
         <button type="button" class="ml-2 font-bold underline" @click="promoList.reload">Réessayer</button>
       </FeedbackAlertBanner>
-      <ProEmptyPanel v-else-if="promoList.state.value === 'empty'" :icon="Ticket" title="Aucun code promo" text="Créez un code pour offrir une réduction sur vos séjours, sur tout votre portefeuille, un bien ou un seul logement.">
+      <ProEmptyPanel v-else-if="promoList.state.value === 'empty'" :icon="Ticket" title="Aucun code promo" text="Créez un code pour offrir une réduction sur vos séjours : tous vos biens, un bien ou un seul logement.">
         <CoreButton class="inline-flex items-center gap-1.5" @click="modal = 'promo'"><Plus class="h-4 w-4" :stroke-width="1.9" />Créer un code</CoreButton>
       </ProEmptyPanel>
       <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5.5 py-2">
         <div v-for="p in promoList.items.value" :key="p.id" class="border-b border-sand-200 py-3.5 last:border-b-0">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 basis-[200px]">
               <div class="flex flex-wrap items-center gap-2">
-                <p class="m-0 font-mono text-sm font-bold text-green-900">{{ p.code ?? 'Auto-appliqué' }}</p>
+                <p class="m-0 text-[15px] font-bold text-green-900" :class="p.code ? 'font-mono' : ''">{{ p.code ?? 'Réduction automatique' }}</p>
                 <CoreBadge :tone="p.is_active ? 'ok' : 'neutral'">{{ p.is_active ? 'Actif' : 'Désactivé' }}</CoreBadge>
               </div>
-              <p class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">{{ scopeLabel(p) }} · {{ p.uses_count }} utilisation{{ p.uses_count > 1 ? 's' : '' }}</p>
+              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">{{ scopeLabel(p) }} · <span class="font-mono">{{ p.uses_count }}</span> utilisation{{ p.uses_count > 1 ? 's' : '' }}<template v-if="p.max_uses"> sur <span class="font-mono">{{ p.max_uses }}</span></template></p>
             </div>
-            <p class="m-0 text-[13px] font-semibold">
+            <p class="m-0 text-[14px] font-semibold">
               <template v-if="discountLabel(p)">{{ discountLabel(p) }}</template>
               <template v-if="discountLabel(p) && rewardLabel(p)"> · </template>
               <template v-if="rewardLabel(p)">{{ rewardLabel(p) }}</template>
@@ -266,7 +267,7 @@ async function toggleActive(p: PromoCodeSummary) {
             v-if="confirmPromoId === p.id"
             class="mt-2.5"
             tone="warning"
-            :message="`Désactiver le code ${p.code ?? 'auto-appliqué'} ? Il cesse aussitôt de s'appliquer aux nouvelles réservations.`"
+            :message="`Désactiver le code ${p.code ?? 'auto-appliqué'} ? Il cesse aussitôt de s'appliquer aux séjours réservés ensuite.`"
             confirm-label="Désactiver"
             :loading="togglingId === p.id"
             @confirm="toggleActive(p)"
@@ -283,7 +284,7 @@ async function toggleActive(p: PromoCodeSummary) {
       :check-out="cancelHost.check_out"
       :guest-name="tenantName(cancelHost)"
       @close="cancelHost = null"
-      @done="r => { cancelFlash = `Séjour annulé : ${fmtFcfa(String(r.refund?.refunded_amount ?? 0))} remboursés au voyageur, dates libérées.`; cancelHost = null; bookingsBlock.load() }"
+      @done="r => { cancelFlash = `Séjour annulé : ${fmtFcfa(String(r.refund?.refunded_amount ?? 0))} remboursés au locataire, dates libérées.`; cancelHost = null; bookingsBlock.load() }"
     />
   </div>
 </template>
