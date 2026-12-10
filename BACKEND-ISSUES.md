@@ -113,6 +113,9 @@ Mis à jour le 06/10/2026. Lot 56 (28/09/2026) puis **correctifs backend groupé
 | 99 | 🟡 | Rôles incomplets et appels refusés : un propriétaire qui loue n'a pas le rôle `tenant` ; `agent-mandates/mine` en 403 pour tout non-agent — **en partie corrigé** (06/10/2026) : `GET /agent-mandates/mine` ouvert aux non-agents (renvoie `[]`) ; le manque du rôle `tenant` pour un propriétaire qui loue (`GET /auth/roles`) n'a pas été retesté | `GET /auth/roles`, `GET /agent-mandates/mine` | 56 |
 | 100 | 🟡 | Adresse exacte et GPS publics, alors que l'offre propriétaire promet l'adresse masquée jusqu'à la visite — décision produit : non traité dans ce lot (06/10/2026) | `GET /property/:id`, `GET /public/properties/:id` | 56 |
 | 101 | 🔴 | ~~Élévation de privilèges à l'inscription : `role` du brouillon d'onboarding acceptait n'importe quelle valeur (ex. `admin`), et `finalize` était rejouable~~ — **corrigé** (06/10/2026, découvert et corrigé durant ce lot, jamais exposé en prod) | `POST /onboarding/draft`, `POST /onboarding/finalize` | — |
+| 102 | 🟠 | Connexion par numéro de téléphone (code par SMS ou WhatsApp) : l'API est « email-first », `phone_number` est ignoré par `request-otp` et `verify-otp` — demande produit (audit « utilisateur le moins instruit ») | `POST /auth/request-otp`, `POST /auth/verify-otp` | — |
+| 103 | 🟡 | Paiement direct d'un séjour ou de la caution et de l'avance : `checkout` ne sait régler qu'une échéance de loyer (`invoiceId`) ; le front enchaîne donc recharge puis débit, en deux appels | `POST /payment/checkout` | — |
+| 104 | 🟡 | Frais de dossier enregistrés sur le logement mais jamais encaissés : ni l'acceptation d'une candidature ni le paiement d'entrée du bail ne les reprennent — le front les affiche « à régler directement au propriétaire » | `PATCH /rental/requests/:id/accept`, `POST /leases/:id/entry-payment` | — |
 
 ---
 
@@ -1006,3 +1009,26 @@ Dans cet ordre, avant le déploiement du code (ou juste après, elles sont idemp
 ### Restant ouvert (ni corrigé, ni décision produit documentée)
 
 `#59` (fin de bail non automatique), `#65` (pas de `GET /leases/:id`), `#72` (PDF d'état des lieux sans photos/comparaison), `#76` (mandat sans accès réel), `#81` (intervention sans lien au signalement d'origine), et la première moitié de `#99` (rôle `tenant` absent pour un propriétaire qui loue, non retestée).
+
+## Demandes — audit « utilisateur le moins instruit » (09/12/2026)
+
+### 102. 🟠 Connexion par numéro de téléphone
+
+- **Constat** : au Bénin, le numéro de téléphone (et WhatsApp) est l'identifiant de tous les jours ; beaucoup de locataires n'utilisent pas leur adresse email.
+- **API** : `request-otp` et `verify-otp` exigent `email` ; `phone_number` est documenté « réservé au futur canal SMS/WhatsApp, non utilisé pour l'instant (pas de budget SMS) ». La réponse prévoit déjà `available_channels` et `whatsapp_link`.
+- **Attendu** : accepter `phone_number` seul (sans email) pour demander et vérifier un code, avec l'envoi par WhatsApp ou SMS ; créer le compte au premier code comme pour l'email.
+- **Front** : rien n'est branché tant que l'API ne le permet pas. L'écran de connexion est prêt à recevoir un deuxième champ (« Votre numéro »).
+
+### 103. 🟡 Payer un séjour ou la caution et l'avance en un seul paiement
+
+- **Constat** : le front propose désormais « Payer X par Mobile Money » sur le loyer, le séjour et la caution et l'avance. Il enchaîne une recharge (`checkout`, confirmée par `verify-return`) puis le débit habituel (`/wallet/pay-rent`, `/bookings/:id/pay`, `/leases/:id/entry-payment`).
+- **Risque** : si le second appel échoue (réseau, séjour annulé entre-temps), l'argent reste sur le portefeuille. Le front le dit et propose de réessayer le règlement, jamais de repayer.
+- **Attendu** : comme `invoiceId` pour une échéance, un `bookingId` et un `leaseEntryId` (ou un champ générique `purpose`) dans `checkout`, réglés côté serveur à la confirmation du paiement.
+- **À vérifier** : `invoiceId` dans `checkout` n'a pas encore été testé en direct ; le front ne s'en sert pas pour l'instant.
+
+### 104. 🟡 Frais de dossier : saisis par le propriétaire, encaissés nulle part
+
+- **Constat** : le propriétaire peut fixer `frais_dossier` sur un logement (création et modification). D'après `AcceptRentalRequestHandler`, le bail préparé à l'acceptation ne reprend que le loyer, la caution (`caution_months`) et l'avance (`avance_months`) ; le paiement d'entrée (`/leases/:id/entry-payment`) ne règle que la caution et l'avance.
+- **Conséquence** : l'annonce ajoutait ces frais au « Total à payer avant d'emménager », alors que la fenêtre de candidature et le paiement d'entrée ne les comptaient pas : deux totaux pour le même logement.
+- **Front (10/12/2026)** : les frais sont sortis du total et affichés à part, « à régler directement au propriétaire » ; le formulaire du propriétaire le dit aussi.
+- **À trancher** : si Bayo doit les encaisser, les ajouter au paiement d'entrée (et à l'aperçu de l'acceptation) ; sinon, rien à changer côté API.
