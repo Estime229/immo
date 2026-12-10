@@ -38,8 +38,8 @@ onUnmounted(() => {
 })
 
 /** Mêmes classes que `FormsInput` : les champs natifs gardent `autocomplete` (gestionnaires de mots de passe). */
-const INPUT_CLASS = 'h-[46px] w-full rounded-md border bg-[var(--surface-input)] px-[15px] text-[14.5px] text-[var(--text-primary)] outline-none focus:border-green-600'
-const LABEL_CLASS = 'mb-[7px] block text-[12.5px] font-bold'
+const INPUT_CLASS = 'h-[46px] w-full rounded-md border bg-[var(--surface-input)] px-[15px] text-[16px] text-[var(--text-primary)] outline-none focus:border-green-600'
+const LABEL_CLASS = 'mb-[7px] block text-[14px] font-bold'
 
 const step = ref<AuthStep>('email')
 const email = ref('')
@@ -313,13 +313,19 @@ watch([firstName, lastName], () => { signupError.value = '' })
 const ROLES = [
   { id: 'locataire', label: 'Je cherche un logement', hint: 'Réserver, payer mon loyer, suivre ma caution', icon: House, tint: 'bg-green-50 text-green-700' },
   { id: 'bailleur', label: 'Je loue mes biens', hint: 'Publier, encaisser, gérer mes baux', icon: KeyRound, tint: 'bg-clay-100 text-clay-700' },
-  { id: 'artisan', label: 'Je suis artisan', hint: "Recevoir des missions d'entretien et de réparation", icon: Hammer, tint: 'bg-info-bg text-info-fg' }
+  { id: 'artisan', label: 'Je suis artisan', hint: "Recevoir des interventions d'entretien et de réparation", icon: Hammer, tint: 'bg-info-bg text-info-fg' }
 ] as const
 
 const role = useAuthRole()
 /** `?role=bailleur` (bouton de /louer) ou `?role=artisan` : le parcours d'inscription démarre sur le bon profil. */
 const wantedRole = String(route.query.role ?? '')
 if (wantedRole === 'bailleur' || wantedRole === 'locataire' || wantedRole === 'artisan') role.value = wantedRole
+/**
+ * La question du profil n'est plus posée d'office : la plupart des inscrits cherchent un logement,
+ * et un propriétaire arrive presque toujours par /louer (?role=bailleur). Le choix reste à un toucher.
+ */
+const showRoleChoice = ref(false)
+const currentRole = computed(() => ROLES.find(r => r.id === role.value) ?? ROLES[0])
 
 /**
  * Nom + rôle enregistrés pour de vrai via /onboarding/draft puis /finalize
@@ -345,9 +351,10 @@ async function createAccount() {
     } catch {
       await auth.fetchMe()
     }
-    // La page d'origine (fiche d'un logement, invitation…) suit jusqu'au bout de la vérification d'identité.
-    const back = safeRedirect(route.query.redirect)
-    navigateTo(back ? { path: '/kyc', query: { redirect: back } } : '/kyc')
+    // Vérification d'identité au moment du besoin (audit « utilisateur le moins instruit », #5) : elle n'est plus
+    // imposée à l'inscription. Candidater, demander une visite ou publier la demandent d'eux-mêmes, avec
+    // retour à la page d'origine ; l'accueil de chaque espace la propose aussi en première étape.
+    navigateTo(safeRedirect(route.query.redirect) ?? roleHomePath(SIGNUP_ROLE_TO_API[role.value]))
   } catch (e) {
     signupError.value = e instanceof ApiRequestError ? errorText(e.mapped, "La création du compte a échoué. Réessayez.") : "La création du compte a échoué. Réessayez."
   } finally {
@@ -365,7 +372,7 @@ const resetError = ref('')
 async function submitReset() {
   resetError.value = ''
   if (resetMethod.value === 'recovery' && recoveryCode.value.trim().length < 6) {
-    resetError.value = 'Saisissez votre code de récupération.'
+    resetError.value = 'Saisissez votre code de secours.'
     return
   }
   if (newPassword.value.length < 8) {
@@ -410,10 +417,10 @@ async function submitReset() {
       </NuxtLink>
       <div class="relative z-10">
         <p class="m-0 max-w-[440px] font-display text-[34px] font-bold leading-[1.12] tracking-[-.03em] text-white">
-          La caution du locataire ne dort jamais chez le bailleur.
+          La caution du locataire ne dort jamais chez le propriétaire.
         </p>
-        <p class="mb-0 mt-3.5 max-w-[400px] text-[15px] text-white/[.82]">
-          Elle est versée à Bayo, pas au bailleur, et reste séquestrée pendant tout le bail.
+        <p class="mb-0 mt-3.5 max-w-[400px] text-[16px] text-white/[.82]">
+          Elle est versée à Bayo, pas au propriétaire, et Bayo la garde pendant tout le bail.
         </p>
       </div>
       <div class="absolute bottom-11 right-11 z-10 flex gap-1.5">
@@ -437,7 +444,7 @@ async function submitReset() {
       <div class="animate-[im-fade_.3s_ease_backwards]">
         <template v-if="step === 'email'">
           <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Entrer sur Bayo</h1>
-          <p class="mb-6 mt-2.5 text-[14.5px] text-[var(--text-muted)]">Saisissez votre email : nous vous dirons ensuite s'il faut un mot de passe ou un code.</p>
+          <p class="mb-6 mt-2.5 text-[16px] leading-[1.5] text-[var(--text-muted)]">Écrivez votre adresse email, puis appuyez sur « Continuer ».</p>
           <label class="block">
             <span :class="LABEL_CLASS">Adresse email</span>
             <input
@@ -451,32 +458,32 @@ async function submitReset() {
               @keydown.enter="goPassword"
             >
           </label>
-          <p v-if="emailError" class="mb-0 mt-[7px] text-[12.5px] font-semibold text-danger-fg">Adresse email invalide. Vérifiez l'orthographe ou créez un compte.</p>
-          <p v-if="authError" class="mb-0 mt-[7px] text-[12.5px] font-semibold text-danger-fg">{{ authError }}</p>
+          <p v-if="emailError" class="mb-0 mt-[7px] text-[14px] font-semibold text-danger-fg">Adresse email invalide. Vérifiez l'orthographe ou créez un compte.</p>
+          <p v-if="authError" class="mb-0 mt-[7px] text-[14px] font-semibold text-danger-fg">{{ authError }}</p>
           <CoreButton size="lg" full-width class="mt-4.5" :disabled="loading" @click="goPassword">{{ loading ? 'Un instant…' : 'Continuer' }}</CoreButton>
-          <p class="mb-0 mt-4 text-xs leading-[1.5] text-[var(--text-faint)]">Pas encore de compte ? Saisissez votre email : un code vous permettra d'en créer un.</p>
+          <p class="mb-0 mt-4 text-[14px] leading-[1.5] text-[var(--text-muted)]">Pas encore de compte ? Faites pareil : nous vous envoyons un code et le compte se crée.</p>
         </template>
 
         <template v-else-if="step === 'password'">
-<button type="button" class="mb-4.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="backToEmail"><ArrowLeft class="h-4 w-4" :stroke-width="1.9" />Changer d'email</button>
+          <button type="button" class="mb-4.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="backToEmail"><ArrowLeft class="h-4 w-4" :stroke-width="1.9" />Changer d'email</button>
           <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Votre mot de passe</h1>
-          <p class="mb-6 mt-2.5 text-[14.5px] text-[var(--text-muted)]">Compte <strong class="text-[var(--text-primary)]">{{ email }}</strong></p>
+          <p class="mb-6 mt-2.5 text-[16px] text-[var(--text-muted)]">Compte <strong class="text-[var(--text-primary)]">{{ email }}</strong></p>
           <label class="block">
             <span :class="LABEL_CLASS">Mot de passe</span>
             <input v-model="password" type="password" autocomplete="current-password" placeholder="••••••••••" :class="[INPUT_CLASS, 'border-[var(--border-default)]']" @keydown.enter="submitPassword">
           </label>
-          <p v-if="authError" class="mb-0 mt-[7px] text-[12.5px] font-semibold text-danger-fg">{{ authError }}</p>
+          <p v-if="authError" class="mb-0 mt-[7px] text-[14px] font-semibold text-danger-fg">{{ authError }}</p>
           <CoreButton size="lg" full-width class="mt-4.5" :disabled="loading" @click="submitPassword">{{ loading ? 'Connexion…' : 'Se connecter' }}</CoreButton>
           <div class="mt-5 flex flex-col gap-2.5">
-            <button type="button" class="text-left text-[13.5px] font-semibold text-green-700" @click="toCodeFromPassword">Recevoir plutôt un code par email</button>
-            <button type="button" class="text-left text-[13.5px] font-semibold text-[var(--text-muted)]" @click="toForgotOtp">Mot de passe oublié</button>
+            <button type="button" class="text-left text-[15px] font-semibold text-green-700" @click="toCodeFromPassword">Recevoir plutôt un code par email</button>
+            <button type="button" class="text-left text-[15px] font-semibold text-[var(--text-muted)]" @click="toForgotOtp">Mot de passe oublié</button>
           </div>
         </template>
 
         <template v-else-if="step === 'code'">
-          <button type="button" class="mb-4.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="backToEmail"><ArrowLeft class="h-4 w-4" :stroke-width="1.9" />Retour</button>
+          <button type="button" class="mb-4.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="backToEmail"><ArrowLeft class="h-4 w-4" :stroke-width="1.9" />Retour</button>
           <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Votre code à 6 chiffres</h1>
-          <p class="mb-6 mt-2.5 text-[14.5px] leading-[1.5] text-[var(--text-muted)]">
+          <p class="mb-6 mt-2.5 text-[16px] leading-[1.5] text-[var(--text-muted)]">
             Nous l'avons envoyé <strong class="text-[var(--text-primary)]">par email</strong> à {{ email || 'votre adresse' }}. Il n'arrive pas par SMS.
           </p>
           <div class="flex gap-2 sm:gap-2.5" role="group" aria-label="Code à 6 chiffres">
@@ -497,26 +504,33 @@ async function submitReset() {
               @focus="($event.target as HTMLInputElement).select()"
             >
           </div>
-          <p v-if="codeError || authError" class="mb-0 mt-[7px] text-[12.5px] font-semibold text-danger-fg">{{ authError || 'Code incomplet : saisissez les 6 chiffres.' }}</p>
-          <p v-else-if="resendInfo" class="mb-0 mt-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ resendInfo }}</p>
+          <p v-if="codeError || authError" class="mb-0 mt-[7px] text-[14px] font-semibold text-danger-fg">{{ authError || 'Code incomplet : saisissez les 6 chiffres.' }}</p>
+          <p v-else-if="resendInfo" class="mb-0 mt-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ resendInfo }}</p>
           <CoreButton size="lg" full-width class="mt-4.5" :disabled="loading" @click="verifyCode">{{ loading ? 'Vérification…' : 'Vérifier' }}</CoreButton>
           <div class="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <p v-if="resendIn > 0" class="m-0 text-[13px] text-[var(--text-muted)]">Renvoyer le code dans <span class="font-mono font-bold">{{ resendIn }} s</span></p>
-            <button v-else type="button" class="text-[13px] font-bold text-green-700 disabled:opacity-50" :disabled="resending" @click="resendCode">{{ resending ? 'Envoi…' : 'Renvoyer le code' }}</button>
-            <button v-if="codeContext === 'reset'" type="button" class="text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="toRecovery">J'utilise un code de récupération</button>
+            <p v-if="resendIn > 0" class="m-0 text-[14px] text-[var(--text-muted)]">Renvoyer le code dans <span class="font-mono font-bold">{{ resendIn }} s</span></p>
+            <button v-else type="button" class="text-[14px] font-bold text-green-700 disabled:opacity-50" :disabled="resending" @click="resendCode">{{ resending ? 'Envoi…' : 'Renvoyer le code' }}</button>
+            <button v-if="codeContext === 'reset'" type="button" class="text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="toRecovery">J'utilise un code de secours</button>
           </div>
-          <p class="mb-0 mt-3 text-xs text-[var(--text-faint)]">Rien reçu ? Vérifiez vos indésirables avant de demander un nouveau code.</p>
+          <p class="mb-0 mt-3 text-[13px] text-[var(--text-faint)]">Rien reçu ? Vérifiez vos indésirables avant de demander un nouveau code.</p>
         </template>
 
         <template v-else-if="step === 'signup'">
           <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Créer votre compte</h1>
-          <p class="mb-6 mt-2.5 text-[14.5px] text-[var(--text-muted)]">Email vérifié : {{ email || 'votre adresse' }}</p>
+          <p class="mb-6 mt-2.5 text-[16px] text-[var(--text-muted)]">Email vérifié : {{ email || 'votre adresse' }}</p>
           <div class="grid grid-cols-2 gap-3">
             <FormsInput v-model="firstName" label="Prénom" placeholder="Sèdjro" />
             <FormsInput v-model="lastName" label="Nom" placeholder="Aholou" />
           </div>
-          <p class="mb-2.5 mt-5.5 text-[12.5px] font-bold">Vous venez sur Bayo pour…</p>
-          <div class="flex flex-col gap-2.5" role="radiogroup" aria-label="Votre profil">
+          <!-- Profil : réglé par défaut (logement, ou celui demandé par ?role=), modifiable d'un toucher. -->
+          <div v-if="!showRoleChoice" class="mt-5.5 flex items-center gap-3.5 rounded-md border border-[var(--border-default)] p-3.5">
+            <div class="grid h-10 w-10 flex-none place-items-center rounded-sm" :class="currentRole.tint"><component :is="currentRole.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" /></div>
+            <p class="m-0 flex-1 text-[16px] font-bold">{{ currentRole.label }}</p>
+            <button type="button" class="min-h-11 flex-none px-1 text-[15px] font-bold text-green-700" @click="showRoleChoice = true">Changer</button>
+          </div>
+          <p v-if="!showRoleChoice && role === 'locataire'" class="mb-0 mt-2 text-[14px] leading-[1.5] text-[var(--text-muted)]">Vous louez vos biens ou vous êtes artisan ? Appuyez sur « Changer ».</p>
+          <p v-if="showRoleChoice" class="mb-2.5 mt-5.5 text-[14px] font-bold">Vous venez sur Bayo pour…</p>
+          <div v-if="showRoleChoice" class="flex flex-col gap-2.5" role="radiogroup" aria-label="Votre profil">
             <button
               v-for="r in ROLES"
               :key="r.id"
@@ -529,8 +543,8 @@ async function submitReset() {
             >
               <div class="grid h-10 w-10 flex-none place-items-center rounded-sm" :class="r.tint"><component :is="r.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" /></div>
               <div class="flex-1">
-                <p class="m-0 text-[14.5px] font-bold">{{ r.label }}</p>
-                <p class="mb-0 mt-[3px] text-[12.5px] text-[var(--text-muted)]">{{ r.hint }}</p>
+                <p class="m-0 text-[16px] font-bold">{{ r.label }}</p>
+                <p class="mb-0 mt-[3px] text-[14px] text-[var(--text-muted)]">{{ r.hint }}</p>
               </div>
               <span
                 class="grid h-5 w-5 flex-none place-items-center rounded-pill text-white"
@@ -538,36 +552,38 @@ async function submitReset() {
               ><Check v-if="role === r.id" class="h-3 w-3" :stroke-width="3" /></span>
             </button>
           </div>
-          <p v-if="signupError" class="mb-0 mt-3.5 text-[12.5px] font-semibold text-danger-fg">{{ signupError }}</p>
+          <p v-if="signupError" class="mb-0 mt-3.5 text-[14px] font-semibold text-danger-fg">{{ signupError }}</p>
           <CoreButton size="lg" full-width class="mt-5" :disabled="loading" @click="createAccount">{{ loading ? 'Création du compte…' : 'Créer mon compte' }}</CoreButton>
-          <p class="mb-0 mt-3.5 text-[12.5px] leading-[1.5] text-[var(--text-faint)]">
+          <p class="mb-0 mt-3.5 text-[14px] leading-[1.5] text-[var(--text-faint)]">
             En continuant, vous acceptez les <NuxtLink :to="{ path: '/legal', query: { doc: 'conditions' } }" class="font-semibold text-green-700">conditions d'utilisation</NuxtLink>
             et la <NuxtLink :to="{ path: '/legal', query: { doc: 'confidentialite' } }" class="font-semibold text-green-700">politique de confidentialité</NuxtLink>.
           </p>
         </template>
 
         <template v-else-if="step === 'forgot'">
-          <button type="button" class="mb-4.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="backToEmail"><ArrowLeft class="h-4 w-4" :stroke-width="1.9" />Retour</button>
+          <button type="button" class="mb-4.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="backToEmail"><ArrowLeft class="h-4 w-4" :stroke-width="1.9" />Retour</button>
           <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Nouveau mot de passe</h1>
-          <p class="mb-6 mt-2.5 text-[14.5px] text-[var(--text-muted)]">
-            {{ resetMethod === 'otp' ? 'Code vérifié.' : 'Utilisez un de vos codes de récupération.' }} Choisissez un mot de passe d'au moins 8 caractères.
+          <p class="mb-6 mt-2.5 text-[16px] text-[var(--text-muted)]">
+            {{ resetMethod === 'otp' ? 'Code vérifié.' : 'Utilisez un de vos codes de secours.' }} Choisissez un mot de passe d'au moins 8 caractères.
           </p>
           <label v-if="resetMethod === 'recovery'" class="mb-3 block">
-            <span :class="LABEL_CLASS">Code de récupération</span>
+            <span :class="LABEL_CLASS">Code de secours</span>
             <input v-model="recoveryCode" placeholder="a1b2c3d4" autocomplete="off" :class="[INPUT_CLASS, 'border-[var(--border-default)] font-mono']">
           </label>
           <label class="block">
             <span :class="LABEL_CLASS">Nouveau mot de passe</span>
             <input v-model="newPassword" type="password" autocomplete="new-password" placeholder="••••••••••" :class="[INPUT_CLASS, 'border-[var(--border-default)]']">
-            <span class="mt-[7px] block text-[12.5px] text-[var(--text-faint)]">8 caractères au moins.</span>
+            <span class="mt-[7px] block text-[14px] text-[var(--text-faint)]">8 caractères au moins.</span>
           </label>
           <label class="mt-3 block">
             <span :class="LABEL_CLASS">Confirmer le mot de passe</span>
             <input v-model="confirmPassword" type="password" autocomplete="new-password" placeholder="••••••••••" :class="[INPUT_CLASS, 'border-[var(--border-default)]']" @keydown.enter="submitReset">
           </label>
-          <p v-if="resetError" class="mb-0 mt-[7px] text-[12.5px] font-semibold text-danger-fg">{{ resetError }}</p>
+          <p v-if="resetError" class="mb-0 mt-[7px] text-[14px] font-semibold text-danger-fg">{{ resetError }}</p>
           <CoreButton size="lg" full-width class="mt-4.5" :disabled="loading" @click="submitReset">{{ loading ? 'Enregistrement…' : 'Enregistrer et me connecter' }}</CoreButton>
         </template>
+        <!-- Aide humaine à toutes les étapes : un code qui n'arrive pas, une adresse oubliée… -->
+        <LayoutHelpWhatsApp topic="connexion" class="mt-8 justify-start px-0" />
       </div>
     </div>
   </div>

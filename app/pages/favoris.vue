@@ -77,23 +77,35 @@ const favLabel = computed(() => (items.value.length > 1 ? `${items.value.length}
 
 /* ---- Retirer, avec possibilité d'annuler ---- */
 const removed = ref<FavoriteEntry | null>(null)
+/** Titre de la carte touchée (le logement), pas le nom du bien : le bandeau parle de ce qu'on vient de voir disparaître. */
+const removedTitle = ref('')
 const removeError = ref('')
+/**
+ * Un retrait à la fois : le favori est une bascule côté API, un deuxième appui sur le cœur avant la
+ * réponse remettait le logement dans les favoris alors que sa carte disparaissait.
+ */
+const removingId = ref<string | null>(null)
 async function removeFavorite(l: ListingCard) {
-  if (!l.propertyId) return
+  if (!l.propertyId || removingId.value) return
   removeError.value = ''
   const entry = entries.value.find(e => e.property_id === l.propertyId) ?? null
+  removingId.value = l.propertyId
   const ok = await favorites.toggleProperty(l.propertyId)
+  removingId.value = null
   if (!ok) {
     removeError.value = 'Le logement n\'a pas pu être retiré de vos favoris. Réessayez.'
     return
   }
   entries.value = entries.value.filter(e => e.property_id !== l.propertyId)
   removed.value = entry
+  removedTitle.value = l.title
 }
 async function undoRemove() {
   const entry = removed.value
-  if (!entry?.property_id) return
+  if (!entry?.property_id || removingId.value) return
+  removingId.value = entry.property_id
   const ok = await favorites.toggleProperty(entry.property_id)
+  removingId.value = null
   if (!ok) {
     removeError.value = 'Le logement n\'a pas pu être remis dans vos favoris.'
     return
@@ -113,9 +125,9 @@ function openListing(l: ListingCard) {
     <div class="mb-5.5 flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
       <div>
         <h1 class="m-0 font-display text-[30px] font-bold tracking-[-.03em]">Mes favoris</h1>
-        <p v-if="state === 'success'" class="mb-0 mt-1.5 text-[13.5px] text-[var(--text-muted)]">{{ items.length ? favLabel : 'Aucun logement enregistré' }}</p>
+        <p v-if="state === 'success'" class="mb-0 mt-1.5 text-[15px] text-[var(--text-muted)]">{{ items.length ? favLabel : 'Aucun logement enregistré' }}</p>
       </div>
-      <select v-if="state === 'success' && items.length > 1" v-model="sort" aria-label="Trier les favoris" class="h-[42px] cursor-pointer rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-sand-900 outline-none">
+      <select v-if="state === 'success' && items.length > 1" v-model="sort" aria-label="Trier les favoris" class="h-[42px] cursor-pointer rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[16px] font-semibold text-sand-900 outline-none">
         <option value="recent">Ajoutés récemment</option>
         <option value="prix-asc">Prix croissant</option>
         <option value="prix-desc">Prix décroissant</option>
@@ -126,14 +138,15 @@ function openListing(l: ListingCard) {
       <DataSkeletonCard v-for="i in 3" :key="i" :height="168" :lines="2" />
     </div>
 
-    <div v-else-if="state === 'guest'" class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
-      <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Heart class="h-5 w-5" :stroke-width="1.9" /></div>
-      <p class="mb-0 mt-4 text-[15px] font-bold">Connectez-vous pour retrouver vos favoris</p>
-      <p class="mx-auto mb-4.5 mt-1.5 max-w-[420px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
-        Vos favoris sont enregistrés sur votre compte : vous les retrouvez sur votre téléphone comme sur ordinateur.
-      </p>
-      <NuxtLink :to="{ path: '/connexion', query: { redirect: '/favoris' } }" class="inline-block rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-sm font-bold text-white shadow-action">Se connecter ou créer un compte</NuxtLink>
-    </div>
+    <FeedbackEmptyState
+      v-else-if="state === 'guest'"
+      :icon="Heart"
+      title="Connectez-vous pour retrouver vos favoris"
+      description="Vos favoris sont enregistrés sur votre compte : vous les retrouvez sur votre téléphone comme sur ordinateur."
+      action-label="Se connecter ou créer un compte"
+      :to="{ path: '/connexion', query: { redirect: '/favoris' } }"
+      suggest="cities"
+    />
 
     <FeedbackAlertBanner v-else-if="state === 'error'" tone="danger">
       Impossible de charger vos favoris pour le moment.
@@ -142,19 +155,20 @@ function openListing(l: ListingCard) {
 
     <template v-else>
       <div v-if="removed" class="mb-4.5 flex flex-wrap items-center gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5">
-        <p class="m-0 flex-1 text-[13px] font-semibold text-green-900">« {{ displayName(removed.property?.name) || 'Ce logement' }} » est retiré de vos favoris.</p>
-        <button type="button" class="text-[13px] font-bold text-green-700 underline" @click="undoRemove">Annuler</button>
+        <p class="m-0 flex-1 text-[14px] font-semibold text-green-900">« {{ displayName(removedTitle) || displayName(removed.property?.name) || 'Ce logement' }} » est retiré de vos favoris.</p>
+        <button type="button" class="min-h-[40px] text-[14px] font-bold text-green-700 underline disabled:opacity-60" :disabled="!!removingId" @click="undoRemove">Annuler</button>
       </div>
-      <p v-if="removeError" class="mb-4.5 mt-0 text-[13px] font-semibold text-danger-fg">{{ removeError }}</p>
+      <p v-if="removeError" class="mb-4.5 mt-0 text-[14px] font-semibold text-danger-fg">{{ removeError }}</p>
 
-      <div v-if="!items.length" class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
-        <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Heart class="h-5 w-5" :stroke-width="1.9" /></div>
-        <p class="mb-0 mt-4 text-[15px] font-bold">Vous n'avez pas encore de favori</p>
-        <p class="mx-auto mb-4.5 mt-1.5 max-w-[440px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
-          Touchez le cœur sur une annonce pour la retrouver ici. C'est le moyen le plus simple de comparer trois ou quatre logements avant de vous décider.
-        </p>
-        <NuxtLink to="/recherche" class="inline-block rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-sm font-bold text-white shadow-action">Voir les logements disponibles</NuxtLink>
-      </div>
+      <FeedbackEmptyState
+        v-if="!items.length"
+        :icon="Heart"
+        title="Vous n'avez pas encore de favori"
+        description="Touchez le cœur sur une annonce pour la retrouver ici : c'est le plus simple pour comparer quelques logements avant de vous décider."
+        action-label="Voir les logements disponibles"
+        to="/recherche"
+        suggest
+      />
 
       <div v-else class="grid grid-cols-1 gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
         <SearchPropertyCard

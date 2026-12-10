@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ArrowLeft, BadgeCheck, Check, House, Share2, ShieldCheck, Star, Store } from '@lucide/vue'
+import { ArrowLeft, BadgeCheck, Check, House, Share2, Star, Store } from '@lucide/vue'
 import type { PropertySearchResult } from '~/types/property'
 import type { UserRole } from '~/types/auth'
 import { flattenSearchResults } from '~/utils/propertyListing'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { ROLE_LABELS, roleHomePath } from '~/utils/roleRoutes'
-import { mapLimited } from '~/utils/rentalMode'
+import { classifyRental, displayPrice, mapLimited, modeFromCard, type RentalMode } from '~/utils/rentalMode'
 import { recallSearch } from '~/utils/searchPill'
 
 const route = useRoute()
@@ -67,6 +67,33 @@ async function loadMore() {
 const listings = computed(() => flattenSearchResults(properties.value))
 const listingCount = computed(() => (listings.value.length > 1 ? `${listings.value.length} logements disponibles` : `${listings.value.length} logement disponible`))
 const listingTile = computed(() => `${listings.value.length}${hasMore.value ? '+' : ''}`)
+
+/**
+ * Prix et unité (« / nuit », « / mois ») de chaque carte, comme dans la recherche et les favoris :
+ * sans eux, un séjour à 20 000 F la nuit se lisait comme un loyer. Lus sur la carte si l'API
+ * les donne, sinon dans la grille tarifaire du logement (chargée côté client).
+ */
+const modeByUnit = ref<Record<string, RentalMode>>({})
+async function classifyListings() {
+  const todo = listings.value.filter(c => !modeByUnit.value[c.unitId])
+  const modes = await mapLimited(todo, 6, async c => {
+    const known = modeFromCard(c)
+    if (known) return known
+    try {
+      return classifyRental(await searchApi.fetchPricing(c.unitId), c.price)
+    } catch {
+      return null
+    }
+  })
+  const next = { ...modeByUnit.value }
+  todo.forEach((c, i) => { if (modes[i]) next[c.unitId] = modes[i]! })
+  modeByUnit.value = next
+}
+onMounted(() => watch(listings, classifyListings, { immediate: true }))
+const cards = computed(() => listings.value.map(c => {
+  const d = displayPrice(modeByUnit.value[c.unitId], c.price)
+  return { listing: { ...c, price: d.price }, suffix: d.suffix }
+}))
 
 useSeoMeta({
   title: () => storefront.value?.profile.display_name ?? 'Vitrine',
@@ -182,7 +209,7 @@ async function copyLink() {
 
 <template>
   <div class="mx-auto max-w-[1180px] animate-[im-fade_.3s_ease_backwards] px-4 pb-[70px] pt-6 sm:px-[26px]">
-    <a :href="backTo" class="mb-5 inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[13.5px] font-semibold text-sand-900 transition-colors hover:border-green-600 hover:text-green-700" @click.prevent="goBack">
+    <a :href="backTo" class="mb-5 inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[15px] font-semibold text-sand-900 transition-colors hover:border-green-600 hover:text-green-700" @click.prevent="goBack">
       <ArrowLeft class="h-4 w-4" :stroke-width="2" />Retour
     </a>
 
@@ -195,9 +222,9 @@ async function copyLink() {
 
     <div v-else-if="state === 'error' && notFound" class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
       <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Store class="h-5 w-5" :stroke-width="1.9" /></div>
-      <p class="mb-0 mt-4 text-[15px] font-bold">Cette vitrine n'existe pas ou plus</p>
-      <p class="mx-auto mb-4.5 mt-1.5 max-w-[420px] text-[13.5px] text-[var(--text-muted)]">Le lien est peut-être incomplet. Les logements disponibles restent consultables dans la recherche.</p>
-      <NuxtLink to="/recherche" class="inline-block rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-sm font-bold text-white shadow-action">Voir les logements</NuxtLink>
+      <p class="mb-0 mt-4 text-[16px] font-bold">Cette vitrine n'existe pas ou plus</p>
+      <p class="mx-auto mb-4.5 mt-1.5 max-w-[420px] text-[15px] text-[var(--text-muted)]">Le lien est peut-être incomplet. Les logements disponibles restent consultables dans la recherche.</p>
+      <NuxtLink to="/recherche" class="inline-block rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">Voir les logements</NuxtLink>
     </div>
 
     <FeedbackAlertBanner v-else-if="state === 'error' || !storefront" tone="danger">
@@ -216,7 +243,7 @@ async function copyLink() {
             </span>
           </div>
           <h1 class="mb-0 mt-4 font-display text-2xl font-bold tracking-[-.025em]">{{ storefront.profile.display_name }}</h1>
-          <p class="mb-0 mt-1.5 text-[13.5px] text-[var(--text-muted)]">
+          <p class="mb-0 mt-1.5 text-[15px] text-[var(--text-muted)]">
             {{ [roleText, `Membre depuis ${formatMemberSince(storefront.profile.member_since)}`].filter(Boolean).join(' · ') }}
           </p>
           <CoreBadge v-if="storefront.profile.is_verified" tone="ok" bordered class="mt-3"><BadgeCheck class="h-3.5 w-3.5" :stroke-width="2" />Identité vérifiée</CoreBadge>
@@ -225,43 +252,39 @@ async function copyLink() {
           <div class="my-5 grid grid-cols-2 gap-3 text-left">
             <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
               <p class="m-0 truncate font-mono text-xl font-bold tracking-[-.02em] text-green-900">{{ listingTile }}</p>
-              <p class="mb-0 mt-1.5 text-[11.5px] leading-[1.3] text-[var(--text-muted)]">{{ listings.length > 1 ? 'logements en ligne' : 'logement en ligne' }}</p>
+              <p class="mb-0 mt-1.5 text-[13px] leading-[1.3] text-[var(--text-muted)]">{{ listings.length > 1 ? 'logements en ligne' : 'logement en ligne' }}</p>
             </div>
             <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
               <p class="m-0 flex items-center gap-1 truncate font-mono text-xl font-bold tracking-[-.02em] text-green-900">
                 <template v-if="avgRating">{{ avgRating.toFixed(1).replace('.', ',') }}<Star class="h-4 w-4 fill-current text-clay-500" :stroke-width="1.6" /></template>
                 <template v-else>—</template>
               </p>
-              <p class="mb-0 mt-1.5 text-[11.5px] leading-[1.3] text-[var(--text-muted)]">{{ totalReviews ? `${totalReviews} avis de locataires` : 'Aucun avis pour l\'instant' }}</p>
+              <p class="mb-0 mt-1.5 text-[13px] leading-[1.3] text-[var(--text-muted)]">{{ totalReviews ? `${totalReviews} avis de locataires` : 'Aucun avis pour l\'instant' }}</p>
             </div>
           </div>
 
           <CoreButton v-if="listings.length && !isSelf" size="lg" full-width :disabled="contactLoading" @click="contactOwner">
             {{ contactLoading ? 'Ouverture…' : currentUser ? 'Écrire à ce propriétaire' : 'Se connecter pour écrire' }}
           </CoreButton>
-          <p v-else-if="isSelf" class="m-0 rounded-md bg-sand-100 px-3 py-2.5 text-[13px] text-[var(--text-muted)]">C'est votre vitrine, telle que la voient les visiteurs.</p>
-          <p v-if="contactError" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ contactError }}</p>
+          <p v-else-if="isSelf" class="m-0 rounded-md bg-sand-100 px-3 py-2.5 text-[14px] text-[var(--text-muted)]">C'est votre vitrine, telle que la voient les visiteurs.</p>
+          <p v-if="contactError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ contactError }}</p>
           <CoreButton tone="secondary" full-width class="mt-2.5" :aria-expanded="shareOpen" @click="shareOpen = !shareOpen">
             <Share2 class="mr-1.5 inline h-4 w-4 align-[-3px]" :stroke-width="1.9" />Partager cette vitrine
           </CoreButton>
         </div>
-        <div v-if="storefront.profile.is_verified" class="mt-3 flex items-start gap-2.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-3">
-          <ShieldCheck class="mt-px h-4 w-4 flex-none text-ok-fg" :stroke-width="1.9" />
-          <p class="m-0 text-[13px] leading-[1.5] text-green-900">Ce compte a passé la vérification d'identité Bayo.</p>
-        </div>
       </aside>
 
       <div class="min-w-0">
-        <p v-if="storefront.profile.bio" class="mb-5.5 mt-0 max-w-[640px] whitespace-pre-line text-[15px] leading-[1.6] text-[var(--text-secondary)]">{{ storefront.profile.bio }}</p>
+        <p v-if="storefront.profile.bio" class="mb-5.5 mt-0 max-w-[640px] whitespace-pre-line text-[16px] leading-[1.6] text-[var(--text-secondary)]">{{ storefront.profile.bio }}</p>
 
         <div v-if="shareOpen" class="mb-5.5 flex animate-[im-rise_.25s_ease_both] flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white px-5 py-4">
-          <div class="min-w-[200px] flex-1">
-            <p class="m-0 text-[15px] font-bold">Partager la vitrine de {{ storefront.profile.display_name }}</p>
-            <p class="mb-0 mt-0.5 text-[13.5px] text-[var(--text-muted)]">Le lien ouvre cette page, avec tous ses logements.</p>
+          <div class="min-w-0 flex-1 basis-[200px]">
+            <p class="m-0 text-[16px] font-bold">Partager la vitrine de {{ storefront.profile.display_name }}</p>
+            <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)]">Le lien ouvre cette page, avec tous ses logements.</p>
           </div>
           <div class="flex flex-wrap gap-2.5">
-            <a :href="`https://wa.me/?text=${encodeURIComponent(shareUrl)}`" target="_blank" rel="noopener" class="rounded-md bg-whatsapp px-4 py-2.5 text-[13px] font-bold text-white">WhatsApp</a>
-            <button type="button" class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-4 py-2.5 text-[13px] font-bold" @click="copyLink">
+            <a :href="`https://wa.me/?text=${encodeURIComponent(shareUrl)}`" target="_blank" rel="noopener" class="rounded-md bg-whatsapp px-4 py-2.5 text-[14px] font-bold text-white">WhatsApp</a>
+            <button type="button" class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-4 py-2.5 text-[14px] font-bold" @click="copyLink">
               <Check v-if="linkCopied" class="h-4 w-4 text-ok-fg" :stroke-width="2.4" />{{ linkCopied ? 'Lien copié' : 'Copier le lien' }}
             </button>
           </div>
@@ -271,16 +294,17 @@ async function copyLink() {
 
         <div v-if="!listings.length" class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
           <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><House class="h-5 w-5" :stroke-width="1.9" /></div>
-          <p class="mb-0 mt-4 text-[15px] font-bold">Aucune annonce en ligne pour le moment</p>
-          <p class="mx-auto mb-4.5 mt-1.5 max-w-[420px] text-[13.5px] text-[var(--text-muted)]">Les logements de ce compte sont occupés ou ne sont pas listés publiquement. D'autres logements vous attendent dans la recherche.</p>
-          <NuxtLink to="/recherche" class="inline-block rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-sm font-bold text-sand-900 hover:border-green-600">Voir les logements</NuxtLink>
+          <p class="mb-0 mt-4 text-[16px] font-bold">Aucune annonce en ligne pour le moment</p>
+          <p class="mx-auto mb-4.5 mt-1.5 max-w-[420px] text-[15px] text-[var(--text-muted)]">Les logements de ce compte sont occupés ou ne sont pas listés publiquement. D'autres logements vous attendent dans la recherche.</p>
+          <NuxtLink to="/recherche" class="inline-block rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-sand-900 hover:border-green-600">Voir les logements</NuxtLink>
         </div>
         <template v-else>
           <div class="grid grid-cols-1 gap-[22px] sm:grid-cols-2 xl:grid-cols-3">
             <SearchPropertyCard
-              v-for="l in listings"
+              v-for="{ listing: l, suffix } in cards"
               :key="l.unitId"
               :listing="l"
+              :price-suffix="suffix"
               :favorite="l.propertyId ? favorites.isFavoriteProperty(l.propertyId) : false"
               @open="openListing(l)"
               @favorite="onFavorite(l)"
@@ -288,7 +312,7 @@ async function copyLink() {
           </div>
           <div v-if="hasMore" class="mt-[34px] flex flex-col items-center gap-2">
             <CoreButton tone="secondary" pill :disabled="moreLoading" @click="loadMore">{{ moreLoading ? 'Chargement…' : 'Afficher plus de logements' }}</CoreButton>
-            <p v-if="moreError" class="m-0 text-[13px] font-semibold text-danger-fg">Le chargement a échoué. Réessayez.</p>
+            <p v-if="moreError" class="m-0 text-[14px] font-semibold text-danger-fg">Le chargement a échoué. Réessayez.</p>
           </div>
         </template>
       </div>

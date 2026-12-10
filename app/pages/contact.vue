@@ -85,7 +85,7 @@ const CHANNELS = [
 <template>
   <div class="mx-auto max-w-[1000px] animate-[im-fade_.3s_ease_backwards] px-[26px] pb-[70px] pt-[26px]">
     <h1 class="m-0 font-display text-[30px] font-bold tracking-[-.03em]">Nous contacter</h1>
-    <p class="mb-5.5 mt-2 text-[13.5px] text-[var(--text-muted)]">Une question sur une annonce, un paiement ou votre compte ? Écrivez-nous : la réponse arrive à l'adresse email que vous indiquez.</p>
+    <p class="mb-5.5 mt-2 text-[15px] text-[var(--text-muted)]">Une question sur une annonce, un paiement ou votre compte ? Écrivez-nous : la réponse arrive à l'adresse email que vous indiquez.</p>
 
     <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
@@ -93,41 +93,41 @@ const CHANNELS = [
           <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
               <FormsInput v-model="name" label="Nom complet" placeholder="Sèdjro Aholou" :invalid="!!shown.name" />
-              <p v-if="shown.name" class="mb-0 mt-1.5 text-[12.5px] font-semibold text-danger-fg">{{ shown.name }}</p>
+              <p v-if="shown.name" class="mb-0 mt-1.5 text-[14px] font-semibold text-danger-fg">{{ shown.name }}</p>
             </div>
             <div>
               <FormsInput v-model="email" type="email" label="Email" placeholder="vous@exemple.bj" :invalid="!!shown.email" />
-              <p v-if="shown.email" class="mb-0 mt-1.5 text-[12.5px] font-semibold text-danger-fg">{{ shown.email }}</p>
+              <p v-if="shown.email" class="mb-0 mt-1.5 text-[14px] font-semibold text-danger-fg">{{ shown.email }}</p>
             </div>
           </div>
           <FormsSelect v-model="subject" label="Sujet" :options="SUBJECTS" class="mt-3.5" />
           <label class="mt-3.5 block">
-            <span class="mb-[7px] block text-[12.5px] font-bold">Message</span>
+            <span class="mb-[7px] block text-[14px] font-bold">Message</span>
             <textarea
               v-model="message"
               rows="6"
               maxlength="3000"
               aria-label="Message"
               placeholder="Décrivez votre situation. Si elle concerne un bail, indiquez sa référence."
-              class="w-full resize-y rounded-md border bg-[var(--surface-input)] p-[15px] text-[14.5px] outline-none"
+              class="w-full resize-y rounded-md border bg-[var(--surface-input)] p-[15px] text-[16px] outline-none"
               :class="shown.message ? 'border-danger-border' : 'border-[var(--border-default)]'"
             />
           </label>
-          <p v-if="shown.message" class="mb-0 mt-1.5 text-[12.5px] font-semibold text-danger-fg">{{ shown.message }}</p>
-          <p v-else class="mb-0 mt-1.5 text-xs text-[var(--text-faint)]"><span class="font-mono">{{ message.trim().length }}</span> / 3 000 caractères</p>
-          <p v-if="sendError" class="mb-0 mt-3.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger-fg">{{ sendError }}</p>
+          <p v-if="shown.message" class="mb-0 mt-1.5 text-[14px] font-semibold text-danger-fg">{{ shown.message }}</p>
+          <p v-else class="mb-0 mt-1.5 text-[13px] text-[var(--text-faint)]"><span class="font-mono">{{ message.trim().length }}</span> / 3 000 caractères</p>
+          <p v-if="sendError" class="mb-0 mt-3.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ sendError }}</p>
           <CoreButton size="lg" class="mt-4.5" :disabled="sending" @click="sendContact">{{ sending ? 'Envoi…' : 'Envoyer le message' }}</CoreButton>
         </template>
 
         <div v-else class="px-2 py-8 text-center">
           <span class="mx-auto grid h-[62px] w-[62px] animate-[im-pop_.5s_ease_both] place-items-center rounded-pill bg-ok-bg text-ok-fg"><CircleCheck class="h-7 w-7" :stroke-width="1.9" /></span>
           <p class="mb-0 mt-5 font-display text-[23px] font-bold tracking-[-.025em]">Message envoyé</p>
-          <p class="mx-auto mb-0 mt-2.5 max-w-[400px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">
+          <p class="mx-auto mb-0 mt-2.5 max-w-[400px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
             La réponse de l'équipe Bayo arrivera à <strong class="text-[var(--text-primary)]">{{ email }}</strong>. Pensez à vérifier vos indésirables.
           </p>
           <div class="mt-6 flex flex-wrap justify-center gap-2.5">
             <CoreButton tone="secondary" size="sm" @click="resetContact">Envoyer un autre message</CoreButton>
-            <NuxtLink to="/faq" class="inline-flex items-center gap-1.5 rounded-pill px-4 py-[9px] text-[13px] font-bold text-green-700">Questions fréquentes<ArrowRight class="h-4 w-4" :stroke-width="1.9" /></NuxtLink>
+            <NuxtLink to="/faq" class="inline-flex items-center gap-1.5 rounded-pill px-4 py-[9px] text-[14px] font-bold text-green-700">Questions fréquentes<ArrowRight class="h-4 w-4" :stroke-width="1.9" /></NuxtLink>
           </div>
         </div>
       </div>
@@ -145,16 +145,16 @@ const CHANNELS = [
             <component :is="c.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block text-xs text-[var(--text-faint)]">{{ c.label }}</span>
-            <span class="block truncate text-sm font-bold group-hover:text-green-700" :class="c.mono ? 'font-mono' : ''">{{ c.value }}</span>
+            <span class="block text-[13px] text-[var(--text-faint)]">{{ c.label }}</span>
+            <span class="block truncate text-[15px] font-bold group-hover:text-green-700" :class="c.mono ? 'font-mono' : ''">{{ c.value }}</span>
           </span>
           <ArrowRight class="h-4 w-4 flex-none text-[var(--text-faint)] transition-transform group-hover:translate-x-0.5" :stroke-width="1.9" />
         </a>
         <div class="flex items-start gap-3 border-t border-sand-200 py-3.5">
           <span class="grid h-10 w-10 flex-none place-items-center rounded-pill bg-sand-100 text-[var(--text-secondary)]"><MapPin class="h-[18px] w-[18px]" :stroke-width="1.9" /></span>
           <span>
-            <span class="block text-xs text-[var(--text-faint)]">Adresse</span>
-            <span class="block text-[13.5px] leading-[1.5] text-[var(--text-secondary)]">
+            <span class="block text-[13px] text-[var(--text-faint)]">Adresse</span>
+            <span class="block text-[15px] leading-[1.5] text-[var(--text-secondary)]">
               <template v-for="(line, i) in IMMO_CONTACT.addressLines" :key="line">{{ line }}<br v-if="i < IMMO_CONTACT.addressLines.length - 1"></template>
             </span>
           </span>

@@ -6,6 +6,7 @@ import { classifyRental, mapLimited, modeFromCard, type RentalMode } from '~/uti
 import { buildSearchQuery, digitsOnly } from '~/utils/searchPill'
 import { normalizeCity, rankCities } from '~/utils/geo'
 import { displayName } from '~/utils/displayName'
+import { recentCities } from '~/utils/recentActivity'
 
 const { photos, formatFcfaShort } = useProperties()
 const searchApi = usePropertySearchApi()
@@ -144,19 +145,24 @@ async function loadListings() {
 
 /* ---- Deux façons de louer : à la nuit / au mois — classées sur les vraies grilles tarifaires ---- */
 type RentalKey = 'nuit' | 'mois'
-/** `swatch` : pastille de couleur du mode dans le sélecteur ; `hint` : ce que le mode veut dire, sous le sélecteur. */
-const RENTAL_META: Record<RentalKey, { label: string; eyebrow: string; hint: string; suffix: string; swatch: string }> = {
+/**
+ * `swatch` : pastille de couleur du mode dans le sélecteur ; `hint` : ce que le mode veut dire, sous le sélecteur.
+ * `noun` / `unit` : nom de l'offre et unité de prix, séparés pour les phrases (« Pas encore de séjour »).
+ */
+const RENTAL_META: Record<RentalKey, { label: string; noun: string; unit: string; hint: string; suffix: string; swatch: string }> = {
   nuit: {
-    label: 'À la nuit',
-    eyebrow: 'Courte durée',
-    hint: 'Meublés prêts à vivre, réservation en ligne, sans bail.',
+    label: 'Séjour · à la nuit',
+    noun: 'séjour',
+    unit: 'à la nuit',
+    hint: 'Meublés prêts à vivre, à réserver en ligne, sans bail.',
     suffix: '/ nuit',
     swatch: 'bg-clay-500'
   },
   mois: {
-    label: 'Au mois',
-    eyebrow: 'Longue durée',
-    hint: 'Location classique : bail signé en ligne, caution séquestrée par Bayo.',
+    label: 'Location · au mois',
+    noun: 'location',
+    unit: 'au mois',
+    hint: 'Location classique : bail signé en ligne, caution gardée par Bayo.',
     suffix: '/ mois',
     swatch: 'bg-green-800'
   }
@@ -220,10 +226,24 @@ async function loadRentalModes(cards: ListingCard[]) {
 const cityGroups = computed<CityGroup[]>(() => {
   const units = rentalUnits.value[activeRental.value]
   const names = [...new Set(units.map(u => u.cityName).filter(Boolean))]
+  const rank = recentCityRank.value
   return names
     .map(name => ({ name, units: units.filter(u => u.cityName === name) }))
-    .sort((a, b) => b.units.length - a.units.length)
+    .sort((a, b) => (rank(a.name) - rank(b.name)) || b.units.length - a.units.length)
     .slice(0, 4)
+})
+
+/**
+ * Connecté : les villes de sa dernière recherche et des logements qu'il a ouverts passent en
+ * premier (audit Airbnb F7). Activité lue sur l'appareil par `HomeResumeActivity`.
+ */
+const recent = useRecentActivity()
+const recentCityRank = computed(() => {
+  const order = recentCities(recent.data.value).map(normalizeCity)
+  return (name: string) => {
+    const i = order.indexOf(normalizeCity(name))
+    return i === -1 ? order.length : i
+  }
 })
 
 async function loadCities() {
@@ -296,7 +316,8 @@ function cityLink(city: string) {
 function plural(n: number, word: string) {
   return `${n} ${word}${n > 1 ? 's' : ''}`
 }
-const modeText = computed(() => (activeRental.value === 'nuit' ? 'à la nuit' : 'au mois'))
+/** Nom de l'offre du mode choisi, pour les phrases (« séjour », « location »). */
+const modeNoun = computed(() => RENTAL_META[activeRental.value].noun)
 const allCitiesOpen = ref(false)
 const citySearch = ref('')
 const cityLetters = computed(() => {
@@ -317,12 +338,12 @@ function openAllCities() {
 
 /* ---- Confiance (contenu éditorial, aligné sur ce que l'application fait réellement) ---- */
 const TRUST_ITEMS = [
-  { tint: 'bg-green-50', ink: 'text-green-700', icon: ShieldCheck, title: 'Caution séquestrée', text: "La caution est versée à Bayo, pas au propriétaire : ni lui ni vous ne pouvez y toucher pendant le bail. Son montant est visible des deux côtés." },
+  { tint: 'bg-green-50', ink: 'text-green-700', icon: ShieldCheck, title: 'Caution gardée par Bayo', text: "La caution est versée à Bayo, pas au propriétaire : ni lui ni vous ne pouvez y toucher pendant le bail. Son montant est visible des deux côtés." },
   { tint: 'bg-clay-100', ink: 'text-clay-700', icon: ClipboardCheck, title: 'État des lieux signé', text: "Pièce par pièce, photos à l'appui, signé par le locataire et le propriétaire dans l'application." },
   { tint: 'bg-info-bg', ink: 'text-info-fg', icon: Smartphone, title: 'Mobile Money suivi', text: 'MTN et Moov acceptés ; chaque paiement laisse une trace consultable des deux côtés.' }
 ]
 
-const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Money', 'Caution séquestrée par Bayo pendant le bail']
+const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Money', 'Caution gardée par Bayo pendant le bail']
 </script>
 
 <template>
@@ -350,7 +371,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
               <span class="hidden md:inline">Louez en toute confiance au Bénin.</span>
             </h1>
             <p v-reveal="{ y: 24, delay: .15, duration: .9 }" class="mb-0 mt-3.5 hidden max-w-[500px] text-[16.5px] leading-[1.5] text-white/90 md:block">
-              Caution séquestrée par Bayo pendant le bail, état des lieux signé des deux côtés, propriétaires vérifiés.
+              Caution gardée par Bayo pendant le bail, état des lieux signé des deux côtés, propriétaires vérifiés.
             </p>
           </div>
           <div class="absolute bottom-[34px] right-[30px] z-[3] hidden gap-2 md:flex">
@@ -368,28 +389,28 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
           <!-- Barre de recherche : ordinateur seulement (sur mobile, l'en-tête « Où cherchez-vous ? » ouvre la même recherche) -->
           <div class="hidden rounded-pill border border-[var(--border-subtle)] bg-white py-2 pl-2.5 pr-2 shadow-panel md:flex md:items-stretch">
             <label class="flex flex-[1.6] cursor-text flex-col justify-center px-5 py-1.5">
-              <span class="text-[11px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Où</span>
-              <input v-model="query" placeholder="Nom, description…" class="mt-0.5 w-full border-0 bg-transparent text-[15px] font-semibold text-[var(--text-primary)] outline-none" @keydown.enter="runSearch">
+              <span class="text-[13px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Où</span>
+              <input v-model="query" placeholder="Nom, description…" class="mt-0.5 w-full border-0 bg-transparent text-[16px] font-semibold text-[var(--text-primary)] outline-none" @keydown.enter="runSearch">
             </label>
             <div class="my-2 w-px bg-sand-300" />
             <label class="relative flex flex-1 flex-col justify-center px-5 py-1.5">
-              <span class="text-[11px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Ville</span>
-              <select v-model="cityName" class="mt-0.5 cursor-pointer appearance-none border-0 bg-transparent text-[15px] font-semibold text-[var(--text-primary)] outline-none">
+              <span class="text-[13px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Ville</span>
+              <select v-model="cityName" class="mt-0.5 cursor-pointer appearance-none border-0 bg-transparent text-[16px] font-semibold text-[var(--text-primary)] outline-none">
                 <option value="">Toutes</option>
                 <option v-for="c in cities" :key="c.id" :value="c.name">{{ displayName(c.name) }}</option>
               </select>
             </label>
             <div class="my-2 w-px bg-sand-300" />
             <label class="flex flex-1 cursor-text flex-col justify-center px-5 py-1.5">
-              <span class="text-[11px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Budget max</span>
+              <span class="text-[13px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Budget max</span>
               <span class="mt-0.5 flex items-baseline gap-1.5">
-                <input :value="budgetDisplay" inputmode="numeric" placeholder="Peu importe" aria-label="Budget maximum en FCFA" class="w-full min-w-0 border-0 bg-transparent font-mono text-[15px] font-semibold text-[var(--text-primary)] outline-none placeholder:font-body" @input="onBudgetInput" @keydown.enter="runSearch">
-                <span v-if="budget" class="text-[12px] font-bold text-[var(--text-muted)]">FCFA</span>
+                <input :value="budgetDisplay" inputmode="numeric" placeholder="Peu importe" aria-label="Budget maximum en FCFA" class="w-full min-w-0 border-0 bg-transparent font-mono text-[16px] font-semibold text-[var(--text-primary)] outline-none placeholder:font-body" @input="onBudgetInput" @keydown.enter="runSearch">
+                <span v-if="budget" class="text-[13px] font-bold text-[var(--text-muted)]">FCFA</span>
               </span>
             </label>
             <button
               type="button"
-              class="flex items-center justify-center gap-2.5 rounded-pill bg-[image:var(--action-primary)] px-7 text-[15px] font-bold text-white shadow-action transition-transform hover:scale-[1.03]"
+              class="flex items-center justify-center gap-2.5 rounded-pill bg-[image:var(--action-primary)] px-7 text-[16px] font-bold text-white shadow-action transition-transform hover:scale-[1.03]"
               @click="runSearch"
             >
               <Search class="h-[18px] w-[18px] flex-none" :stroke-width="2.2" />Rechercher
@@ -398,36 +419,39 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
 
           <!-- Le seul sélecteur nuit / mois de la page : il règle la recherche ci-dessus et les annonces ci-dessous. -->
           <div class="flex flex-col gap-2 md:mt-5 md:flex-row md:items-center md:justify-center md:gap-4">
-            <div class="grid grid-cols-2 gap-1 rounded-pill bg-sand-200 p-1 md:inline-grid" role="radiogroup" aria-label="Type de location">
+            <div class="grid grid-cols-2 gap-1 rounded-pill bg-sand-200 p-1 md:inline-grid" role="radiogroup" aria-label="Séjour ou location">
               <button
                 v-for="key in RENTAL_KEYS"
                 :key="key"
                 type="button"
                 role="radio"
                 :aria-checked="activeRental === key"
-                class="flex items-center justify-center gap-2 rounded-pill px-5 py-2.5 text-[14px] font-bold transition-all duration-[var(--duration-base)]"
+                class="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-pill px-3 py-2.5 text-[15px] font-bold transition-all duration-[var(--duration-base)] md:gap-2 md:px-5 md:text-[15px]"
                 :class="activeRental === key ? 'bg-white text-green-800 shadow-card' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
                 @click="chooseRental(key)"
               >
                 <span class="h-2 w-2 flex-none rounded-pill" :class="RENTAL_META[key].swatch" aria-hidden="true" />{{ RENTAL_META[key].label }}
               </button>
             </div>
-            <p class="m-0 hidden text-[13.5px] text-[var(--text-muted)] md:block">{{ RENTAL_META[activeRental].hint }}</p>
+            <p class="m-0 hidden text-[15px] text-[var(--text-muted)] md:block">{{ RENTAL_META[activeRental].hint }}</p>
           </div>
 
           <div v-if="popularChips.length" class="mt-4 hidden flex-wrap items-center justify-center gap-2 md:flex">
-            <span class="text-[12.5px] font-semibold text-[var(--text-faint)]">Populaire :</span>
+            <span class="text-[14px] font-semibold text-[var(--text-faint)]">Populaire :</span>
             <button
               v-for="chip in popularChips"
               :key="chip.label"
               type="button"
-              class="rounded-pill border border-[var(--border-default)] bg-white/70 px-3.5 py-2 text-[12.5px] font-semibold text-[var(--text-secondary)] transition-all hover:border-green-600 hover:text-green-700"
+              class="rounded-pill border border-[var(--border-default)] bg-white/70 px-3.5 py-2 text-[14px] font-semibold text-[var(--text-secondary)] transition-all hover:border-green-600 hover:text-green-700"
               @click="pickPopular(chip)"
             >{{ chip.label }}</button>
           </div>
         </div>
       </section>
     </div>
+
+    <!-- Connecté : « Bon retour » — loyer à payer, dernière recherche, logements vus (audit Airbnb F7) -->
+    <HomeResumeActivity />
 
     <!-- Catégories — pictogrammes de plan, une tuile par type de logement (après les annonces sur mobile) -->
     <div class="max-md:order-1">
@@ -449,8 +473,8 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
                 <SearchCategoryIcon :code="c.code" class="h-14 w-14" />
               </span>
               <span>
-                <span class="block text-[15px] font-bold text-[var(--text-primary)]">{{ c.label }}</span>
-                <span class="mt-0.5 block text-[12.5px] text-[var(--text-muted)]">{{ c.empty ? 'Aucune annonce pour l’instant' : 'Voir les logements' }}</span>
+                <span class="block text-[16px] font-bold text-[var(--text-primary)]">{{ c.label }}</span>
+                <span class="mt-0.5 block text-[14px] text-[var(--text-muted)]">{{ c.empty ? 'Aucune annonce pour l’instant' : 'Voir les logements' }}</span>
               </span>
             </button>
           </template>
@@ -468,8 +492,8 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
         </FeedbackAlertBanner>
         <div v-else class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-5 py-8 text-center">
           <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Search class="h-5 w-5" :stroke-width="1.9" /></span>
-          <p class="mb-0 mt-3 text-[13.5px] text-[var(--text-muted)]">Aucun logement {{ modeText }} parmi les annonces les plus récentes.</p>
-          <NuxtLink :to="{ path: '/recherche', query: { mode: activeRental } }" class="mt-3 inline-flex items-center gap-1.5 text-[13px] font-bold text-green-700">Chercher dans toutes les annonces<ArrowRight class="h-4 w-4" :stroke-width="1.9" /></NuxtLink>
+          <p class="mb-0 mt-3 text-[15px] text-[var(--text-muted)]">Aucune annonce de {{ modeNoun }} parmi les plus récentes.</p>
+          <NuxtLink :to="{ path: '/recherche', query: { mode: activeRental } }" class="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-green-700">Chercher dans toutes les annonces<ArrowRight class="h-4 w-4" :stroke-width="1.9" /></NuxtLink>
         </div>
       </section>
 
@@ -487,11 +511,11 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
         <div class="mb-[18px] flex items-center justify-between">
           <div class="flex min-w-0 items-center gap-3">
             <h2 class="m-0 truncate font-display text-[23px] font-bold tracking-[-.025em]">{{ displayName(group.name) }}</h2>
-            <button type="button" class="grid h-[30px] w-[30px] flex-none place-items-center rounded-pill border border-[var(--border-default)] bg-white text-sm text-sand-900" :aria-label="`Tous les logements ${modeText} à ${displayName(group.name)}`" @click="seeAllCity(group.name)"><ArrowRight class="h-4 w-4" :stroke-width="1.9" /></button>
+            <button type="button" class="grid h-[30px] w-[30px] flex-none place-items-center rounded-pill border border-[var(--border-default)] bg-white text-[15px] text-sand-900" :aria-label="`Toutes les annonces de ${modeNoun} à ${displayName(group.name)}`" @click="seeAllCity(group.name)"><ArrowRight class="h-4 w-4" :stroke-width="1.9" /></button>
           </div>
           <div class="flex gap-2.5">
-            <button type="button" class="grid h-9 w-9 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-sm text-sand-900" aria-label="Précédents" @click="scrollCity(gi, -1)"><ChevronLeft class="h-4 w-4" :stroke-width="1.9" /></button>
-            <button type="button" class="grid h-9 w-9 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-sm text-sand-900" aria-label="Suivants" @click="scrollCity(gi, 1)"><ChevronRight class="h-4 w-4" :stroke-width="1.9" /></button>
+            <button type="button" class="grid h-11 w-11 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-[15px] text-sand-900" aria-label="Précédents" @click="scrollCity(gi, -1)"><ChevronLeft class="h-4 w-4" :stroke-width="1.9" /></button>
+            <button type="button" class="grid h-11 w-11 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-[15px] text-sand-900" aria-label="Suivants" @click="scrollCity(gi, 1)"><ChevronRight class="h-4 w-4" :stroke-width="1.9" /></button>
           </div>
         </div>
         <div :ref="(el) => setCityRail(gi, el)" class="flex gap-[18px] overflow-x-auto pb-1" style="scrollbar-width: none">
@@ -512,7 +536,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
               <div class="absolute left-2 top-0 h-11 w-11 rotate-[-8deg] rounded-sm bg-cover bg-center shadow-[0_2px_6px_rgba(0,0,0,.14)]" :style="stackPhoto(group, 0) ? { backgroundImage: `url(${stackPhoto(group, 0)})` } : {}" />
               <div class="absolute left-4 top-1.5 h-11 w-11 rotate-[7deg] rounded-sm bg-cover bg-center shadow-[0_2px_6px_rgba(0,0,0,.14)]" :style="stackPhoto(group, 1) ? { backgroundImage: `url(${stackPhoto(group, 1)})` } : {}" />
             </div>
-            <span class="text-[14.5px] font-bold text-sand-900">Tout afficher</span>
+            <span class="text-[16px] font-bold text-sand-900">Tout afficher</span>
           </div>
         </div>
       </section>
@@ -523,8 +547,8 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
       <section v-reveal v-if="cities.length" class="mx-auto max-w-[1240px] px-[26px] pt-14">
         <div class="mb-5">
           <h2 class="m-0 font-display text-title-2 font-bold tracking-title-2">Explorer par ville</h2>
-          <p class="mb-0 mt-1.5 text-[14.5px] leading-[1.5] text-[var(--text-muted)]">
-            Logements {{ modeText }}, en {{ RENTAL_META[activeRental].eyebrow.toLowerCase() }}.
+          <p class="mb-0 mt-1.5 text-[16px] leading-[1.5] text-[var(--text-muted)]">
+            Logements proposés en {{ modeNoun }}, {{ RENTAL_META[activeRental].unit }}.
           </p>
         </div>
         <div v-if="rentalLoading" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -543,8 +567,8 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[16px] font-bold text-[var(--text-secondary)]">{{ displayName(c.name) }}</span>
-                <span class="mt-0.5 block truncate text-[13px] text-[var(--text-muted)]">
-                  Pas encore d'annonce {{ modeText }} · <NuxtLink to="/louer" class="font-semibold text-green-700 hover:underline">Publier ici</NuxtLink>
+                <span class="mt-0.5 block truncate text-[14px] text-[var(--text-muted)]">
+                  Pas encore de {{ modeNoun }} · <NuxtLink to="/louer" class="font-semibold text-green-700 hover:underline">Publier ici</NuxtLink>
                 </span>
               </span>
             </div>
@@ -559,7 +583,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[16px] font-bold text-[var(--text-primary)]">{{ displayName(c.name) }}</span>
-                <span class="mt-0.5 block text-[13px] leading-[1.4] text-[var(--text-muted)]">
+                <span class="mt-0.5 block text-[14px] leading-[1.4] text-[var(--text-muted)]">
                   {{ statsReliable ? plural(cityStats(c.name).count, 'logement') : 'Voir les logements' }}<template v-if="cityStats(c.name).from"> · dès <strong class="font-bold text-[var(--text-primary)]">{{ formatFcfaShort(cityStats(c.name).from) }}</strong> {{ RENTAL_META[activeRental].suffix }}</template>
                 </span>
               </span>
@@ -572,7 +596,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
         <button
           v-if="cities.length > exploreCities.length"
           type="button"
-          class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-5 py-3 text-[14px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700"
+          class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700"
           @click="openAllCities"
         >
           <MapPin class="h-4 w-4" :stroke-width="2" />Toutes les villes ({{ cities.length }})
@@ -580,25 +604,25 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
       </section>
 
       <CoreModal :open="allCitiesOpen" title="Toutes les villes" width="720px" @close="allCitiesOpen = false">
-        <p class="mb-3 mt-0 text-[14px] text-[var(--text-muted)]">Logements {{ modeText }}, dans les {{ cities.length }} communes du Bénin.</p>
+        <p class="mb-3 mt-0 text-[15px] text-[var(--text-muted)]">Logements proposés en {{ modeNoun }}, dans les {{ cities.length }} communes du Bénin.</p>
         <label class="sticky top-0 z-10 -mx-1 flex items-center gap-2.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-3 focus-within:border-green-600">
           <Search class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="2" />
-          <input v-model="citySearch" type="search" placeholder="Rechercher une ville…" aria-label="Rechercher une ville" class="w-full min-w-0 border-0 bg-transparent text-[15px] font-semibold text-[var(--text-primary)] outline-none">
+          <input v-model="citySearch" type="search" placeholder="Rechercher une ville…" aria-label="Rechercher une ville" class="w-full min-w-0 border-0 bg-transparent text-[16px] font-semibold text-[var(--text-primary)] outline-none">
         </label>
-        <p v-if="!cityLetters.length" class="mb-1 mt-6 text-center text-[14px] text-[var(--text-muted)]">Aucune ville ne correspond à « {{ citySearch }} ».</p>
+        <p v-if="!cityLetters.length" class="mb-1 mt-6 text-center text-[15px] text-[var(--text-muted)]">Aucune ville ne correspond à « {{ citySearch }} ».</p>
         <div v-for="g in cityLetters" :key="g.letter" class="mt-4">
-          <p class="m-0 mb-1.5 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.letter }}</p>
+          <p class="m-0 mb-1.5 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.letter }}</p>
           <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
             <NuxtLink
               v-for="c in g.cities"
               :key="c.id"
               :to="cityLink(c.name)"
               :class="statsReliable && !cityStats(c.name).count ? 'text-[var(--text-faint)]' : 'text-[var(--text-secondary)]'"
-              class="flex min-w-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[14px] font-semibold hover:bg-green-50 hover:text-green-700"
+              class="flex min-w-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-[15px] font-semibold hover:bg-green-50 hover:text-green-700"
               @click="allCitiesOpen = false"
             >
               <span class="truncate">{{ displayName(c.name) }}</span>
-              <span v-if="statsReliable && cityStats(c.name).count" class="flex-none rounded-pill bg-green-50 px-1.5 text-[11.5px] font-bold text-green-700">{{ cityStats(c.name).count }}</span>
+              <span v-if="statsReliable && cityStats(c.name).count" class="flex-none rounded-pill bg-green-50 px-1.5 text-[13px] font-bold text-green-700">{{ cityStats(c.name).count }}</span>
             </NuxtLink>
           </div>
         </div>
@@ -608,10 +632,10 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
       <section v-reveal class="mx-auto max-w-[1240px] px-[26px] pt-14">
         <div class="grid grid-cols-1 gap-8 rounded-3xl border border-[var(--border-subtle)] bg-white p-6 sm:p-10 lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] lg:gap-14">
           <div>
-            <p class="m-0 text-[12.5px] font-black uppercase tracking-[.08em] text-clay-500">Pourquoi Bayo</p>
+            <p class="m-0 text-[14px] font-black uppercase tracking-[.08em] text-clay-500">Pourquoi Bayo</p>
             <h2 class="mb-0 mt-2.5 font-display text-title-2 font-bold tracking-title-2 text-[var(--text-primary)]">Louer, sans la peur de se faire avoir</h2>
-            <p class="mb-0 mt-3 max-w-[420px] text-[15.5px] leading-[1.6] text-[var(--text-secondary)]">
-              Trois protections concrètes contre la caution gardée par le bailleur et l'état des lieux contesté.
+            <p class="mb-0 mt-3 max-w-[420px] text-[16px] leading-[1.6] text-[var(--text-secondary)]">
+              Trois protections concrètes contre la caution que le propriétaire ne rend pas et l'état des lieux contesté.
             </p>
           </div>
           <ul class="m-0 flex list-none flex-col divide-y divide-[var(--border-subtle)] p-0">
@@ -619,7 +643,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
               <span class="grid h-11 w-11 flex-none place-items-center rounded-lg" :class="[t.tint, t.ink]"><component :is="t.icon" class="h-5 w-5" :stroke-width="1.9" /></span>
               <div>
                 <p class="m-0 font-display text-lg font-bold tracking-[-.02em] text-[var(--text-primary)]">{{ t.title }}</p>
-                <p class="mb-0 mt-1.5 text-sm leading-[1.6] text-[var(--text-muted)]">{{ t.text }}</p>
+                <p class="mb-0 mt-1.5 text-[15px] leading-[1.6] text-[var(--text-muted)]">{{ t.text }}</p>
               </div>
             </li>
           </ul>
@@ -632,10 +656,10 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
           <SearchCategoryIcon code="maison" class="pointer-events-none absolute -bottom-12 -right-8 h-[280px] w-[280px] text-white/[.06]" />
           <div class="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p class="m-0 text-[12.5px] font-black uppercase tracking-[.08em] text-clay-300">Propriétaires</p>
+              <p class="m-0 text-[14px] font-black uppercase tracking-[.08em] text-clay-300">Propriétaires</p>
               <h2 class="mb-0 mt-2.5 font-display text-[30px] font-bold tracking-[-.03em] text-white">Vous avez un bien à louer ?</h2>
               <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 p-0 sm:flex-row sm:flex-wrap sm:gap-x-6">
-                <li v-for="point in LANDLORD_POINTS" :key="point" class="flex items-center gap-2.5 text-[14.5px] text-white/[.86]">
+                <li v-for="point in LANDLORD_POINTS" :key="point" class="flex items-center gap-2.5 text-[16px] text-white/[.86]">
                   <span class="grid h-5 w-5 flex-none place-items-center rounded-pill bg-white/[.12] text-clay-300"><Check class="h-3 w-3" :stroke-width="3" /></span>
                   {{ point }}
                 </li>
@@ -643,7 +667,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
             </div>
             <NuxtLink
               to="/louer"
-              class="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-md bg-clay-500 px-7 py-4 text-[15px] font-bold text-white shadow-accent transition-transform hover:scale-[1.03] lg:self-auto"
+              class="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-md bg-clay-500 px-7 py-4 text-[16px] font-bold text-white shadow-accent transition-transform hover:scale-[1.03] lg:self-auto"
             >Publier une annonce<ArrowRight class="h-4 w-4" :stroke-width="2.2" /></NuxtLink>
           </div>
         </div>

@@ -12,6 +12,8 @@ const router = useRouter()
 const searchApi = usePropertySearchApi()
 const refData = useReferenceData()
 const favorites = usePropertyFavorites()
+/** Dernière recherche d'un connecté : l'accueil propose de la reprendre (audit Airbnb F7). */
+const recent = useRecentActivity()
 onMounted(favorites.ensureLoaded)
 
 /**
@@ -210,10 +212,11 @@ async function classify(cards: ListingCard[]) {
   modeByUnit.value = next
 }
 
-const RENTAL_TILES: { key: RentalFilter; label: string; short: string; hint: string; image: string | null; pos: string; swatch: string }[] = [
-  { key: 'tous', label: 'Tous les logements', short: 'Tous', hint: 'Nuit et mois confondus', image: null, pos: 'center', swatch: 'bg-sand-400' },
-  { key: 'nuit', label: 'À la nuit', short: 'À la nuit', hint: 'Courte durée · meublé', image: 'url(/images/hero/hero-3.jpg)', pos: 'center 70%', swatch: 'bg-clay-500' },
-  { key: 'mois', label: 'Au mois', short: 'Au mois', hint: 'Longue durée · bail signé', image: 'url(/images/hero/hero-1.jpg)', pos: '62% center', swatch: 'bg-green-700' }
+/** Sur mobile, `short` puis `unit` en dessous (« Séjour » / « à la nuit ») : les trois tuiles tiennent sur 390 px sans défiler. */
+const RENTAL_TILES: { key: RentalFilter; label: string; short: string; unit: string; hint: string; image: string | null; pos: string; swatch: string }[] = [
+  { key: 'tous', label: 'Tous les logements', short: 'Tous', unit: '', hint: 'Séjours et locations', image: null, pos: 'center', swatch: 'bg-sand-400' },
+  { key: 'nuit', label: 'Séjour · à la nuit', short: 'Séjour', unit: 'à la nuit', hint: 'Meublé · à réserver en ligne', image: 'url(/images/hero/hero-3.jpg)', pos: 'center 70%', swatch: 'bg-clay-500' },
+  { key: 'mois', label: 'Location · au mois', short: 'Location', unit: 'au mois', hint: 'Bail signé en ligne', image: 'url(/images/hero/hero-1.jpg)', pos: '62% center', swatch: 'bg-green-700' }
 ]
 function pickRental(key: RentalFilter) {
   if (rentalMode.value === key) return
@@ -277,6 +280,7 @@ function applyState(f: SearchFiltersState) {
 function syncUrl() {
   const next = filtersToQuery({ ...applied.value, view: view.value })
   rememberSearch(searchPath(next))
+  recent.recordSearch(next)
   const others = Object.fromEntries(Object.entries(route.query).filter(([k]) => !(SEARCH_QUERY_KEYS as readonly string[]).includes(k)))
   const target = { ...others, ...next }
   const keys = new Set([...Object.keys(target), ...Object.keys(route.query)])
@@ -435,7 +439,7 @@ const emptyHint = computed(() => {
   if (s.budget) tips.push('un budget plus large')
   if (s.city || s.neighborhood) tips.push(s.neighborhood ? 'tout le quartier ou la ville' : 'une autre ville')
   if (s.bedrooms && s.bedrooms !== '0') tips.push('moins de chambres')
-  if (s.mode !== 'tous') tips.push(s.mode === 'nuit' ? 'les logements au mois' : 'les logements à la nuit')
+  if (s.mode !== 'tous') tips.push(s.mode === 'nuit' ? 'les locations au mois' : 'les séjours à la nuit')
   if (s.water || s.meter || s.unitType) tips.push('moins de critères')
   if (s.q.trim() && !tips.length) tips.push('un autre mot-clé')
   return tips.length ? `Essayez ${tips.slice(0, 3).join(', ')}.` : 'Retirez un critère pour voir plus de logements.'
@@ -513,12 +517,12 @@ function onMapSelect(id: string) {
         <div class="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
           <div class="min-w-0">
             <h1 class="m-0 font-display text-[26px] font-bold tracking-[-.03em] sm:text-[32px]">Rechercher un logement</h1>
-            <p v-if="resultCount" class="mb-0 mt-1 text-[14px] text-[var(--text-muted)]">{{ resultCount }}</p>
+            <p v-if="resultCount" class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ resultCount }}</p>
           </div>
           <FormsSegmentedControl v-model="searchMode" :options="SEARCH_TABS" size="sm" />
         </div>
 
-        <div class="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="radiogroup" aria-label="Type de location">
+        <div class="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="radiogroup" aria-label="Séjour ou location">
           <button
             v-for="t in RENTAL_TILES"
             :key="t.key"
@@ -537,8 +541,9 @@ function onMapSelect(id: string) {
               </span>
             </span>
             <span class="flex min-w-0 flex-col leading-tight">
-              <span class="text-[13.5px] font-bold" :class="rentalMode === t.key ? 'text-green-800' : 'text-[var(--text-secondary)]'"><span class="sm:hidden">{{ t.short }}</span><span class="hidden sm:inline">{{ t.label }}</span></span>
-              <span class="mt-0.5 hidden text-[11.5px] text-[var(--text-faint)] sm:block">{{ t.hint }}</span>
+              <span class="text-[15px] font-bold" :class="rentalMode === t.key ? 'text-green-800' : 'text-[var(--text-secondary)]'"><span class="sm:hidden">{{ t.short }}</span><span class="hidden sm:inline">{{ t.label }}</span></span>
+              <span v-if="t.unit" class="mt-0.5 text-[13px] text-[var(--text-faint)] sm:hidden">{{ t.unit }}</span>
+              <span class="mt-0.5 hidden text-[13px] text-[var(--text-faint)] sm:block">{{ t.hint }}</span>
             </span>
           </button>
         </div>
@@ -547,34 +552,34 @@ function onMapSelect(id: string) {
           <div class="mt-4 flex flex-col gap-1.5 rounded-[22px] bg-white p-1.5 shadow-[0_12px_40px_rgba(26,61,41,.10)] ring-1 ring-black/[.03] sm:flex-row sm:items-center sm:gap-0 sm:rounded-pill">
             <label class="flex flex-1 items-center gap-3 px-4 sm:px-5">
               <Search class="h-[18px] w-[18px] flex-none text-[var(--text-faint)]" :stroke-width="2" />
-              <input v-model="query" type="search" enterkeyhint="search" placeholder="Nom, ville, description…" aria-label="Texte libre : nom, ville, description" class="h-[50px] w-full border-0 bg-transparent text-[15px] font-medium outline-none placeholder:text-[var(--text-faint)]" @keydown.enter="search">
+              <input v-model="query" type="search" enterkeyhint="search" placeholder="Nom, ville, description…" aria-label="Texte libre : nom, ville, description" class="h-[50px] w-full border-0 bg-transparent text-[16px] font-medium outline-none placeholder:text-[var(--text-faint)]" @keydown.enter="search">
             </label>
             <div class="mx-3 h-px bg-sand-200 sm:mx-1 sm:h-7 sm:w-px" />
-            <select v-model="sortModel" aria-label="Trier les résultats" class="h-[46px] cursor-pointer rounded-pill border-0 bg-transparent px-4 text-[13.5px] font-semibold text-[var(--text-secondary)] outline-none hover:bg-sand-100 sm:h-11">
+            <select v-model="sortModel" aria-label="Trier les résultats" class="h-[46px] cursor-pointer rounded-pill border-0 bg-transparent px-4 text-[16px] font-semibold text-[var(--text-secondary)] outline-none hover:bg-sand-100 sm:h-11">
               <option value="newest">Plus récents</option>
               <option value="oldest">Plus anciens</option>
               <option value="price_asc">Prix croissant</option>
               <option value="price_desc">Prix décroissant</option>
             </select>
             <div class="flex gap-1.5 sm:contents">
-              <button type="button" class="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-pill px-4 text-[13.5px] font-semibold transition-colors sm:h-11 sm:flex-none" :class="filtersOpen || filterCount ? 'bg-green-50 text-green-800' : 'text-[var(--text-secondary)] hover:bg-sand-100'" @click="filtersOpen = true">
+              <button type="button" class="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-pill px-4 text-[15px] font-semibold transition-colors sm:h-11 sm:flex-none" :class="filtersOpen || filterCount ? 'bg-green-50 text-green-800' : 'text-[var(--text-secondary)] hover:bg-sand-100'" @click="filtersOpen = true">
                 <SlidersHorizontal class="h-4 w-4" :stroke-width="2" />
                 Filtres
-                <span v-if="filterCount" class="grid h-5 min-w-[20px] place-items-center rounded-pill bg-green-700 px-1.5 font-mono text-[11px] font-bold text-white">{{ filterCount }}</span>
+                <span v-if="filterCount" class="grid h-5 min-w-[20px] place-items-center rounded-pill bg-green-700 px-1.5 font-mono text-[13px] font-bold text-white">{{ filterCount }}</span>
               </button>
-              <button type="button" class="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-pill bg-green-700 px-5 text-sm font-bold text-white shadow-[0_6px_16px_rgba(26,93,62,.22)] transition-colors hover:bg-green-800 sm:ml-1 sm:h-11 sm:flex-none sm:px-6" @click="search">
+              <button type="button" class="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-pill bg-green-700 px-5 text-[15px] font-bold text-white shadow-[0_6px_16px_rgba(26,93,62,.22)] transition-colors hover:bg-green-800 sm:ml-1 sm:h-11 sm:flex-none sm:px-6" @click="search">
                 <Search class="h-4 w-4" :stroke-width="2.2" />Rechercher
               </button>
             </div>
           </div>
           <div v-if="activeChips.length" class="mt-3.5 flex flex-wrap items-center gap-2">
-            <span v-for="chip in activeChips" :key="chip.key" class="inline-flex items-center gap-1 rounded-pill bg-white/80 py-1 pl-3.5 pr-1 text-[13px] font-semibold text-green-800 ring-1 ring-green-100">
+            <span v-for="chip in activeChips" :key="chip.key" class="inline-flex items-center gap-1 rounded-pill bg-white/80 py-1 pl-3.5 pr-1 text-[14px] font-semibold text-green-800 ring-1 ring-green-100">
               {{ chip.label }}
               <button type="button" class="grid h-6 w-6 place-items-center rounded-pill text-green-600 hover:bg-green-50" :aria-label="`Retirer ${chip.label}`" @click="chip.remove(); search()">
                 <X class="h-3.5 w-3.5" :stroke-width="2.2" />
               </button>
             </span>
-            <button type="button" class="px-1 text-[13px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]" @click="resetFilters(); search()">Tout effacer</button>
+            <button type="button" class="px-1 text-[14px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]" @click="resetFilters(); search()">Tout effacer</button>
           </div>
         </template>
 
@@ -587,11 +592,11 @@ function onMapSelect(id: string) {
             <div>
               <h2 class="m-0 flex items-center gap-2 font-display text-[21px] font-bold tracking-[-.025em]">
                 Affiner la recherche
-                <span v-if="filterCount" class="rounded-pill bg-green-50 px-2.5 py-0.5 font-body text-xs font-bold tracking-normal text-green-800">{{ filterCount }} actif{{ filterCount > 1 ? 's' : '' }}</span>
+                <span v-if="filterCount" class="rounded-pill bg-green-50 px-2.5 py-0.5 font-body text-[13px] font-bold tracking-normal text-green-800">{{ filterCount }} actif{{ filterCount > 1 ? 's' : '' }}</span>
               </h2>
-              <p class="mb-0 mt-1 text-[13px] text-[var(--text-muted)]">Les résultats se mettent à jour quand vous validez.</p>
+              <p class="mb-0 mt-1 text-[14px] text-[var(--text-muted)]">Les résultats se mettent à jour quand vous validez.</p>
             </div>
-            <button type="button" class="grid h-9 w-9 flex-none place-items-center rounded-pill bg-white text-sand-800 ring-1 ring-sand-200 transition-colors hover:bg-sand-100" aria-label="Fermer" @click="filtersOpen = false">
+            <button type="button" class="grid h-11 w-11 flex-none place-items-center rounded-pill bg-white text-sand-800 ring-1 ring-sand-200 transition-colors hover:bg-sand-100" aria-label="Fermer" @click="filtersOpen = false">
               <X class="h-4 w-4" :stroke-width="2" />
             </button>
           </div>
@@ -599,18 +604,18 @@ function onMapSelect(id: string) {
           <div class="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3 sm:px-5">
             <!-- Où -->
             <section class="rounded-[22px] bg-white p-4 ring-1 ring-black/[.03] sm:p-5">
-              <p class="mb-3 mt-0 flex items-center gap-2 text-[13.5px] font-bold"><MapPin class="h-4 w-4 text-green-700" :stroke-width="2" />Ville</p>
+              <p class="mb-3 mt-0 flex items-center gap-2 text-[15px] font-bold"><MapPin class="h-4 w-4 text-green-700" :stroke-width="2" />Ville</p>
               <div class="relative">
-                <select v-model="cityName" aria-label="Ville" class="h-12 w-full cursor-pointer appearance-none rounded-2xl border-0 bg-sand-50 pl-4 pr-10 text-[14px] font-semibold text-[var(--text-primary)] outline-none ring-1 ring-sand-200 transition-shadow focus:ring-2 focus:ring-green-300">
+                <select v-model="cityName" aria-label="Ville" class="h-12 w-full cursor-pointer appearance-none rounded-2xl border-0 bg-sand-50 pl-4 pr-10 text-[16px] font-semibold text-[var(--text-primary)] outline-none ring-1 ring-sand-200 transition-shadow focus:ring-2 focus:ring-green-300">
                   <option value="">Toutes les villes</option>
                   <option v-for="c in cities" :key="c.id" :value="c.name">{{ displayName(c.name) }}</option>
                 </select>
                 <ChevronDown class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-faint)]" :stroke-width="2" />
               </div>
               <template v-if="neighborhoodChips.length">
-                <p class="mb-2.5 mt-4 text-[12.5px] font-semibold text-[var(--text-muted)]">Quartier</p>
+                <p class="mb-2.5 mt-4 text-[14px] font-semibold text-[var(--text-muted)]">Quartier</p>
                 <div class="flex flex-wrap gap-2">
-                  <button v-for="c in neighborhoodChips" :key="c.label" type="button" :aria-pressed="c.active" class="rounded-pill px-3.5 py-2 text-[13px] font-semibold transition-all" :class="c.active ? 'bg-green-50 text-green-800 ring-1 ring-green-300' : 'bg-white text-[var(--text-secondary)] ring-1 ring-sand-200 hover:ring-sand-300'" @click="c.pick">{{ c.label }}</button>
+                  <button v-for="c in neighborhoodChips" :key="c.label" type="button" :aria-pressed="c.active" class="rounded-pill px-3.5 py-2 text-[14px] font-semibold transition-all" :class="c.active ? 'bg-green-50 text-green-800 ring-1 ring-green-300' : 'bg-white text-[var(--text-secondary)] ring-1 ring-sand-200 hover:ring-sand-300'" @click="c.pick">{{ c.label }}</button>
                 </div>
               </template>
             </section>
@@ -618,38 +623,38 @@ function onMapSelect(id: string) {
             <!-- Budget -->
             <section class="rounded-[22px] bg-white p-4 ring-1 ring-black/[.03] sm:p-5">
               <div class="mb-4 flex items-center justify-between gap-3">
-                <p class="m-0 flex items-center gap-2 text-[13.5px] font-bold"><Wallet class="h-4 w-4 text-green-700" :stroke-width="2" />{{ rentalMode === 'nuit' ? 'Budget par nuit' : 'Budget mensuel' }}</p>
-                <span class="rounded-pill px-3 py-1 text-[12.5px] font-bold" :class="budget ? 'bg-green-50 text-green-800' : 'bg-sand-100 text-[var(--text-muted)]'">{{ budgetRangeLabel }}</span>
+                <p class="m-0 flex items-center gap-2 text-[15px] font-bold"><Wallet class="h-4 w-4 text-green-700" :stroke-width="2" />{{ rentalMode === 'nuit' ? 'Budget par nuit' : 'Budget mensuel' }}</p>
+                <span class="rounded-pill px-3 py-1 text-[14px] font-bold" :class="budget ? 'bg-green-50 text-green-800' : 'bg-sand-100 text-[var(--text-muted)]'">{{ budgetRangeLabel }}</span>
               </div>
               <input v-model.number="budgetSlider" type="range" min="0" :max="budgetMax" :step="rentalMode === 'nuit' ? 1000 : 10000" aria-label="Budget maximum" class="soft-range w-full" :style="{ '--fill': `${(budgetSlider / budgetMax) * 100}%` }">
-              <div class="mt-2 flex justify-between text-[11.5px] font-semibold text-[var(--text-faint)]"><span>0 F</span><span>{{ rentalMode === 'nuit' ? '100 000 F' : '500 000 F' }}</span></div>
+              <div class="mt-2 flex justify-between text-[13px] font-semibold text-[var(--text-faint)]"><span>0 F</span><span>{{ rentalMode === 'nuit' ? '100 000 F' : '500 000 F' }}</span></div>
             </section>
 
             <!-- Logement -->
             <section class="rounded-[22px] bg-white p-4 ring-1 ring-black/[.03] sm:p-5">
-              <p class="mb-3 mt-0 flex items-center gap-2 text-[13.5px] font-bold"><BedDouble class="h-4 w-4 text-green-700" :stroke-width="2" />Chambres minimum</p>
+              <p class="mb-3 mt-0 flex items-center gap-2 text-[15px] font-bold"><BedDouble class="h-4 w-4 text-green-700" :stroke-width="2" />Chambres minimum</p>
               <div class="flex gap-1 rounded-pill bg-sand-100 p-1" role="radiogroup" aria-label="Chambres minimum">
-                <button v-for="c in bedChips" :key="c.label" type="button" role="radio" :aria-checked="c.active" class="h-10 flex-1 rounded-pill text-[13.5px] font-bold transition-all" :class="c.active ? 'bg-white text-green-800 shadow-[0_2px_8px_rgba(26,23,20,.08)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'" @click="c.pick">{{ c.label }}</button>
+                <button v-for="c in bedChips" :key="c.label" type="button" role="radio" :aria-checked="c.active" class="h-10 flex-1 rounded-pill text-[15px] font-bold transition-all" :class="c.active ? 'bg-white text-green-800 shadow-[0_2px_8px_rgba(26,23,20,.08)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'" @click="c.pick">{{ c.label }}</button>
               </div>
             </section>
 
             <!-- Équipements -->
             <section class="rounded-[22px] bg-white p-4 ring-1 ring-black/[.03] sm:p-5">
-              <p class="mb-3 mt-0 flex items-center gap-2 text-[13.5px] font-bold"><Droplets class="h-4 w-4 text-green-700" :stroke-width="2" />Source d'eau</p>
+              <p class="mb-3 mt-0 flex items-center gap-2 text-[15px] font-bold"><Droplets class="h-4 w-4 text-green-700" :stroke-width="2" />Source d'eau</p>
               <div class="flex flex-wrap gap-2">
-                <button v-for="c in waterChips" :key="c.label" type="button" :aria-pressed="c.active" class="rounded-pill px-3.5 py-2 text-[13px] font-semibold transition-all" :class="c.active ? 'bg-green-50 text-green-800 ring-1 ring-green-300' : 'bg-white text-[var(--text-secondary)] ring-1 ring-sand-200 hover:ring-sand-300'" @click="c.pick">{{ c.label }}</button>
+                <button v-for="c in waterChips" :key="c.label" type="button" :aria-pressed="c.active" class="rounded-pill px-3.5 py-2 text-[14px] font-semibold transition-all" :class="c.active ? 'bg-green-50 text-green-800 ring-1 ring-green-300' : 'bg-white text-[var(--text-secondary)] ring-1 ring-sand-200 hover:ring-sand-300'" @click="c.pick">{{ c.label }}</button>
               </div>
               <div class="my-4 h-px bg-sand-200" />
-              <p class="mb-3 mt-0 flex items-center gap-2 text-[13.5px] font-bold"><Zap class="h-4 w-4 text-green-700" :stroke-width="2" />Compteur électrique</p>
+              <p class="mb-3 mt-0 flex items-center gap-2 text-[15px] font-bold"><Zap class="h-4 w-4 text-green-700" :stroke-width="2" />Compteur électrique</p>
               <div class="flex flex-wrap gap-2">
-                <button v-for="c in meterChips" :key="c.label" type="button" :aria-pressed="c.active" class="rounded-pill px-3.5 py-2 text-[13px] font-semibold transition-all" :class="c.active ? 'bg-green-50 text-green-800 ring-1 ring-green-300' : 'bg-white text-[var(--text-secondary)] ring-1 ring-sand-200 hover:ring-sand-300'" @click="c.pick">{{ c.label }}</button>
+                <button v-for="c in meterChips" :key="c.label" type="button" :aria-pressed="c.active" class="rounded-pill px-3.5 py-2 text-[14px] font-semibold transition-all" :class="c.active ? 'bg-green-50 text-green-800 ring-1 ring-green-300' : 'bg-white text-[var(--text-secondary)] ring-1 ring-sand-200 hover:ring-sand-300'" @click="c.pick">{{ c.label }}</button>
               </div>
             </section>
           </div>
 
           <div class="flex items-center gap-3 border-t border-sand-200/70 bg-[var(--surface-page)] px-5 py-4 pb-[calc(16px+env(safe-area-inset-bottom))] sm:px-6">
-            <button type="button" class="rounded-pill px-4 py-3 text-sm font-semibold text-[var(--text-muted)] transition-colors hover:bg-sand-100 hover:text-[var(--text-primary)] disabled:opacity-40" :disabled="!filterCount" @click="resetFilters">Tout effacer</button>
-            <button type="button" class="flex h-12 flex-1 items-center justify-center gap-2 rounded-pill bg-green-700 px-6 text-[15px] font-bold text-white shadow-[0_8px_20px_rgba(26,93,62,.25)] transition-colors hover:bg-green-800" @click="filtersOpen = false; search()">
+            <button type="button" class="rounded-pill px-4 py-3 text-[15px] font-semibold text-[var(--text-muted)] transition-colors hover:bg-sand-100 hover:text-[var(--text-primary)] disabled:opacity-40" :disabled="!filterCount" @click="resetFilters">Tout effacer</button>
+            <button type="button" class="flex h-12 flex-1 items-center justify-center gap-2 rounded-pill bg-green-700 px-6 text-[16px] font-bold text-white shadow-[0_8px_20px_rgba(26,93,62,.25)] transition-colors hover:bg-green-800" @click="filtersOpen = false; search()">
               <Search class="h-4 w-4" :stroke-width="2.2" />Voir les résultats
             </button>
           </div>
@@ -658,15 +663,15 @@ function onMapSelect(id: string) {
 
       <div v-if="searchMode === 'motscles'" class="mt-4 rounded-[22px] bg-white p-1.5 shadow-[0_12px_40px_rgba(26,61,41,.10)] ring-1 ring-black/[.03]">
         <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-          <input v-model="keywords" type="search" enterkeyhint="search" placeholder="Ex. : Cotonou 2 chambres 80 000" aria-label="Mots-clés : ville, nombre de chambres, budget" aria-describedby="keywords-help" class="h-[50px] min-w-0 flex-1 rounded-pill border-0 bg-transparent px-5 text-[15px] font-medium outline-none placeholder:text-[var(--text-faint)]" @keydown="onKeywordsKey">
-          <button type="button" class="flex h-[46px] items-center justify-center gap-2 rounded-pill bg-green-700 px-6 text-sm font-bold text-white shadow-[0_6px_16px_rgba(26,93,62,.22)] transition-colors hover:bg-green-800 sm:h-11" @click="runKeywords">
+          <input v-model="keywords" type="search" enterkeyhint="search" placeholder="Ex. : Cotonou 2 chambres 80 000" aria-label="Mots-clés : ville, nombre de chambres, budget" aria-describedby="keywords-help" class="h-[50px] min-w-0 flex-1 rounded-pill border-0 bg-transparent px-5 text-[16px] font-medium outline-none placeholder:text-[var(--text-faint)]" @keydown="onKeywordsKey">
+          <button type="button" class="flex h-[46px] items-center justify-center gap-2 rounded-pill bg-green-700 px-6 text-[15px] font-bold text-white shadow-[0_6px_16px_rgba(26,93,62,.22)] transition-colors hover:bg-green-800 sm:h-11" @click="runKeywords">
             <Search class="h-4 w-4" :stroke-width="2.2" />Rechercher
           </button>
         </div>
-        <p v-if="!keywordsRun" id="keywords-help" class="mb-1 mt-0.5 px-5 text-[12.5px] text-[var(--text-muted)]">Mots reconnus : une ville, un nombre de chambres (« 2 chambres »), « studio », un budget en FCFA. Exemples : « Cotonou studio 40 000 », « Porto-Novo 3 chambres ».</p>
+        <p v-if="!keywordsRun" id="keywords-help" class="mb-1 mt-0.5 px-5 text-[14px] text-[var(--text-muted)]">Mots reconnus : une ville, un nombre de chambres (« 2 chambres »), « studio », un budget en FCFA. Exemples : « Cotonou studio 40 000 », « Porto-Novo 3 chambres ».</p>
         <div v-if="keywordsFound" class="flex flex-wrap items-center gap-2 px-3.5 pb-2.5 pt-2">
-          <span class="text-[13.5px] text-[var(--text-muted)]">Filtres appliqués :</span>
-          <span v-for="c in criteria" :key="c.label" class="inline-flex items-center gap-1.5 rounded-pill border border-green-100 bg-green-50 py-1.5 pl-3.5 pr-1.5 text-[13px] font-bold text-green-800">
+          <span class="text-[15px] text-[var(--text-muted)]">Filtres appliqués :</span>
+          <span v-for="c in criteria" :key="c.label" class="inline-flex items-center gap-1.5 rounded-pill border border-green-100 bg-green-50 py-1.5 pl-3.5 pr-1.5 text-[14px] font-bold text-green-800">
             {{ c.label }}
             <button type="button" class="grid h-6 w-6 place-items-center rounded-pill text-green-600 hover:bg-green-100" :aria-label="`Retirer ${c.label}`" @click="c.remove(); search()">
               <X class="h-3.5 w-3.5" :stroke-width="2.4" />
@@ -675,8 +680,8 @@ function onMapSelect(id: string) {
         </div>
         <div v-if="keywordsMissed" class="m-1.5 mt-2 rounded-[18px] bg-sand-50 px-6 py-8 text-center">
           <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><SearchX class="h-5 w-5" :stroke-width="1.9" /></div>
-          <p class="mb-0 mt-3.5 text-[15px] font-bold">Aucun mot-clé reconnu</p>
-          <p class="mx-auto mb-4 mt-1.5 max-w-[440px] text-[13.5px] text-[var(--text-muted)]">Indiquez une ville, un nombre de chambres ou un budget — par exemple « Cotonou 2 chambres 100 000 ».</p>
+          <p class="mb-0 mt-3.5 text-[16px] font-bold">Aucun mot-clé reconnu</p>
+          <p class="mx-auto mb-4 mt-1.5 max-w-[440px] text-[15px] text-[var(--text-muted)]">Indiquez une ville, un nombre de chambres ou un budget — par exemple « Cotonou 2 chambres 100 000 ».</p>
           <CoreButton tone="secondary" size="sm" @click="searchMode = 'filtres'">Utiliser plutôt les filtres</CoreButton>
         </div>
       </div>
@@ -684,9 +689,9 @@ function onMapSelect(id: string) {
     </div>
 
     <div class="my-4.5 flex flex-wrap items-center justify-between gap-3">
-      <p class="m-0 flex items-center gap-2 text-[14.5px] font-semibold text-[var(--text-secondary)]">
+      <p class="m-0 flex items-center gap-2 text-[16px] font-semibold text-[var(--text-secondary)]">
         {{ resultCount }}
-        <span v-if="refreshing" class="inline-flex items-center gap-1.5 rounded-pill bg-sand-100 px-2.5 py-1 text-xs font-bold text-[var(--text-muted)]">
+        <span v-if="refreshing" class="inline-flex items-center gap-1.5 rounded-pill bg-sand-100 px-2.5 py-1 text-[13px] font-bold text-[var(--text-muted)]">
           <LoaderCircle class="h-3.5 w-3.5 animate-spin" :stroke-width="2.2" />Mise à jour…
         </span>
       </p>
@@ -694,12 +699,12 @@ function onMapSelect(id: string) {
     </div>
 
     <div v-if="pendingChanges" class="mb-4.5 flex flex-wrap items-center gap-3 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5">
-      <p class="m-0 flex-1 text-[13px] font-semibold text-info-fg-deep">Vos critères ont changé : les logements affichés ne les reflètent pas encore.</p>
+      <p class="m-0 flex-1 text-[14px] font-semibold text-info-fg-deep">Vos critères ont changé : les logements affichés ne les reflètent pas encore.</p>
       <CoreButton size="sm" tone="secondary" @click="search"><RefreshCw class="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" :stroke-width="2.2" />Actualiser</CoreButton>
     </div>
 
     <template v-if="status === 'loading' && !listings.length">
-      <p v-if="applied.mode !== 'tous'" class="mb-3.5 mt-0 text-[13px] font-semibold text-[var(--text-muted)]">Tri des logements {{ applied.mode === 'nuit' ? 'à la nuit' : 'au mois' }} d'après leurs grilles tarifaires…</p>
+      <p v-if="applied.mode !== 'tous'" class="mb-3.5 mt-0 text-[14px] font-semibold text-[var(--text-muted)]">Tri des logements proposés en {{ applied.mode === 'nuit' ? 'séjour' : 'location' }} d'après leurs grilles tarifaires…</p>
       <div class="grid grid-cols-1 gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
         <DataSkeletonCard v-for="i in 6" :key="i" :height="168" :lines="2" />
       </div>
@@ -710,19 +715,27 @@ function onMapSelect(id: string) {
       <button type="button" class="ml-2 font-bold underline" @click="search">Réessayer</button>
     </FeedbackAlertBanner>
 
-    <div v-else-if="status === 'emptyFiltered'" class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
-      <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><SearchX class="h-5 w-5" :stroke-width="1.9" /></div>
-      <p class="mb-0 mt-4 text-[15px] font-bold">Aucun logement pour ces critères</p>
-      <p class="mx-auto mb-4.5 mt-1.5 max-w-[440px] text-[13.5px] text-[var(--text-muted)]">{{ emptyHint }}</p>
-      <CoreButton tone="secondary" @click="clearAll">Effacer tous les critères</CoreButton>
-    </div>
+    <!-- Rien pour ces critères : les effacer, ou essayer une autre ville (la recherche en cours n'est pas reproposée). -->
+    <FeedbackEmptyState
+      v-else-if="status === 'emptyFiltered'"
+      :icon="SearchX"
+      title="Aucun logement pour ces critères"
+      :description="emptyHint"
+      action-label="Effacer tous les critères"
+      action-tone="secondary"
+      suggest="cities"
+      @action="clearAll"
+    />
 
-    <div v-else-if="status === 'empty'" class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
-      <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><House class="h-5 w-5" :stroke-width="1.9" /></div>
-      <p class="mb-0 mt-4 text-[15px] font-bold">Aucun logement n'est en ligne pour le moment</p>
-      <p class="mx-auto mb-4.5 mt-1.5 max-w-[440px] text-[13.5px] text-[var(--text-muted)]">Vous êtes propriétaire ? Publiez votre logement : il apparaîtra dans cette recherche dès sa mise en ligne.</p>
-      <NuxtLink to="/louer" class="inline-block rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-sm font-bold text-sand-900 hover:border-green-600">Publier un logement</NuxtLink>
-    </div>
+    <FeedbackEmptyState
+      v-else-if="status === 'empty'"
+      :icon="House"
+      title="Aucun logement n'est en ligne pour le moment"
+      description="Vous êtes propriétaire ? Publiez votre logement : il apparaîtra dans cette recherche dès sa mise en ligne."
+      action-label="Publier un logement"
+      to="/louer"
+      action-tone="secondary"
+    />
 
     <template v-else>
       <!-- Carte : en tête et avec la liste en bandeau horizontal sous lg ; à droite, collante, sur grand écran. -->
@@ -731,8 +744,8 @@ function onMapSelect(id: string) {
           <div class="relative isolate h-[min(58dvh,460px)] overflow-hidden rounded-2xl border border-[var(--border-default)] lg:h-[560px]">
             <MapView :markers="mapMarkers" :active-id="hoveredId" @select="onMapSelect" @hover="hoveredId = $event" />
           </div>
-          <p v-if="!mapMarkers.length" class="mb-0 mt-2.5 text-xs text-[var(--text-faint)]">Aucune localisation disponible pour ces résultats.</p>
-          <p v-else-if="approxCount" class="mb-0 mt-2.5 text-xs text-[var(--text-faint)]">Les zones en pointillés regroupent les logements sans emplacement exact : touchez-en une pour filtrer par ville.</p>
+          <p v-if="!mapMarkers.length" class="mb-0 mt-2.5 text-[13px] text-[var(--text-faint)]">Aucune localisation disponible pour ces résultats.</p>
+          <p v-else-if="approxCount" class="mb-0 mt-2.5 text-[13px] text-[var(--text-faint)]">Les zones en pointillés regroupent les logements sans emplacement exact : touchez-en une pour filtrer par ville.</p>
         </div>
         <div class="min-w-0 lg:order-1">
           <div class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-[26px] sm:px-[26px] lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-[22px] lg:overflow-visible lg:px-0 lg:pb-0">
@@ -766,10 +779,10 @@ function onMapSelect(id: string) {
         />
       </div>
 
-      <p v-if="applied.mode !== 'tous' && catalogTruncated" class="mb-0 mt-5 text-center text-xs text-[var(--text-faint)]">Le tri par type de location couvre les {{ CATALOG_CAP }} logements les plus pertinents — affinez par ville ou budget pour aller plus loin.</p>
+      <p v-if="applied.mode !== 'tous' && catalogTruncated" class="mb-0 mt-5 text-center text-[13px] text-[var(--text-faint)]">Le tri entre séjour et location couvre les {{ CATALOG_CAP }} logements les plus pertinents — affinez par ville ou budget pour aller plus loin.</p>
       <div v-if="hasMore" class="mt-[34px] flex flex-col items-center gap-2">
         <CoreButton tone="secondary" pill :disabled="loadingMore" @click="loadMore">{{ loadingMore ? 'Chargement…' : 'Afficher plus de logements' }}</CoreButton>
-        <p v-if="loadMoreError" class="m-0 text-[13px] font-semibold text-danger-fg">Le chargement a échoué. Réessayez.</p>
+        <p v-if="loadMoreError" class="m-0 text-[14px] font-semibold text-danger-fg">Le chargement a échoué. Réessayez.</p>
       </div>
     </template>
   </div>

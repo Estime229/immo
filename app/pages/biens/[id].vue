@@ -7,7 +7,7 @@ import { quoteStay, rangeHitsBlock, stayLengthError } from '~/utils/stayPricing'
 import { flattenSearchResults, type ListingCard } from '~/utils/propertyListing'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
-import { latestRequestFor } from '~/utils/rentalRequests'
+import { acceptancePreview, latestRequestFor } from '~/utils/rentalRequests'
 import { APPROX_AREA_RADIUS_M, approximateArea, poiDistanceBand, resolveLocation } from '~/utils/geo'
 import { deriveHoldCountdown } from '~/utils/bookingHold'
 import { localTodayIso } from '~/utils/dateRangeCalendar'
@@ -316,7 +316,7 @@ const hasBothModes = computed(() => !!dailyPricing.value && !!monthlyPricing.val
 /** Préférence explicite (venant de la recherche, `?mode=nuit|mois`) sinon même défaut qu'avant ce correctif — à la nuit en priorité si les deux existent. */
 const viewMode = ref<'nuit' | 'mois'>(route.query.mode === 'mois' ? 'mois' : 'nuit')
 const isShortStay = computed(() => (hasBothModes.value ? viewMode.value === 'nuit' : !!dailyPricing.value))
-const MODE_TABS: { key: 'nuit' | 'mois'; label: string }[] = [{ key: 'mois', label: 'Louer au mois' }, { key: 'nuit', label: 'Réserver à la nuit' }]
+const MODE_TABS: { key: 'nuit' | 'mois'; label: string }[] = [{ key: 'mois', label: 'Location · au mois' }, { key: 'nuit', label: 'Séjour · à la nuit' }]
 /** Le mode choisi va dans l'URL : il survit au rechargement et au passage par la connexion. */
 watch(viewMode, m => {
   if (hasBothModes.value && route.query.mode !== m) router.replace({ query: { ...route.query, mode: m } })
@@ -329,6 +329,25 @@ const panelPrice = computed(() => {
   return isShortStay.value ? Number(dailyPricing.value?.price ?? 0) : Number(monthlyPricing.value?.price ?? selectedUnit.value.price)
 })
 const panelSuffix = computed(() => (isShortStay.value ? '/ nuit' : '/ mois'))
+
+/* ---- Logement vu : l'accueil d'un connecté propose de le rouvrir (audit Airbnb F7) ----
+ * Repris quand le prix est lu ou le mode changé : l'entrée garde le dernier prix et le dernier mode vus. */
+const recent = useRecentActivity()
+watch([() => selectedUnit.value?.id, panelPrice, isShortStay], () => {
+  const u = selectedUnit.value
+  const p = property.value
+  if (!u || !p || pageState.value !== 'success') return
+  recent.recordListing({
+    propertyId: p.id,
+    unitId: u.id,
+    title: u.name || p.name,
+    place: placeLabel.value,
+    city: p.city?.name ?? '',
+    photoUrl: photos.value[0] ?? null,
+    price: panelPrice.value && panelPrice.value > 0 ? panelPrice.value : null,
+    mode: pricingState.value === 'ready' ? (isShortStay.value ? 'nuit' : 'mois') : null
+  })
+})
 
 /* ---- Dates du séjour : `BookingDateRangePicker` (mois, jours de la semaine, jours pris barrés) ---- */
 const checkIn = ref<string | null>(null)
@@ -371,21 +390,27 @@ function shortDay(iso: string) {
 }
 
 /* ---- Coûts d'entrée réels (longue durée) — depuis les champs réels de l'unité, jamais des constantes ---- */
+/* Caution et avance : les montants que l'API prépare si la candidature est retenue (2 mois de caution par défaut,
+ * 3 mois au plus), comme la fenêtre de candidature. Avant, un logement sans caution indiquée affichait
+ * « communiqué par le propriétaire », puis la fenêtre annonçait 2 mois. */
+const entryPreview = computed(() => {
+  const u = selectedUnit.value
+  return u ? acceptancePreview({ ...u, price: String(u.price) }) : null
+})
 const entryLines = computed(() => {
   const u = selectedUnit.value
-  if (!u) return []
-  const price = Number(u.price)
+  const p = entryPreview.value
+  if (!u || !p) return []
   const lines: { label: string; value: string }[] = []
-  if (u.frais_dossier) lines.push({ label: 'Frais de dossier', value: formatFcfa(Number(u.frais_dossier)) })
-  if (u.caution_months) lines.push({ label: `Caution (${u.caution_months} mois)`, value: formatFcfa(price * u.caution_months) })
-  if (u.avance_months) lines.push({ label: `Avance (${u.avance_months} mois)`, value: formatFcfa(price * u.avance_months) })
+  if (p.deposit) lines.push({ label: `Caution (${p.depositMonths} mois)`, value: formatFcfa(p.deposit) })
+  if (p.advance) lines.push({ label: `Avance (${p.advanceMonths} mois)`, value: formatFcfa(p.advance) })
   return lines
 })
 const entryTotal = computed(() => formatFcfa(entryLines.value.reduce((sum, l) => sum + Number(l.value.replace(/\D/g, '')), 0)))
-const cautionLabel = computed(() => {
-  const u = selectedUnit.value
-  return u?.caution_months ? formatFcfa(Number(u.price) * u.caution_months) : null
-})
+const cautionLabel = computed(() => (entryPreview.value?.deposit ? formatFcfa(entryPreview.value.deposit) : null))
+/* Frais de dossier : hors du total, que Bayo encaisse (caution et avance). Rien dans l'application ne les fait
+ * payer — ni la candidature, ni le paiement d'entrée du bail — : ils se règlent directement au propriétaire. */
+const fraisLabel = computed(() => (Number(selectedUnit.value?.frais_dossier) > 0 ? formatFcfa(Number(selectedUnit.value!.frais_dossier)) : null))
 
 /* ---- Connexion puis retour au bon endroit ----
  * Réserver, demander une visite, contacter ou candidater sans compte mène à la
@@ -520,7 +545,7 @@ async function submitBooking() {
     resumeNotice.value = false
     payOpen.value = true
   } catch (e) {
-    bookingError.value = e instanceof ApiRequestError ? errorText(e.mapped, 'La réservation a échoué.') : 'La réservation a échoué.'
+    bookingError.value = e instanceof ApiRequestError ? errorText(e.mapped, "Le séjour n'a pas pu être réservé.") : "Le séjour n'a pas pu être réservé."
   } finally {
     bookingLoading.value = false
   }
@@ -639,7 +664,7 @@ function scrollToPanel() {
 }
 const barAction = computed(() => {
   if (holdActive.value) return { label: 'Payer maintenant', run: () => { payOpen.value = true } }
-  if (bookingConfirmed.value) return { label: 'Voir ma réservation', run: scrollToPanel }
+  if (bookingConfirmed.value) return { label: 'Voir mon séjour', run: scrollToPanel }
   if (isShortStay.value) return { label: nights.value ? 'Réserver' : 'Choisir mes dates', run: scrollToPanel }
   if (unitTaken.value || myRequest.value?.status === 'pending' || myRequest.value?.status === 'accepted') return { label: 'Voir le détail', run: scrollToPanel }
   return { label: 'Candidater', run: scrollToPanel }
@@ -673,14 +698,14 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
 <template>
   <div class="mx-auto max-w-[1240px] animate-[im-fade_.3s_ease_backwards] px-4 pb-[150px] pt-[22px] sm:px-[26px] lg:pb-[70px]">
     <div class="mb-4 flex items-center justify-between gap-3">
-      <a :href="backTo" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[13.5px] font-semibold text-sand-900 transition-colors hover:border-green-600 hover:text-green-700" @click.prevent="goBack">
+      <a :href="backTo" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[15px] font-semibold text-sand-900 transition-colors hover:border-green-600 hover:text-green-700" @click.prevent="goBack">
         <ArrowLeft class="h-4 w-4" :stroke-width="2" />Résultats
       </a>
       <div v-if="pageState === 'success'" class="flex gap-2">
-        <button type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-[9px] text-[13px] font-bold text-sand-900 transition-colors hover:border-green-600" aria-label="Partager cette annonce" :aria-expanded="shareOpen" @click="shareOpen = !shareOpen">
+        <button type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-[9px] text-[14px] font-bold text-sand-900 transition-colors hover:border-green-600" aria-label="Partager cette annonce" :aria-expanded="shareOpen" @click="shareOpen = !shareOpen">
           <Share2 class="h-4 w-4" :stroke-width="1.9" /><span class="hidden sm:inline">Partager</span>
         </button>
-        <button type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-[9px] text-[13px] font-bold text-sand-900 transition-colors hover:border-green-600" :aria-pressed="isFavorite" :aria-label="isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'" @click="onToggleFavorite">
+        <button type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-[9px] text-[14px] font-bold text-sand-900 transition-colors hover:border-green-600" :aria-pressed="isFavorite" :aria-label="isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'" @click="onToggleFavorite">
           <Heart class="h-4 w-4" :class="isFavorite ? 'animate-[im-pop_.45s_ease] fill-current text-fav' : ''" :stroke-width="1.9" /><span class="hidden sm:inline">{{ isFavorite ? 'Enregistré' : 'Enregistrer' }}</span>
         </button>
       </div>
@@ -696,9 +721,9 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
 
     <div v-else-if="pageState === 'notfound'" class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
       <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><House class="h-5 w-5" :stroke-width="1.9" /></div>
-      <p class="mb-0 mt-4 text-[15px] font-bold">Ce logement n'est plus en ligne</p>
-      <p class="mx-auto mb-4.5 mt-1.5 max-w-[440px] text-[13.5px] text-[var(--text-muted)]">Le lien est peut-être incomplet, ou l'annonce a été retirée par son propriétaire. D'autres logements sont disponibles dans la recherche.</p>
-      <NuxtLink :to="backTo" class="inline-block rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-sm font-bold text-white shadow-action">Voir les logements</NuxtLink>
+      <p class="mb-0 mt-4 text-[16px] font-bold">Ce logement n'est plus en ligne</p>
+      <p class="mx-auto mb-4.5 mt-1.5 max-w-[440px] text-[15px] text-[var(--text-muted)]">Le lien est peut-être incomplet, ou l'annonce a été retirée par son propriétaire. D'autres logements sont disponibles dans la recherche.</p>
+      <NuxtLink :to="backTo" class="inline-block rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">Voir les logements</NuxtLink>
     </div>
 
     <FeedbackAlertBanner v-else-if="pageState === 'error' || !property || !selectedUnit" tone="danger">
@@ -722,15 +747,15 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
             />
           </div>
           <div v-else class="grid h-[220px] place-items-center rounded-2xl bg-sand-200 text-[var(--text-muted)]">
-            <span class="flex flex-col items-center gap-2 text-[13px] font-semibold"><ImageOff class="h-6 w-6" :stroke-width="1.6" />Pas encore de photo</span>
+            <span class="flex flex-col items-center gap-2 text-[14px] font-semibold"><ImageOff class="h-6 w-6" :stroke-width="1.6" />Pas encore de photo</span>
           </div>
-          <span v-if="photos.length > 1" class="absolute bottom-3.5 left-3.5 rounded-pill bg-black/55 px-2.5 py-1 font-mono text-[11.5px] font-bold text-white">{{ carouselIndex + 1 }}/{{ photos.length }}</span>
+          <span v-if="photos.length > 1" class="absolute bottom-3.5 left-3.5 rounded-pill bg-black/55 px-2.5 py-1 font-mono text-[13px] font-bold text-white">{{ carouselIndex + 1 }}/{{ photos.length }}</span>
         </div>
 
         <div v-if="mosaic === 'single'" class="hidden h-[380px] overflow-hidden rounded-2xl bg-sand-200 sm:block">
           <button v-if="photos.length" type="button" class="h-full w-full bg-cover bg-center" :style="{ backgroundImage: `url(${photos[0]})` }" aria-label="Agrandir la photo" @click="openLightbox(0)" />
           <div v-else class="grid h-full place-items-center text-[var(--text-muted)]">
-            <span class="flex flex-col items-center gap-2 text-[13px] font-semibold"><ImageOff class="h-7 w-7" :stroke-width="1.6" />Pas encore de photo</span>
+            <span class="flex flex-col items-center gap-2 text-[14px] font-semibold"><ImageOff class="h-7 w-7" :stroke-width="1.6" />Pas encore de photo</span>
           </div>
         </div>
         <div v-else class="hidden h-[380px] grid-rows-2 gap-[9px] overflow-hidden rounded-2xl sm:grid" :class="mosaic === 'full' ? 'grid-cols-[1.9fr_1fr_1fr]' : 'grid-cols-[1.9fr_1fr]'">
@@ -746,19 +771,19 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
           />
         </div>
 
-        <button v-if="photos.length" type="button" class="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-pill bg-white/[.95] px-3.5 py-2 text-[12.5px] font-bold text-sand-900 shadow-card transition-transform hover:-translate-y-px" @click="openLightbox(carouselIndex)">
+        <button v-if="photos.length" type="button" class="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-pill bg-white/[.95] px-3.5 py-2 text-[14px] font-bold text-sand-900 shadow-card transition-transform hover:-translate-y-px" @click="openLightbox(carouselIndex)">
           <Images class="h-4 w-4" :stroke-width="1.9" />{{ photosLabel }}
         </button>
       </div>
 
       <div v-if="shareOpen" class="mt-3.5 flex animate-[im-rise_.25s_ease_both] flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white px-5 py-4">
-        <div class="min-w-[200px] flex-1">
-          <p class="m-0 text-[15px] font-bold">Partager cette annonce</p>
-          <p class="mb-0 mt-0.5 text-[13.5px] text-[var(--text-muted)]">Le lien ouvre ce logement, avec le choix en cours.</p>
+        <div class="min-w-0 flex-1 basis-[200px]">
+          <p class="m-0 text-[16px] font-bold">Partager cette annonce</p>
+          <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)]">Le lien ouvre ce logement, avec le choix en cours.</p>
         </div>
         <div class="flex flex-wrap gap-2.5">
-          <a :href="`https://wa.me/?text=${encodeURIComponent(shareUrl)}`" target="_blank" rel="noopener" class="rounded-md bg-whatsapp px-4 py-2.5 text-[13px] font-bold text-white">WhatsApp</a>
-          <button type="button" class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-4 py-2.5 text-[13px] font-bold" @click="copyLink">
+          <a :href="`https://wa.me/?text=${encodeURIComponent(shareUrl)}`" target="_blank" rel="noopener" class="rounded-md bg-whatsapp px-4 py-2.5 text-[14px] font-bold text-white">WhatsApp</a>
+          <button type="button" class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-4 py-2.5 text-[14px] font-bold" @click="copyLink">
             <Check v-if="linkCopied" class="h-4 w-4 text-ok-fg" :stroke-width="2.4" />{{ linkCopied ? 'Lien copié' : 'Copier le lien' }}
           </button>
         </div>
@@ -769,7 +794,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
           <div v-reveal="{ y: 16 }" class="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
             <div class="min-w-0">
               <h1 class="m-0 font-display text-title-1 font-bold tracking-title-1">{{ unitTitle }}</h1>
-              <p class="mb-0 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-[var(--text-secondary)]">
+              <p class="mb-0 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] text-[var(--text-secondary)]">
                 <span class="inline-flex items-center gap-1.5"><MapPin class="h-4 w-4 text-[var(--text-faint)]" :stroke-width="1.9" />{{ placeLabel || 'Localisation non précisée' }}</span>
                 <template v-if="reviewStats && reviewStats.count > 0">
                   <span class="text-[var(--text-faint)]">·</span>
@@ -777,7 +802,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
                 </template>
               </p>
             </div>
-            <CoreBadge v-if="owner?.is_verified" tone="ok" bordered class="!text-[12px] normal-case">
+            <CoreBadge v-if="owner?.is_verified" tone="ok" bordered class="!text-[13px] normal-case">
               <BadgeCheck class="h-4 w-4" :stroke-width="2" />Propriétaire vérifié
             </CoreBadge>
           </div>
@@ -786,8 +811,8 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
             <div v-for="s in specs" :key="s.label" class="flex items-center gap-2.5 rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-3">
               <span class="grid h-8 w-8 flex-none place-items-center rounded-pill bg-sand-100 text-green-700"><component :is="s.icon" class="h-4 w-4" :stroke-width="1.9" /></span>
               <div>
-                <p class="m-0 text-[10.5px] font-bold uppercase tracking-[.05em] text-[var(--text-faint)]">{{ s.label }}</p>
-                <p class="mb-0 mt-0.5 text-[13.5px] font-semibold">{{ s.value }}</p>
+                <p class="m-0 text-[13px] font-bold uppercase tracking-[.05em] text-[var(--text-faint)]">{{ s.label }}</p>
+                <p class="mb-0 mt-0.5 text-[15px] font-semibold">{{ s.value }}</p>
               </div>
             </div>
           </div>
@@ -797,23 +822,23 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
             <h2 class="mb-3 mt-0 font-display text-[19px] font-bold tracking-[-.02em]">Équipements</h2>
             <!-- Aperçu : les premiers équipements (Essentiel d'abord), la liste complète dans la fenêtre. -->
             <ul class="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-2.5 p-0 sm:grid-cols-2">
-              <li v-for="f in featurePreview" :key="f.code" class="flex items-center gap-2.5 text-[14px] text-[var(--text-secondary)]">
+              <li v-for="f in featurePreview" :key="f.code" class="flex items-center gap-2.5 text-[15px] text-[var(--text-secondary)]">
                 <Check class="h-4 w-4 flex-none text-green-600" :stroke-width="2.4" />{{ f.label }}
               </li>
             </ul>
             <button
               v-if="featureCount > FEATURE_PREVIEW"
               type="button"
-              class="mt-4 inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[13.5px] font-bold text-sand-900 transition-colors hover:border-green-600 hover:text-green-700"
+              class="mt-4 inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[15px] font-bold text-sand-900 transition-colors hover:border-green-600 hover:text-green-700"
               @click="featuresOpen = true"
             >Voir les {{ featureCount }} équipements</button>
           </template>
 
           <CoreModal :open="featuresOpen" :title="`${featureCount} équipements`" width="620px" @close="featuresOpen = false">
             <section v-for="g in featureGroups" :key="g.key" class="border-b border-[var(--border-subtle)] py-4 first:pt-1 last:border-b-0 last:pb-1">
-              <h3 v-if="featureHeadings" class="mb-2.5 mt-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.label }}</h3>
+              <h3 v-if="featureHeadings" class="mb-2.5 mt-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.label }}</h3>
               <ul class="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-2.5 p-0 sm:grid-cols-2">
-                <li v-for="f in g.items" :key="f.code" class="flex items-center gap-2.5 text-[14px] text-[var(--text-secondary)]">
+                <li v-for="f in g.items" :key="f.code" class="flex items-center gap-2.5 text-[15px] text-[var(--text-secondary)]">
                   <Check class="h-4 w-4 flex-none text-green-600" :stroke-width="2.4" />{{ f.label }}
                 </li>
               </ul>
@@ -824,7 +849,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
             <div class="my-[30px] h-px bg-sand-300" />
             <h2 class="mb-3 mt-0 font-display text-[19px] font-bold tracking-[-.02em]">À propos du logement</h2>
             <!-- Markdown léger des propriétaires (**gras**, puces) mis en forme, sans HTML injecté. -->
-            <DataRichText :text="description" class="max-w-[640px] text-[15px] leading-[1.65] text-[var(--text-secondary)]" />
+            <DataRichText :text="description" class="max-w-[640px] text-[16px] leading-[1.65] text-[var(--text-secondary)]" />
           </template>
 
           <template v-if="owner">
@@ -832,31 +857,31 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
             <NuxtLink :to="`/vitrine/${property.owner_id}`" class="group flex items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-5 transition-shadow hover:shadow-card">
               <CoreAvatar :name="owner.display_name" :avatar-url="owner.avatar_url" :size="52" color="var(--color-green-50)" class="!text-green-700" />
               <div class="min-w-0 flex-1">
-                <p class="m-0 flex flex-wrap items-center gap-2 text-[15px] font-bold">
+                <p class="m-0 flex flex-wrap items-center gap-2 text-[16px] font-bold">
                   {{ owner.display_name }}
                   <CoreBadge v-if="owner.is_verified" tone="ok" bordered><BadgeCheck class="h-3.5 w-3.5" :stroke-width="2" />Vérifié</CoreBadge>
                 </p>
-                <p class="mb-0 mt-1 text-[13.5px] text-[var(--text-muted)]">Membre depuis {{ formatMemberSince(owner.member_since) }}</p>
+                <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Membre depuis {{ formatMemberSince(owner.member_since) }}</p>
               </div>
-              <span class="hidden items-center gap-1 whitespace-nowrap text-[12.5px] font-bold text-green-700 sm:inline-flex">Voir sa vitrine <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" :stroke-width="2" /></span>
+              <span class="hidden items-center gap-1 whitespace-nowrap text-[14px] font-bold text-green-700 sm:inline-flex">Voir sa vitrine <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" :stroke-width="2" /></span>
               <ChevronRight class="h-5 w-5 flex-none text-[var(--text-faint)] sm:hidden" :stroke-width="1.9" />
             </NuxtLink>
           </template>
 
           <div class="my-[30px] h-px bg-sand-300" />
           <h2 class="mb-4 mt-0 font-display text-[19px] font-bold tracking-[-.02em]">Avis des locataires</h2>
-          <p v-if="!reviews.length" class="m-0 text-[13.5px] text-[var(--text-muted)]">Aucun avis pour l'instant : ce logement n'a pas encore été noté par un locataire.</p>
+          <p v-if="!reviews.length" class="m-0 text-[15px] text-[var(--text-muted)]">Aucun avis pour l'instant : ce logement n'a pas encore été noté par un locataire.</p>
           <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div v-for="r in reviews" :key="r.id" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5">
               <div class="flex items-center gap-2.5">
                 <CoreAvatar :name="personName(r.reviewer.first_name, r.reviewer.last_name) || 'Locataire'" :avatar-url="r.reviewer.avatar_url" :size="36" color="var(--color-green-600)" />
                 <div class="min-w-0 flex-1">
-                  <p class="m-0 truncate text-sm font-bold">{{ personName(r.reviewer.first_name, r.reviewer.last_name) || 'Locataire' }}</p>
-                  <p class="mb-0 mt-px text-xs text-[var(--text-faint)]">{{ new Date(r.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) }}</p>
+                  <p class="m-0 truncate text-[15px] font-bold">{{ personName(r.reviewer.first_name, r.reviewer.last_name) || 'Locataire' }}</p>
+                  <p class="mb-0 mt-px text-[13px] text-[var(--text-faint)]">{{ new Date(r.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) }}</p>
                 </div>
-                <span class="inline-flex items-center gap-1 rounded-pill bg-sand-100 px-2.5 py-1 font-mono text-xs font-bold"><Star class="h-3.5 w-3.5 fill-current text-clay-500" :stroke-width="1.6" />{{ r.rating }}</span>
+                <span class="inline-flex items-center gap-1 rounded-pill bg-sand-100 px-2.5 py-1 font-mono text-[13px] font-bold"><Star class="h-3.5 w-3.5 fill-current text-clay-500" :stroke-width="1.6" />{{ r.rating }}</span>
               </div>
-              <p v-if="r.comment" class="mb-0 mt-3.5 text-sm leading-[1.6] text-[var(--text-secondary)]">{{ r.comment }}</p>
+              <p v-if="r.comment" class="mb-0 mt-3.5 text-[15px] leading-[1.6] text-[var(--text-secondary)]">{{ r.comment }}</p>
             </div>
           </div>
 
@@ -865,25 +890,25 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
           <div v-if="mapMarkers.length" class="relative isolate h-[280px] overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
             <MapView :markers="mapMarkers" :active-id="property.id" :zone-radius="mapZone.radius" :zone-zoom="mapZone.zoom" />
           </div>
-          <div v-else class="grid h-[120px] place-items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 text-center text-[13.5px] text-[var(--text-muted)]">
+          <div v-else class="grid h-[120px] place-items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 text-center text-[15px] text-[var(--text-muted)]">
             {{ placeLabel || 'Localisation non précisée' }}
           </div>
-          <p v-if="placeLabel" class="mb-0 mt-2.5 flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--text-secondary)]"><MapPin class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />{{ placeLabel }}</p>
-          <p class="mb-0 mt-1.5 text-[13px] leading-[1.5] text-[var(--text-muted)]">
+          <p v-if="placeLabel" class="mb-0 mt-2.5 flex items-center gap-1.5 text-[15px] font-semibold text-[var(--text-secondary)]"><MapPin class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />{{ placeLabel }}</p>
+          <p class="mb-0 mt-1.5 text-[14px] leading-[1.5] text-[var(--text-muted)]">
             <template v-if="geoLocation?.precise">La zone indiquée situe le logement à quelques centaines de mètres près.</template>
             <template v-else-if="geoLocation">La zone indiquée correspond au secteur de {{ displayName(property.city?.name) }}.</template>
-            L'adresse exacte vous est communiquée après confirmation de la visite ou de la réservation.
+            L'adresse exacte vous est communiquée après confirmation de la visite ou du séjour.
           </p>
 
-          <p class="mb-2.5 mt-5 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">Aux alentours</p>
-          <p v-if="!pois.length" class="m-0 text-[13.5px] text-[var(--text-muted)]">Aucun point d'intérêt signalé pour l'instant.</p>
+          <p class="mb-2.5 mt-5 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">Aux alentours</p>
+          <p v-if="!pois.length" class="m-0 text-[15px] text-[var(--text-muted)]">Aucun point d'intérêt signalé pour l'instant.</p>
           <div v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5">
             <div v-for="p in pois" :key="p.id" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0">
               <span class="grid h-8 w-8 flex-none place-items-center rounded-pill bg-sand-100 text-[var(--text-secondary)]"><component :is="poiIcon(p.poi_type)" class="h-4 w-4" :stroke-width="1.9" /></span>
               <div class="min-w-0 flex-1">
-                <p class="m-0 text-[13.5px] font-semibold">{{ p.name }} <span class="font-normal text-[var(--text-faint)]">· {{ poiLabel(p.poi_type) }}</span></p>
+                <p class="m-0 text-[15px] font-semibold">{{ p.name }} <span class="font-normal text-[var(--text-faint)]">· {{ poiLabel(p.poi_type) }}</span></p>
                 <!-- Par tranches, jamais au mètre : une distance exacte à un lieu nommé révélerait l'adresse masquée (voir poiDistanceBand). -->
-                <p v-if="poiDistanceBand(p.distance_meters)" class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">{{ poiDistanceBand(p.distance_meters) }}</p>
+                <p v-if="poiDistanceBand(p.distance_meters)" class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">{{ poiDistanceBand(p.distance_meters) }}</p>
               </div>
               <CoreBadge v-if="p.verified" tone="ok" bordered><Check class="h-3 w-3" :stroke-width="2.6" />Vérifié</CoreBadge>
             </div>
@@ -893,27 +918,27 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
         <aside ref="panelEl" class="scroll-mt-[84px] lg:sticky lg:top-[94px]" aria-label="Réserver ou candidater">
           <div v-reveal="{ y: 20, delay: .1 }" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 shadow-panel sm:p-6">
             <div v-if="property.units.length > 1" class="mb-4">
-              <p class="mb-2 mt-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">{{ property.units.length }} logements dans ce bien</p>
+              <p class="mb-2 mt-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ property.units.length }} logements dans ce bien</p>
               <div class="flex flex-wrap gap-1.5">
                 <button
                   v-for="u in property.units"
                   :key="u.id"
                   type="button"
-                  class="rounded-pill border px-3 py-1.5 text-[12.5px] font-semibold transition-colors"
+                  class="rounded-pill border px-3 py-1.5 text-[14px] font-semibold transition-colors"
                   :class="u.id === selectedUnit.id ? 'border-green-600 bg-green-50 text-green-800' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-green-400'"
                   :aria-pressed="u.id === selectedUnit.id"
                   @click="pickUnit(u)"
                 >{{ displayName(u.name) }}</button>
               </div>
             </div>
-            <div v-if="hasBothModes" class="mb-3.5 grid grid-cols-2 gap-1 rounded-pill bg-[var(--surface-sunken)] p-1" role="radiogroup" aria-label="Type de location">
+            <div v-if="hasBothModes" class="mb-3.5 grid grid-cols-2 gap-1 rounded-pill bg-[var(--surface-sunken)] p-1" role="radiogroup" aria-label="Séjour ou location">
               <button
                 v-for="m in MODE_TABS"
                 :key="m.key"
                 type="button"
                 role="radio"
                 :aria-checked="viewMode === m.key"
-                class="rounded-pill py-2 text-[13px] font-bold transition-all"
+                class="rounded-pill py-2 text-[14px] font-bold transition-all"
                 :class="viewMode === m.key ? 'bg-white text-green-900 shadow-[0_2px_8px_rgba(26,23,20,.12)]' : 'text-[var(--text-secondary)]'"
                 @click="viewMode = m.key"
               >{{ m.label }}</button>
@@ -924,7 +949,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
               <div class="h-[52px] animate-[im-shimmer_1.3s_linear_infinite] rounded-md bg-[linear-gradient(90deg,var(--color-sand-200)_25%,var(--color-sand-100)_50%,var(--color-sand-200)_75%)] bg-[length:460px_100%]" />
             </div>
 
-            <div v-else-if="pricingState === 'error'" class="rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-[13px] text-danger-fg-deep">
+            <div v-else-if="pricingState === 'error'" class="rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-[14px] text-danger-fg-deep">
               <p class="m-0 font-bold">Tarifs et disponibilités indisponibles</p>
               <p class="mb-0 mt-1">Le prix et le calendrier de ce logement n'ont pas pu être chargés. Rien n'est réservé.</p>
               <button type="button" class="mt-2 font-bold underline" @click="retryPricing">Réessayer</button>
@@ -933,38 +958,38 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
             <template v-else>
               <div class="flex items-baseline gap-2">
                 <span class="font-mono text-[28px] font-bold tracking-[-.02em] text-green-900">{{ panelPrice !== null ? formatFcfaShort(panelPrice) : '' }}</span>
-                <span class="text-[15px] font-semibold text-[var(--text-muted)]">{{ panelSuffix }}</span>
+                <span class="text-[16px] font-semibold text-[var(--text-muted)]">{{ panelSuffix }}</span>
               </div>
 
               <!-- Courte durée : réservation créée -->
               <template v-if="bookingDone && heldBooking">
                 <div v-if="bookingConfirmed" class="mt-4 rounded-md border border-ok-border bg-ok-bg p-4 text-green-900">
-                  <p class="m-0 flex items-center gap-2 text-sm font-bold"><CircleCheck class="h-[18px] w-[18px] text-ok-fg" :stroke-width="2" />Séjour confirmé</p>
-                  <p class="mb-0 mt-1.5 text-[13px] leading-[1.5]">Du {{ shortDay(heldBooking.check_in) }} au {{ shortDay(heldBooking.check_out) }}. Vos dates sont bloquées ; le séjour et son reçu sont dans vos réservations.</p>
-                  <NuxtLink to="/locataire/reservations" class="mt-3 inline-flex items-center gap-1 text-[13px] font-bold text-green-700">Mes réservations <ArrowRight class="h-3.5 w-3.5" :stroke-width="2" /></NuxtLink>
+                  <p class="m-0 flex items-center gap-2 text-[15px] font-bold"><CircleCheck class="h-[18px] w-[18px] text-ok-fg" :stroke-width="2" />Séjour confirmé</p>
+                  <p class="mb-0 mt-1.5 text-[14px] leading-[1.5]">Du {{ shortDay(heldBooking.check_in) }} au {{ shortDay(heldBooking.check_out) }}. Vos dates sont bloquées ; le séjour et son reçu sont dans « Mes séjours ».</p>
+                  <NuxtLink to="/locataire/reservations" class="mt-3 inline-flex items-center gap-1 text-[14px] font-bold text-green-700">Mes séjours <ArrowRight class="h-3.5 w-3.5" :stroke-width="2" /></NuxtLink>
                 </div>
                 <div v-else-if="hold?.expired" class="mt-4 rounded-md border border-warn-border bg-warn-bg p-4 text-warn-fg-deep">
-                  <p class="m-0 text-sm font-bold">Le délai de 15 minutes est dépassé</p>
-                  <p class="mb-0 mt-1.5 text-[13px] leading-[1.5]">La réservation n'a pas été payée : les dates du {{ shortDay(heldBooking.check_in) }} au {{ shortDay(heldBooking.check_out) }} ne vous sont plus gardées.</p>
+                  <p class="m-0 text-[15px] font-bold">Le délai de 15 minutes est dépassé</p>
+                  <p class="mb-0 mt-1.5 text-[14px] leading-[1.5]">Le séjour n'a pas été payé : les dates du {{ shortDay(heldBooking.check_in) }} au {{ shortDay(heldBooking.check_out) }} ne vous sont plus gardées.</p>
                   <CoreButton full-width class="mt-3" @click="onBookingChanged">Choisir à nouveau mes dates</CoreButton>
                 </div>
                 <div v-else class="mt-4 rounded-md border border-warn-border bg-warn-bg p-4 text-warn-fg-deep">
                   <div class="flex items-center justify-between gap-3">
-                    <p class="m-0 flex items-center gap-2 text-sm font-bold"><Clock class="h-4 w-4" :stroke-width="2" />Dates gardées</p>
-                    <span v-if="holdClock" class="rounded-pill bg-white/70 px-2.5 py-1 font-mono text-[13px] font-bold" aria-live="polite">{{ holdClock }}</span>
+                    <p class="m-0 flex items-center gap-2 text-[15px] font-bold"><Clock class="h-4 w-4" :stroke-width="2" />Dates gardées</p>
+                    <span v-if="holdClock" class="rounded-pill bg-white/70 px-2.5 py-1 font-mono text-[14px] font-bold" aria-live="polite">{{ holdClock }}</span>
                   </div>
-                  <p class="mb-0 mt-1.5 text-[13px] leading-[1.5]">
+                  <p class="mb-0 mt-1.5 text-[14px] leading-[1.5]">
                     Du {{ shortDay(heldBooking.check_in) }} au {{ shortDay(heldBooking.check_out) }} · <span class="font-mono font-bold">{{ formatFcfa(Number(heldBooking.total_price)) }}</span>.
                     {{ holdClock ? 'Payez avant la fin du délai pour confirmer : sans paiement, les dates sont libérées.' : 'Payez dans les 15 minutes pour confirmer : sans paiement, les dates sont libérées.' }}
                   </p>
                   <CoreButton size="lg" full-width class="mt-3" @click="payOpen = true">Payer maintenant</CoreButton>
-                  <NuxtLink to="/locataire/reservations" class="mt-2.5 block text-center text-[13px] font-bold text-[var(--text-secondary)] underline">Voir mes réservations</NuxtLink>
+                  <NuxtLink to="/locataire/reservations" class="mt-2.5 block text-center text-[14px] font-bold text-[var(--text-secondary)] underline">Voir mes séjours</NuxtLink>
                 </div>
               </template>
 
               <!-- Courte durée : choix des dates -->
               <template v-else-if="isShortStay">
-                <p class="mb-2.5 mt-4 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">Vos dates<span v-if="minStay && minStay > 1" class="ml-1.5 font-semibold normal-case tracking-normal">· {{ minStay }} nuits minimum</span></p>
+                <p class="mb-2.5 mt-4 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">Vos dates<span v-if="minStay && minStay > 1" class="ml-1.5 font-semibold normal-case tracking-normal">· {{ minStay }} nuits minimum</span></p>
                 <BookingDateRangePicker
                   v-model:check-in="checkIn"
                   v-model:check-out="checkOut"
@@ -976,46 +1001,47 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
                 <div v-if="nights > 0" class="mt-4 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] p-4">
                   <template v-if="stayQuote">
                     <DataMoneyLine v-for="l in stayQuote.lines" :key="l.label" :label="l.label" :value="formatFcfa(l.amount)" />
-                    <p v-if="stayQuote.saving > 0" class="mb-1 mt-1 text-xs font-semibold text-ok-fg">Tarif long séjour appliqué : −{{ formatFcfa(stayQuote.saving) }}</p>
+                    <p v-if="stayQuote.saving > 0" class="mb-1 mt-1 text-[13px] font-semibold text-ok-fg">Tarif long séjour appliqué : −{{ formatFcfa(stayQuote.saving) }}</p>
                   </template>
                   <DataMoneyLine label="Total à payer" :value="formatFcfa(stayTotal)" total />
                 </div>
 
-                <p v-if="resumeNotice && nights > 0 && !stayProblem" class="mb-0 mt-3 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[13px] font-semibold text-info-fg-deep">Vos dates sont reprises : vérifiez le total puis réservez.</p>
-                <p v-if="stayProblem" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ stayProblem }}</p>
-                <p v-if="bookingError" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ bookingError }}</p>
+                <p v-if="resumeNotice && nights > 0 && !stayProblem" class="mb-0 mt-3 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[14px] font-semibold text-info-fg-deep">Vos dates sont reprises : vérifiez le total puis réservez.</p>
+                <p v-if="stayProblem" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ stayProblem }}</p>
+                <p v-if="bookingError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ bookingError }}</p>
                 <CoreButton size="lg" full-width class="mt-4" :disabled="!nights || !!stayProblem || bookingLoading" @click="submitBooking">{{ bookingLoading ? 'Réservation…' : 'Réserver' }}</CoreButton>
-                <p class="mb-0 mt-2.5 text-center text-xs text-[var(--text-faint)]">Aucun montant prélevé à cette étape : le paiement suit, dans les 15 minutes.</p>
+                <p class="mb-0 mt-2.5 text-center text-[13px] text-[var(--text-faint)]">Aucun montant prélevé à cette étape : le paiement suit, dans les 15 minutes.</p>
               </template>
 
               <!-- Longue durée : candidature et visite -->
               <template v-else>
                 <div class="mt-4.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] p-4">
-                  <p class="mb-2.5 mt-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">Ce que vous payez à l'entrée</p>
+                  <p class="mb-2.5 mt-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">À payer avant d'emménager</p>
                   <template v-if="entryLines.length">
                     <DataMoneyLine v-for="l in entryLines" :key="l.label" :label="l.label" :value="l.value" />
-                    <DataMoneyLine label="Total à l'entrée" :value="entryTotal" total />
-                    <FeedbackEscrowNotice v-if="cautionLabel" :amount="`Dont ${cautionLabel} de caution séquestrée`" class="mt-3.5">
+                    <DataMoneyLine label="Total à payer" :value="entryTotal" total />
+                    <FeedbackEscrowNotice v-if="cautionLabel" :amount="`Dont ${cautionLabel} de caution gardée par Bayo`" class="mt-3.5">
                       Versée à Bayo, pas au propriétaire : personne n'y touche pendant le bail. Sa restitution en fin de bail n'est pas encore gérée dans l'application.
                     </FeedbackEscrowNotice>
                   </template>
-                  <p v-else class="m-0 text-[13px] text-[var(--text-muted)]">Détail des frais d'entrée communiqué par le propriétaire.</p>
+                  <p v-else class="m-0 text-[14px] text-[var(--text-muted)]">Montant de la caution et de l'avance communiqué par le propriétaire.</p>
+                  <p v-if="fraisLabel" class="mb-0 mt-3 text-[14px] leading-[1.5] text-[var(--text-secondary)]">En plus : <span class="font-bold">{{ fraisLabel }}</span> de frais de dossier, à régler directement au propriétaire.</p>
                 </div>
 
-                <div v-if="unitTaken" class="mt-4 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] p-3.5 text-[13px] leading-[1.55] text-[var(--text-secondary)]">
+                <div v-if="unitTaken" class="mt-4 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] p-3.5 text-[14px] leading-[1.55] text-[var(--text-secondary)]">
                   Ce logement est déjà loué : les candidatures sont fermées pour l'instant.
                 </div>
-                <div v-else-if="myRequest?.status === 'pending'" class="mt-4 rounded-md border border-warn-border bg-warn-bg p-3.5 text-[13px] leading-[1.55] text-warn-fg-deep">
+                <div v-else-if="myRequest?.status === 'pending'" class="mt-4 rounded-md border border-warn-border bg-warn-bg p-3.5 text-[14px] leading-[1.55] text-warn-fg-deep">
                   <p class="m-0 flex items-center gap-2 font-bold"><Clock class="h-4 w-4" :stroke-width="2" />Candidature envoyée le {{ shortDate(myRequest.created_at) }}</p>
                   <p class="mb-0 mt-1">Le propriétaire ne l'a pas encore traitée. <NuxtLink :to="`/locataire/candidatures?request=${myRequest.id}`" class="font-bold underline">Suivre ma candidature</NuxtLink></p>
                 </div>
-                <div v-else-if="myRequest?.status === 'accepted'" class="mt-4 rounded-md border border-ok-border bg-ok-bg p-3.5 text-[13px] leading-[1.55] text-green-900">
+                <div v-else-if="myRequest?.status === 'accepted'" class="mt-4 rounded-md border border-ok-border bg-ok-bg p-3.5 text-[14px] leading-[1.55] text-green-900">
                   <p class="m-0 flex items-center gap-2 font-bold"><CircleCheck class="h-4 w-4 text-ok-fg" :stroke-width="2" />Votre candidature a été retenue</p>
                   <p class="mb-0 mt-1">Le propriétaire prépare le bail. <NuxtLink to="/locataire/bail" class="font-bold underline">Voir mon bail</NuxtLink></p>
                 </div>
                 <template v-else>
-                  <p v-if="myRequest?.status === 'rejected'" class="mb-0 mt-3 text-[13px] text-[var(--text-muted)]">Votre précédente candidature n'a pas été retenue. Vous pouvez en déposer une nouvelle.</p>
-                  <p v-else-if="myRequest?.status === 'withdrawn'" class="mb-0 mt-3 text-[13px] text-[var(--text-muted)]">Vous avez retiré votre précédente candidature. Vous pouvez en déposer une nouvelle.</p>
+                  <p v-if="myRequest?.status === 'rejected'" class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]">Votre précédente candidature n'a pas été retenue. Vous pouvez en déposer une nouvelle.</p>
+                  <p v-else-if="myRequest?.status === 'withdrawn'" class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]">Vous avez retiré votre précédente candidature. Vous pouvez en déposer une nouvelle.</p>
                   <CoreButton size="lg" full-width class="mt-4" @click="openCandidature"><CoreLockIcon v-if="!canAct" :size="15" class="mr-1.5" />Déposer ma candidature</CoreButton>
                 </template>
                 <CoreButton tone="secondary" size="lg" full-width class="mt-2.5" @click="openVisitModal"><CoreLockIcon v-if="!canAct" :size="15" class="mr-1.5" />Demander une visite</CoreButton>
@@ -1023,11 +1049,11 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
 
               <!-- Question au propriétaire : à la nuit comme au mois -->
               <template v-if="!bookingDone">
-                <p v-if="contactError" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ contactError }}</p>
-                <button type="button" class="mt-3 flex w-full items-center justify-center gap-1.5 text-[13px] font-bold text-green-700 hover:underline disabled:opacity-60" :disabled="contactLoading" @click="sendInquiry">
+                <p v-if="contactError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ contactError }}</p>
+                <button type="button" class="mt-3 flex w-full items-center justify-center gap-1.5 text-[14px] font-bold text-green-700 hover:underline disabled:opacity-60" :disabled="contactLoading" @click="sendInquiry">
                   <MessageCircle class="h-4 w-4" :stroke-width="1.9" />{{ contactLoading ? 'Ouverture…' : 'Poser une question au propriétaire' }}
                 </button>
-                <p v-if="!isShortStay" class="mb-0 mt-2.5 text-center text-xs text-[var(--text-faint)]">Aucun montant prélevé à cette étape</p>
+                <p v-if="!isShortStay" class="mb-0 mt-2.5 text-center text-[13px] text-[var(--text-faint)]">Aucun montant prélevé à cette étape</p>
               </template>
             </template>
           </div>
@@ -1055,7 +1081,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
       <div v-if="similar.length" class="mt-[52px]">
         <div class="mb-[18px] flex items-end justify-between gap-3">
           <h2 class="m-0 font-display text-[22px] font-bold tracking-[-.025em]">Vous pourriez aussi aimer</h2>
-          <NuxtLink :to="similarLink" class="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-bold text-green-700">Tout voir <ArrowRight class="h-3.5 w-3.5" :stroke-width="2" /></NuxtLink>
+          <NuxtLink :to="similarLink" class="inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-bold text-green-700">Tout voir <ArrowRight class="h-3.5 w-3.5" :stroke-width="2" /></NuxtLink>
         </div>
         <div class="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
           <SearchPropertyCard
@@ -1075,12 +1101,12 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
         <div v-if="!panelVisible && pricingState !== 'error'" class="fixed inset-x-0 bottom-[var(--mobile-tabbar-space)] z-20 px-3 pb-2 lg:hidden">
           <div class="mx-auto flex max-w-[480px] items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-white/[.97] px-4 py-3 shadow-panel backdrop-blur">
             <div class="min-w-0 flex-1">
-              <p v-if="holdActive && holdClock" class="m-0 font-mono text-[15px] font-bold text-warn-fg-deep">{{ holdClock }}</p>
+              <p v-if="holdActive && holdClock" class="m-0 font-mono text-[16px] font-bold text-warn-fg-deep">{{ holdClock }}</p>
               <p v-else-if="panelPrice !== null" class="m-0 truncate">
                 <span class="font-mono text-[17px] font-bold text-green-900">{{ formatFcfaShort(panelPrice) }}</span>
-                <span class="text-[12.5px] font-semibold text-[var(--text-muted)]"> {{ panelSuffix }}</span>
+                <span class="text-[14px] font-semibold text-[var(--text-muted)]">&nbsp;{{ panelSuffix }}</span>
               </p>
-              <p class="m-0 truncate text-xs text-[var(--text-faint)]">
+              <p class="m-0 truncate text-[13px] text-[var(--text-faint)]">
                 {{ holdActive ? 'Dates gardées, en attente de paiement' : isShortStay && nights ? `${nights} nuit${nights > 1 ? 's' : ''} · du ${shortDay(checkIn!)} au ${shortDay(checkOut!)}` : unitTitle }}
               </p>
             </div>
@@ -1093,10 +1119,10 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
       <Teleport to="body">
         <div v-if="lightboxOpen" class="fixed inset-0 z-[95] flex animate-[im-veil_.2s_ease_both] flex-col bg-[rgba(14,12,10,.96)] text-white" role="dialog" aria-modal="true" :aria-label="`Photos — ${unitTitle}`">
           <div class="flex flex-none items-center justify-between gap-3 px-4 pb-2 pt-[calc(12px+env(safe-area-inset-top))] sm:px-6">
-            <p class="m-0 min-w-0 truncate text-[13px] font-semibold text-white/80">{{ unitTitle }}</p>
+            <p class="m-0 min-w-0 truncate text-[14px] font-semibold text-white/80">{{ unitTitle }}</p>
             <div class="flex items-center gap-3">
-              <span class="font-mono text-[13px] font-bold">{{ lightboxIndex + 1 }} / {{ photos.length }}</span>
-              <button type="button" class="grid h-10 w-10 place-items-center rounded-pill bg-white/10 transition-colors hover:bg-white/20" aria-label="Fermer la galerie" @click="lightboxOpen = false">
+              <span class="font-mono text-[14px] font-bold">{{ lightboxIndex + 1 }} / {{ photos.length }}</span>
+              <button type="button" class="grid h-11 w-11 place-items-center rounded-pill bg-white/10 transition-colors hover:bg-white/20" aria-label="Fermer la galerie" @click="lightboxOpen = false">
                 <X class="h-5 w-5" :stroke-width="2" />
               </button>
             </div>
