@@ -17,9 +17,9 @@ const props = defineProps<{
 defineEmits<{ retry: [] }>()
 
 const KYC: Record<KycStatus, { label: string; tone: 'warning' | 'success' | 'danger' }> = {
-  pending: { label: 'KYC en attente', tone: 'warning' },
-  verified: { label: 'KYC vérifié', tone: 'success' },
-  rejected: { label: 'KYC refusé', tone: 'danger' }
+  pending: { label: 'Identité en attente', tone: 'warning' },
+  verified: { label: 'Identité vérifiée', tone: 'success' },
+  rejected: { label: 'Identité refusée', tone: 'danger' }
 }
 const STATUS: Record<UserStatus, { label: string; tone: 'success' | 'warning' | 'danger' }> = {
   active: { label: 'Compte actif', tone: 'success' },
@@ -73,7 +73,7 @@ const tiles = computed(() => {
       <div class="mt-3 flex flex-wrap gap-1.5">
         <AdminBadge v-if="STATUS[user.status]" :tone="STATUS[user.status].tone">{{ STATUS[user.status].label }}</AdminBadge>
         <AdminBadge v-if="user.profile && KYC[user.profile.kyc_status]" :tone="KYC[user.profile.kyc_status].tone">{{ KYC[user.profile.kyc_status].label }}</AdminBadge>
-        <AdminBadge v-else-if="!user.profile" tone="neutral">KYC non soumis</AdminBadge>
+        <AdminBadge v-else-if="!user.profile" tone="neutral">Pièce non déposée</AdminBadge>
       </div>
 
       <div v-if="tiles.length" class="mt-3.5 grid grid-cols-2 gap-2.5">

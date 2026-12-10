@@ -302,7 +302,7 @@ function levelGroups(level: AdminLevelDetail) {
           <section ref="detailEl" class="scroll-mt-[94px] rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
             <template v-if="selected">
               <div class="flex flex-wrap items-start gap-3">
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 basis-[200px]">
                   <p class="m-0 flex flex-wrap items-center gap-2 text-[17px] font-bold tracking-[-.015em]">
                     {{ selected.name }}
                     <AdminBadge :tone="selected.is_system ? 'neutral' : 'primary'">{{ selected.is_system ? 'Système' : 'Personnalisé' }}</AdminBadge>

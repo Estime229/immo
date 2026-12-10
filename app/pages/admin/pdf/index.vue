@@ -487,7 +487,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
                 <!-- Parties -->
                 <div class="mb-[6%] grid grid-cols-2 gap-[4%]">
                   <div
-                    v-for="p in ['Bailleur', 'Locataire']"
+                    v-for="p in ['Propriétaire', 'Locataire']"
                     :key="p"
                     class="rounded-[3px] px-[6%] py-[5%]"
                     :style="form.layout_variant === 'minimal'
@@ -533,7 +533,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
                 <!-- Signatures, cachet, QR -->
                 <div v-if="form.show_signature_block || form.show_stamp_area || form.show_qr_code" class="mt-auto flex items-end gap-[4%] pt-[5%]">
                   <template v-if="form.show_signature_block">
-                    <div v-for="s in ['Bailleur', 'Locataire']" :key="s" class="flex-1">
+                    <div v-for="s in ['Propriétaire', 'Locataire']" :key="s" class="flex-1">
                       <p class="m-0 opacity-70" :style="{ fontSize: '.8em' }">Signature {{ s.toLowerCase() }}</p>
                       <div class="mt-1 h-[22px] border-b" :style="{ borderColor: pc.text, opacity: 0.4 }" />
                     </div>
@@ -558,7 +558,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
     <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
       <h2 class="m-0 text-[15px] font-bold">Export comptable</h2>
       <p class="mb-4 mt-1 text-[12.5px] leading-[1.55] text-[var(--text-muted)]">
-        Factures payées et impayées du mois, avec le total perçu, le total impayé et le taux d'encaissement.
+        Échéances payées et impayées du mois, avec le total perçu, le total impayé et le taux d'encaissement.
       </p>
 
       <div class="flex flex-col gap-4">

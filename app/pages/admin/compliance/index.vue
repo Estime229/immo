@@ -102,7 +102,7 @@ const rows = computed(() => requests.value
 /* ---------- Instruction : un seul panneau ouvert à la fois ---------- */
 const REJECT_REASONS = [
   'Bail en cours : à résilier avant la suppression',
-  'Solde du wallet à retirer avant la suppression',
+  'Solde du portefeuille à retirer avant la suppression',
   'Paiement ou litige en cours sur ce compte',
   'Demande non confirmée par le titulaire du compte'
 ]
@@ -145,7 +145,7 @@ async function decide(r: DeletionRequest, kind: 'approve' | 'reject') {
     requests.value = requests.value.map(x => (x.id === r.id ? { ...x, ...res, user: x.user, requester: x.requester } : x))
     panel.value = null
     flash.value = kind === 'approve'
-      ? { text: `Compte de ${name} anonymisé. Baux, factures et transactions sont conservés.` }
+      ? { text: `Compte de ${name} anonymisé. Baux, échéances et transactions sont conservés.` }
       : { text: `Demande de ${name} rejetée : le compte est conservé. La personne n'est pas prévenue automatiquement.`, email: r.user?.email }
     refreshCounts()
     await load(true)
@@ -180,7 +180,7 @@ async function decide(r: DeletionRequest, kind: 'approve' | 'reject') {
     </div>
 
     <p v-if="tab === 'todo'" class="mb-4 mt-0 max-w-[780px] text-[12.5px] leading-[1.55] text-[var(--text-muted)]">
-      Une demande sans blocage est exécutée tout de suite : le compte est anonymisé dès la demande. Restent ici celles qu'un bail actif ou un solde de wallet bloque. Vous pouvez attendre que la personne règle la situation, rejeter la demande, ou anonymiser le compte malgré le blocage (sur ordre de l'APDP par exemple).
+      Une demande sans blocage est exécutée tout de suite : le compte est anonymisé dès la demande. Restent ici celles qu'un bail actif ou un solde de portefeuille bloque. Vous pouvez attendre que la personne règle la situation, rejeter la demande, ou anonymiser le compte malgré le blocage (sur ordre de l'APDP par exemple).
     </p>
 
     <p v-if="flash" class="mb-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">
@@ -244,7 +244,7 @@ async function decide(r: DeletionRequest, kind: 'approve' | 'reject') {
         </p>
         <p v-else-if="r.status === 'completed' || r.status === 'approved'" class="mb-0 mt-3.5 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[13px] text-info-fg-deep [overflow-wrap:anywhere]">
           <strong>{{ r.processed_at ? `Anonymisé le ${formatDate(r.processed_at)}` : 'Approuvée' }}{{ r.reviewed_by ? ' par un administrateur' : ', sans blocage' }}.</strong>
-          <template v-if="r.retention_note"> {{ r.retention_note }}</template>
+          <template v-if="r.retention_note">{{ ` ${r.retention_note}` }}</template>
         </p>
 
         <div v-if="tab === 'todo'" class="mt-4 border-t border-sand-200 pt-4">

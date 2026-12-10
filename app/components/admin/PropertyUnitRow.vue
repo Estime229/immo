@@ -79,7 +79,7 @@ const details = computed(() => {
     { label: 'Disponible le', value: formatDate(u.available_from) },
     { label: 'Caution', value: months(u.caution_months) },
     { label: 'Avance', value: months(u.avance_months) },
-    { label: 'Prépayé', value: months(u.prepaye_months) },
+    { label: 'Loyers payés d\'avance', value: months(u.prepaye_months) },
     { label: 'Frais de dossier', value: Number(u.frais_dossier) > 0 ? formatFcfaShort(Number(u.frais_dossier)) : '' },
     { label: 'Durée de séjour', value: duration }
   ].filter(d => d.value)
@@ -139,7 +139,7 @@ async function setSuspended(suspended: boolean) {
         </div>
         <p v-if="summary" class="mb-0 mt-1 text-[12.5px] text-[var(--text-muted)]">{{ summary }}</p>
         <p v-if="price" class="mb-0 mt-1 font-mono text-[13.5px] font-bold text-green-900 sm:hidden">
-          {{ formatFcfaShort(price) }}<span class="font-body text-[11.5px] font-medium text-[var(--text-muted)]"> {{ unitPriceSuffix(unit) }}</span>
+          {{ formatFcfaShort(price) }}<span class="font-body text-[11.5px] font-medium text-[var(--text-muted)]">&nbsp;{{ unitPriceSuffix(unit) }}</span>
         </p>
         <p v-if="unit.is_suspended && (unit.suspended_reason || unit.suspended_at)" class="mb-0 mt-1.5 text-[12.5px] text-danger-fg">
           <template v-if="unit.suspended_reason">Motif : {{ unit.suspended_reason }}</template>

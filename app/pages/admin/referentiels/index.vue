@@ -465,7 +465,7 @@ watch(famille, loadFamily)
 
       <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
         <div class="flex flex-wrap items-start gap-3">
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 basis-[200px]">
             <h2 class="m-0 text-[15px] font-bold">{{ currentList.label }}</h2>
             <p class="mb-0 mt-1 text-[12.5px] leading-[1.5] text-[var(--text-muted)]">{{ currentList.hint }}</p>
           </div>
@@ -525,7 +525,7 @@ watch(famille, loadFamily)
             <p class="mb-1 mt-5 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">Désactivés · {{ inactiveItems.length }}</p>
             <div v-for="r in inactiveItems" :key="r.id" class="border-b border-sand-200 py-3 last:border-b-0">
               <div class="flex flex-wrap items-center gap-3">
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 basis-[200px]">
                   <p class="m-0 text-sm font-bold text-[var(--text-faint)]">{{ refLabel(r) }}</p>
                   <p class="mb-0 mt-0.5 font-mono text-xs text-[var(--text-faint)]">{{ r.code }}</p>
                 </div>
@@ -578,7 +578,7 @@ watch(famille, loadFamily)
         <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
           <template v-if="selectedCity">
             <div class="flex flex-wrap items-start gap-3">
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0 flex-1 basis-[200px]">
                 <h2 class="m-0 text-[15px] font-bold">Quartiers de {{ selectedCity.name }}</h2>
                 <p class="mb-0 mt-1 text-[12.5px] text-[var(--text-muted)]">Proposés aux propriétaires pour situer un bien, et dans la recherche par quartier.</p>
               </div>
@@ -600,7 +600,7 @@ watch(famille, loadFamily)
             <div class="mt-2">
               <div v-for="n in filteredNeighborhoods" :key="n.id" class="border-b border-sand-200 py-3 last:border-b-0">
                 <div class="flex flex-wrap items-center gap-3">
-                  <div class="min-w-0 flex-1">
+                  <div class="min-w-0 flex-1 basis-[200px]">
                     <p class="m-0 text-sm font-bold">{{ n.name }}</p>
                     <p v-if="n.created_at" class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">ajouté le <span class="font-mono">{{ formatDay(n.created_at) }}</span></p>
                   </div>
@@ -637,7 +637,7 @@ watch(famille, loadFamily)
 
       <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
         <div class="flex flex-wrap items-start gap-3">
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 basis-[200px]">
             <h2 class="m-0 text-[15px] font-bold">Devises et taux de change</h2>
             <p class="mb-0 mt-1 text-[12.5px] leading-[1.5] text-[var(--text-muted)]">Chaque taux convertit la devise en franc CFA (XOF), la devise de référence de Bayo.</p>
           </div>

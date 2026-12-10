@@ -270,7 +270,7 @@ function formatDateTime(iso: string) {
             <CoreAvatar :name="resolver || 'Résolu par'" :size="38" />
             <div class="min-w-0 flex-1">
               <p class="m-0 truncate text-sm font-bold">{{ resolver || 'Compte sans nom' }}</p>
-              <p class="mb-0 mt-0.5 truncate text-xs text-[var(--text-faint)]">A marqué {{ cfg.this }} résolu{{ kind === 'maintenance' ? 'e' : '' }}</p>
+              <p class="mb-0 mt-0.5 truncate text-xs text-[var(--text-faint)]">A marqué {{ cfg.this }} résolu{{ cfg.pronoun === 'Elle' ? 'e' : '' }}</p>
             </div>
             <NuxtLink :to="`/admin/utilisateurs/${signal.resolver.id}`" class="flex-none text-[12.5px] font-bold text-green-700">Fiche</NuxtLink>
           </div>
@@ -300,7 +300,7 @@ function formatDateTime(iso: string) {
 
         <p v-if="flash" class="mb-0 mt-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ flash }}</p>
         <template v-if="next.state !== 'idle'">
-          <p v-if="next.state === 'loading'" class="mb-0 mt-2.5 text-xs text-[var(--text-faint)]">Recherche {{ kind === 'dispute' ? 'du litige suivant' : 'de la demande suivante' }}…</p>
+          <p v-if="next.state === 'loading'" class="mb-0 mt-2.5 text-xs text-[var(--text-faint)]">Recherche {{ kind === 'dispute' ? 'du litige suivant' : 'du signalement suivant' }}…</p>
           <NuxtLink v-else-if="next.item" :to="`${cfg.path}/${next.item.id}`" class="mt-2.5 flex items-center gap-2 rounded-md border border-[var(--border-default)] px-3.5 py-2.5 hover:border-green-600">
             <div class="min-w-0 flex-1">
               <p class="m-0 text-xs font-bold text-green-700">{{ cfg.next }}</p>
@@ -316,7 +316,7 @@ function formatDateTime(iso: string) {
           <p class="mb-2 mt-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">Statut</p>
           <AdminInlineConfirm
             v-if="panel === 'resolve'"
-            :message="`Marquer ${cfg.this} résolu${kind === 'maintenance' ? 'e' : ''} ? La note est enregistrée sur le signalement et visible par son auteur.`"
+            :message="`Marquer ${cfg.this} résolu${cfg.pronoun === 'Elle' ? 'e' : ''} ? La note est enregistrée sur le signalement et visible par son auteur.`"
             confirm-label="Marquer résolu"
             cancel-label="Annuler"
             :loading="busy"
@@ -344,7 +344,7 @@ function formatDateTime(iso: string) {
               @click="runAction(a)"
             >{{ a.label }}</AdminButton>
           </div>
-          <p v-else class="m-0 text-[13px] text-[var(--text-muted)]">{{ signal.status === 'cancelled' ? `${thisCap} a été annulé${kind === 'maintenance' ? 'e' : ''} : aucune action possible.` : `${thisCap} est clôturé${kind === 'maintenance' ? 'e' : ''} : aucune action possible.` }}</p>
+          <p v-else class="m-0 text-[13px] text-[var(--text-muted)]">{{ signal.status === 'cancelled' ? `${thisCap} a été annulé${cfg.pronoun === 'Elle' ? 'e' : ''} : aucune action possible.` : `${thisCap} est clôturé${cfg.pronoun === 'Elle' ? 'e' : ''} : aucune action possible.` }}</p>
         </div>
 
         <!-- Priorité -->

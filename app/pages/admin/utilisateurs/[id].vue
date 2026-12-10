@@ -147,14 +147,14 @@ const tiles = computed(() => {
   const roles = [u.role, ...(u.roles ?? [])]
   const out: Array<{ value: string; label: string }> = []
   if (s.propertiesAsOwnerCount || roles.includes('landlord') || roles.includes('agency')) {
-    out.push({ value: String(s.propertiesAsOwnerCount), label: `Bien${s.propertiesAsOwnerCount > 1 ? 's' : ''} en propriété · ${s.roomsAsOwnerCount} logement${s.roomsAsOwnerCount > 1 ? 's' : ''}` })
+    out.push({ value: String(s.propertiesAsOwnerCount), label: `Bien${s.propertiesAsOwnerCount > 1 ? 's' : ''} possédé${s.propertiesAsOwnerCount > 1 ? 's' : ''} · ${s.roomsAsOwnerCount} logement${s.roomsAsOwnerCount > 1 ? 's' : ''}` })
   }
   if (s.propertiesAsAgentCount || roles.includes('agent')) {
     out.push({ value: String(s.propertiesAsAgentCount), label: `Bien${s.propertiesAsAgentCount > 1 ? 's' : ''} suivi${s.propertiesAsAgentCount > 1 ? 's' : ''} comme agent` })
   }
   if (s.walletBalanceTotal != null) {
     const savings = Number(s.walletBalanceSavings || 0)
-    out.push({ value: formatPrix(Number(s.walletBalanceTotal)), label: savings > 0 ? `Solde du wallet, dont ${formatPrix(savings)} réservés au logement` : 'Solde du wallet' })
+    out.push({ value: formatPrix(Number(s.walletBalanceTotal)), label: savings > 0 ? `Solde du portefeuille, dont ${formatPrix(savings)} réservés au logement` : 'Solde du portefeuille' })
   }
   out.push({ value: String(s.transactionsCount), label: s.lastTransactionAt ? `Transaction${s.transactionsCount > 1 ? 's' : ''} · dernière le ${formatDate(s.lastTransactionAt)}` : 'Transaction' + (s.transactionsCount > 1 ? 's' : '') })
   return out
@@ -399,7 +399,7 @@ function submitRbac() {
       <section class="mb-4.5 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
         <div class="flex flex-wrap items-center gap-4">
           <CoreAvatar :name="name" :size="64" :avatar-url="user.avatar_url" />
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 basis-[200px]">
             <h2 class="m-0 font-display text-[21px] font-bold tracking-[-.02em] [overflow-wrap:anywhere]">{{ name }}</h2>
             <p class="mb-0 mt-0.5 text-[13.5px] text-[var(--text-muted)]">{{ userRolesLabel(user) }} · inscrit {{ since === "aujourd'hui" ? since : `le ${formatDate(user.created_at)}` }}</p>
             <div class="mt-2.5 flex flex-wrap gap-1.5">
@@ -441,7 +441,7 @@ function submitRbac() {
           <section v-if="(user.profile && !isAdminAccount) || user.kyb" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
             <div class="mb-3 flex items-baseline justify-between gap-3">
               <h2 class="m-0 text-[15px] font-bold">Vérification d'identité</h2>
-              <NuxtLink v-if="kycLink" :to="kycLink" class="text-[12.5px] font-bold text-green-700">Ouvrir le dossier KYC</NuxtLink>
+              <NuxtLink v-if="kycLink" :to="kycLink" class="text-[12.5px] font-bold text-green-700">Ouvrir le dossier d'identité</NuxtLink>
             </div>
             <div v-if="user.profile && !isAdminAccount" class="flex flex-wrap items-center gap-2.5">
               <AdminBadge v-if="kycBadge" :tone="kycBadge.tone">{{ kycBadge.label }}</AdminBadge>
@@ -633,7 +633,7 @@ function submitRbac() {
             <div class="mt-1">
               <NuxtLink v-if="kycLink" :to="kycLink" class="flex items-center gap-2.5 border-b border-sand-200 py-3 text-[13.5px] font-bold last:border-b-0 hover:text-green-700">
                 <ShieldCheck class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
-                <span class="flex-1">Dossier KYC</span>
+                <span class="flex-1">Dossier d'identité</span>
                 <ArrowUpRight class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
               </NuxtLink>
               <a v-if="user.email" :href="`mailto:${user.email}`" class="flex items-center gap-2.5 border-b border-sand-200 py-3 text-[13.5px] font-bold last:border-b-0 hover:text-green-700">

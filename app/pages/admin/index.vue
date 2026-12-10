@@ -40,10 +40,10 @@ interface TodoItem {
 }
 
 const TODO: TodoItem[] = [
-  { key: 'kyc', label: n => `${n} dossier${n > 1 ? 's' : ''} KYC à vérifier`, detail: () => 'Les locataires et propriétaires attendent leur badge vérifié.', to: '/admin/kyc', action: 'Examiner', tone: 'warn' },
+  { key: 'kyc', label: n => `${n} dossier${n > 1 ? 's' : ''} d'identité à vérifier`, detail: () => 'Les locataires et propriétaires attendent leur badge vérifié.', to: '/admin/kyc', action: 'Examiner', tone: 'warn' },
   { key: 'withdrawals', label: n => `${n} retrait${n > 1 ? 's' : ''} à valider`, detail: () => counts.value.withdrawalsAmount ? `${formatPrix(counts.value.withdrawalsAmount)} au total` : '', to: '/admin/wallet', action: 'Valider', tone: 'warn' },
   { key: 'disputes', label: n => `${n} litige${n > 1 ? 's' : ''} ouvert${n > 1 ? 's' : ''}`, detail: () => counts.value.disputesUrgent ? `dont ${counts.value.disputesUrgent} urgent${counts.value.disputesUrgent > 1 ? 's' : ''}` : '', to: '/admin/litiges', action: 'Arbitrer', tone: 'danger' },
-  { key: 'maintenance', label: n => `${n} demande${n > 1 ? 's' : ''} de maintenance en cours`, to: '/admin/maintenance', action: 'Suivre', tone: 'info' },
+  { key: 'maintenance', label: n => `${n} signalement${n > 1 ? 's' : ''} de maintenance en cours`, to: '/admin/maintenance', action: 'Suivre', tone: 'info' },
   { key: 'deletions', label: n => `${n} demande${n > 1 ? 's' : ''} de suppression de compte`, detail: () => 'À instruire sous 30 jours.', to: '/admin/compliance', action: 'Instruire', tone: 'danger' },
   { key: 'contact', label: n => `${n} message${n > 1 ? 's' : ''} de contact non traité${n > 1 ? 's' : ''}`, to: '/admin/contact', action: 'Répondre', tone: 'info' }
 ]
@@ -214,7 +214,7 @@ function formatDay(iso: string) {
       <div class="mt-4.5 grid grid-cols-1 gap-4.5 lg:grid-cols-2">
         <section v-if="hasPermission('manage:kyc')" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
           <div class="mb-3 flex items-baseline justify-between gap-3">
-            <h2 class="m-0 text-[15px] font-bold">Prochains dossiers KYC</h2>
+            <h2 class="m-0 text-[15px] font-bold">Prochains dossiers d'identité</h2>
             <NuxtLink to="/admin/kyc" class="text-[12.5px] font-bold text-green-700">Toute la file</NuxtLink>
           </div>
           <p v-if="!kycQueue.length" class="m-0 py-3 text-[13px] text-[var(--text-muted)]">Aucun dossier en attente.</p>

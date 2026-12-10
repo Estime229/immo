@@ -309,7 +309,7 @@ async function decideKyb(action: 'approve' | 'reject') {
 <template>
   <div class="animate-[im-fade_.3s_ease_backwards]">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <NuxtLink :to="backTo" class="inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700">← Vérifications KYC</NuxtLink>
+      <NuxtLink :to="backTo" class="inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700">← Vérifications d'identité</NuxtLink>
       <div v-if="state === 'ready' && queue && (position >= 0 || skipTo)" class="flex items-center gap-2.5">
         <span class="text-[13px] font-bold text-[var(--text-secondary)]">
           <template v-if="position >= 0">Dossier <span class="font-mono">{{ position + 1 }}</span> sur <span class="font-mono">{{ queue.total }}</span></template>

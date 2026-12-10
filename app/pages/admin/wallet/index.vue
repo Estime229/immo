@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Retraits & wallets : d'abord la file des retraits à verser (du plus ancien au plus récent),
+ * Retraits & portefeuilles : d'abord la file des retraits à verser (du plus ancien au plus récent),
  * puis l'historique de toutes les transactions (filtres dans l'URL), puis le crédit manuel.
  * Avant : approbation dans une modale sans référence de versement, refus par motif libre,
  * crédit d'un wallet en collant l'UUID du compte.
@@ -270,7 +270,7 @@ async function submitCredit() {
   creditError.value = ''
   try {
     await creditWallet(creditUser.value.id, creditAmountNum.value, creditType.value, creditRef.value.trim() || undefined)
-    creditFlash.value = `Wallet de ${holderName(creditUser.value)} crédité de ${formatFcfaShort(creditAmountNum.value)} (${creditTypeLabel.value}).${canViewAudit.value ? ' L\'opération figure dans l\'historique.' : ''}`
+    creditFlash.value = `Portefeuille de ${holderName(creditUser.value)} crédité de ${formatFcfaShort(creditAmountNum.value)} (${creditTypeLabel.value}).${canViewAudit.value ? ' L\'opération figure dans l\'historique.' : ''}`
     creditOpen.value = false
     loadTransactions()
   } catch (e: any) {
@@ -396,7 +396,7 @@ onMounted(() => {
                 v-model="reason"
                 rows="2"
                 maxlength="500"
-                placeholder="Motif du refus (obligatoire, visible par le demandeur)"
+                placeholder="Motif du refus (obligatoire, visible par le titulaire du compte)"
                 class="w-full resize-none rounded-sm border border-[var(--border-default)] bg-white p-2.5 text-[13px] outline-none focus:border-green-600"
               />
             </AdminInlineConfirm>
@@ -421,7 +421,7 @@ onMounted(() => {
       </div>
 
       <div class="mb-4 flex flex-wrap items-center gap-2">
-        <div class="flex h-[42px] min-w-[200px] flex-1 items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-4 focus-within:border-green-600 md:max-w-[300px]">
+        <div class="flex h-[42px] min-w-0 flex-1 basis-[200px] items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-4 focus-within:border-green-600 md:max-w-[300px]">
           <Search class="h-4 w-4 shrink-0 text-[var(--text-faint)]" :stroke-width="1.9" />
           <input
             v-model="searchInput"
@@ -537,18 +537,18 @@ onMounted(() => {
     <!-- Crédit manuel -->
     <section v-if="canManagePayments" class="flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
       <div class="min-w-[220px] flex-1">
-        <h2 class="m-0 text-[15px] font-bold">Créditer un wallet</h2>
+        <h2 class="m-0 text-[15px] font-bold">Créditer un portefeuille</h2>
         <p class="mb-0 mt-1 text-[12.5px] leading-[1.55] text-[var(--text-muted)]">
-          Pour une compensation ou une correction : le montant est ajouté au wallet du compte choisi, avec une référence pour la traçabilité.
+          Pour une compensation ou une correction : le montant est ajouté au portefeuille du compte choisi, avec une référence pour la traçabilité.
         </p>
         <p v-if="creditFlash" class="mb-0 mt-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ creditFlash }}</p>
       </div>
       <AdminButton variant="secondary" @click="openCredit">
-        <Plus class="h-4 w-4" :stroke-width="1.9" /> Créditer un wallet
+        <Plus class="h-4 w-4" :stroke-width="1.9" /> Créditer un portefeuille
       </AdminButton>
     </section>
 
-    <AdminModal :open="creditOpen" title="Créditer un wallet" @close="creditOpen = false">
+    <AdminModal :open="creditOpen" title="Créditer un portefeuille" @close="creditOpen = false">
       <div class="flex flex-col gap-4.5">
         <!-- Bénéficiaire -->
         <div>
@@ -615,7 +615,7 @@ onMounted(() => {
         </div>
 
         <p v-if="creditReady && creditUser" class="m-0 rounded-md bg-[var(--surface-page)] px-3.5 py-3 text-[13px] leading-[1.5] text-[var(--text-secondary)]">
-          Le wallet de <strong>{{ holderName(creditUser) }}</strong> sera crédité de <span class="font-mono font-bold">{{ formatFcfaShort(creditAmountNum) }}</span> ({{ creditTypeLabel }}).
+          Le portefeuille de <strong>{{ holderName(creditUser) }}</strong> sera crédité de <span class="font-mono font-bold">{{ formatFcfaShort(creditAmountNum) }}</span> ({{ creditTypeLabel }}).
         </p>
         <p v-if="creditError" class="m-0 text-[13px] font-semibold text-danger-fg">{{ creditError }}</p>
       </div>

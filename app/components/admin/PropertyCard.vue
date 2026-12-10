@@ -81,7 +81,7 @@ const ownerName = computed(() => {
         <div v-if="rent">
           <p class="m-0 text-label font-bold uppercase tracking-label text-[var(--text-faint)]">Loyer</p>
           <p class="mb-0 mt-1 font-mono text-[13px] font-bold text-green-900">
-            {{ rent.min === rent.max ? formatFcfaShort(rent.min) : `${formatFcfaShort(rent.min)} – ${formatFcfaShort(rent.max)}` }}<span v-if="rent.suffix" class="font-body text-[11.5px] font-medium text-[var(--text-muted)]"> {{ rent.suffix }}</span>
+            {{ rent.min === rent.max ? formatFcfaShort(rent.min) : `${formatFcfaShort(rent.min)} – ${formatFcfaShort(rent.max)}` }}<span v-if="rent.suffix" class="font-body text-[11.5px] font-medium text-[var(--text-muted)]">&nbsp;{{ rent.suffix }}</span>
           </p>
         </div>
       </div>

@@ -171,7 +171,7 @@ const emptyText = computed(() => {
     </div>
 
     <FeedbackAlertBanner v-else-if="state === 'error'" tone="danger">
-      Impossible de charger les dossiers KYC pour le moment.
+      Impossible de charger les dossiers d'identité pour le moment.
       <button type="button" class="ml-2 font-bold underline" @click="load">Réessayer</button>
     </FeedbackAlertBanner>
 

@@ -107,7 +107,7 @@ async function save() {
 <template>
   <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
     <div class="flex flex-wrap items-start gap-3">
-      <div class="min-w-0 flex-1">
+      <div class="min-w-0 flex-1 basis-[200px]">
         <div class="mb-2.5 flex flex-wrap gap-1.5">
           <AdminBadge v-if="property.is_suspended" tone="danger">Suspendu</AdminBadge>
           <AdminBadge v-if="isVirtual" tone="neutral">Logement indépendant</AdminBadge>

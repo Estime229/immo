@@ -256,7 +256,7 @@ const countLabel = computed(() => {
     <div v-else-if="!items.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
       <p class="m-0 text-[13.5px] text-[var(--text-muted)]">
         <template v-if="filters.suspended">
-          Aucune annonce suspendue parmi les biens trouvés. Un bien suspendu en entier ne remonte plus dans la recherche : ouvrez-le depuis le litige ou la demande de maintenance qui le concerne.
+          Aucune annonce suspendue parmi les biens trouvés. Un bien suspendu en entier ne remonte plus dans la recherche : ouvrez-le depuis le litige ou le signalement de maintenance qui le concerne.
         </template>
         <template v-else-if="hasFilters">Aucun bien ne correspond à ces filtres.</template>
         <template v-else>Aucun bien publié pour l'instant.</template>
@@ -283,7 +283,7 @@ const countLabel = computed(() => {
       Seuls les {{ SCAN_LIMIT }} premiers biens de la recherche ont été examinés ({{ unscanned }} non vus) : affinez avec la recherche ou les filtres.
     </p>
     <p v-if="state === 'ready'" class="mb-0 mt-4 text-xs leading-[1.5] text-[var(--text-faint)]">
-      La liste s'appuie sur la recherche de Bayo : un bien dont tous les logements sont occupés, ou un bien suspendu en entier, n'y figure pas. Sa fiche reste accessible depuis le litige ou la demande de maintenance qui le concerne.
+      La liste s'appuie sur la recherche de Bayo : un bien dont tous les logements sont occupés, ou un bien suspendu en entier, n'y figure pas. Sa fiche reste accessible depuis le litige ou le signalement de maintenance qui le concerne.
     </p>
   </div>
 </template>

@@ -314,7 +314,7 @@ onMounted(loadGateways)
               v-model="lookupInput"
               aria-label="Identifiant ou référence de la transaction"
               placeholder="Identifiant ou référence"
-              class="h-[42px] min-w-[200px] flex-1 rounded-pill border border-[var(--border-default)] bg-white px-4 font-mono text-[13px] outline-none focus:border-green-600"
+              class="h-[42px] min-w-0 flex-1 basis-[200px] rounded-pill border border-[var(--border-default)] bg-white px-4 font-mono text-[13px] outline-none focus:border-green-600"
             >
             <AdminButton type="submit" variant="secondary" :disabled="!lookupInput.trim()" :loading="lookupState === 'loading'">
               <Search class="h-4 w-4" :stroke-width="1.9" /> Vérifier
@@ -346,7 +346,7 @@ onMounted(loadGateways)
           </div>
 
           <p v-else-if="lookupState === 'notfound'" class="mb-0 mt-3.5 rounded-md border border-dashed border-[var(--border-default)] px-3.5 py-3 text-[13px] leading-[1.55] text-[var(--text-muted)]">
-            Aucune transaction trouvée pour « <span class="font-mono">{{ lookedUp }}</span> ». L'API ne cherche pour l'instant que dans le wallet du compte connecté : pour la transaction d'un autre compte, passez par
+            Aucune transaction trouvée pour « <span class="font-mono">{{ lookedUp }}</span> ». L'API ne cherche pour l'instant que dans le portefeuille du compte connecté : pour la transaction d'un autre compte, passez par
             <NuxtLink to="/admin/wallet" class="font-bold text-green-700 underline">l'historique des transactions</NuxtLink>.
           </p>
           <p v-else-if="lookupState === 'error'" class="mb-0 mt-2.5 text-[13px] font-semibold text-danger-fg">{{ lookupError }}</p>

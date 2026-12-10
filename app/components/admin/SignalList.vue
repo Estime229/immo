@@ -90,7 +90,7 @@ function formatDate(iso: string) {
         <option value="">Tous les types</option>
         <option v-for="t in cfg.types" :key="t" :value="t">{{ SIGNAL_TYPE_LABELS[t] }}</option>
       </select>
-      <button v-if="filtered" type="button" class="h-[42px] px-2 text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="router.replace({ query: {} })">Revenir aux {{ kind === 'dispute' ? 'litiges' : 'demandes' }} en cours</button>
+      <button v-if="filtered" type="button" class="h-[42px] px-2 text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="router.replace({ query: {} })">Revenir aux {{ kind === 'dispute' ? 'litiges' : 'signalements' }} en cours</button>
     </div>
 
     <div v-if="state === 'loading'" class="flex flex-col gap-3.5">
@@ -98,7 +98,7 @@ function formatDate(iso: string) {
     </div>
 
     <FeedbackAlertBanner v-else-if="state === 'error'" tone="danger">
-      Impossible de charger les {{ kind === 'dispute' ? 'litiges' : 'demandes de maintenance' }} pour le moment.
+      Impossible de charger les {{ kind === 'dispute' ? 'litiges' : 'signalements de maintenance' }} pour le moment.
       <button type="button" class="ml-2 font-bold underline" @click="load">Réessayer</button>
     </FeedbackAlertBanner>
 
