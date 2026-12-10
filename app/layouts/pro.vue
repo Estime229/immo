@@ -207,7 +207,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
       <div class="hidden max-w-[460px] pt-6 lg:block"><LayoutVerificationCard space="pro" /></div>
       <header class="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[rgba(250,248,244,.9)] px-4 backdrop-blur-[12px] sm:px-8 lg:static lg:h-auto lg:border-0 lg:bg-transparent lg:px-0 lg:pb-1 lg:pt-5 lg:backdrop-blur-none">
         <div class="flex min-w-0 items-center gap-3.5">
-          <h1 class="m-0 truncate font-display text-[19px] font-bold tracking-[-.025em] sm:text-[22px] lg:text-title-1">{{ pageTitle }}</h1>
+          <h1 class="m-0 line-clamp-2 font-display text-[19px] font-bold leading-[1.15] tracking-[-.025em] sm:text-[22px] lg:text-title-1">{{ pageTitle }}</h1>
         </div>
         <div class="flex flex-none items-center gap-3">
           <LayoutTeamSwitcher />
