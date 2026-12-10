@@ -3,8 +3,10 @@ import { CalendarCheck, Check } from '@lucide/vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { validateVisitSlot, visitTimeSlots } from '~/utils/visits'
+import { verificationLink } from '~/utils/kycStatus'
 
 const props = defineProps<{ unitId: string; unitName: string }>()
+const route = useRoute()
 const emit = defineEmits<{ close: []; requested: [] }>()
 
 const visitsApi = useVisitsApi()
@@ -82,35 +84,35 @@ const title = computed(() => (notVerified.value ? "Vérifiez votre identité d'a
 <template>
   <CoreModal :open="true" :title="title" width="460px" :dirty="dirty" @close="close">
     <template v-if="notVerified">
-      <p class="m-0 text-[13.5px] leading-[1.6] text-[var(--text-muted)]">Pour protéger les propriétaires, seules les personnes dont l'identité a été vérifiée par Bayo peuvent demander une visite. La validation prend généralement moins de 24 h.</p>
+      <p class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">Pour protéger les propriétaires, seules les personnes dont l'identité a été vérifiée par Bayo peuvent demander une visite. La validation prend généralement moins de 24 h.</p>
     </template>
 
     <template v-else-if="step === 'form'">
-      <p class="m-0 text-sm font-bold">{{ unitName }}</p>
-      <p class="mb-0 mt-1 text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
+      <p class="m-0 text-[15px] font-bold">{{ unitName }}</p>
+      <p class="mb-0 mt-1 text-[15px] leading-[1.55] text-[var(--text-muted)]">
         Le propriétaire reçoit une notification de votre demande. Il la confirme, propose un autre horaire ou la refuse : chaque réponse vous est notifiée.
       </p>
 
       <div class="mt-4 grid grid-cols-2 gap-2.5">
         <label class="block">
-          <span class="mb-[7px] block text-[12.5px] font-bold">Date souhaitée</span>
-          <input v-model="date" type="date" :min="todayIso" class="h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-3 text-[14px] outline-none">
+          <span class="mb-[7px] block text-[14px] font-bold">Date souhaitée</span>
+          <input v-model="date" type="date" :min="todayIso" class="h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-3 text-[16px] outline-none">
         </label>
         <label class="block">
-          <span class="mb-[7px] block text-[12.5px] font-bold">Heure</span>
-          <select v-model="time" class="h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-3 font-mono text-[14px]">
+          <span class="mb-[7px] block text-[14px] font-bold">Heure</span>
+          <select v-model="time" class="h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-3 font-mono text-[16px]">
             <option v-for="s in slots" :key="s" :value="s">{{ s.replace(':', ' h ') }}</option>
           </select>
         </label>
       </div>
-      <p v-if="chosenLabel && !slotError" class="mb-0 mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-green-800"><CalendarCheck class="h-3.5 w-3.5 flex-none" :stroke-width="1.9" />{{ chosenLabel }}</p>
+      <p v-if="chosenLabel && !slotError" class="mb-0 mt-2 flex items-center gap-1.5 text-[14px] font-semibold text-green-800"><CalendarCheck class="h-3.5 w-3.5 flex-none" :stroke-width="1.9" />{{ chosenLabel }}</p>
 
       <label class="mt-3.5 block">
-        <span class="mb-[7px] flex items-baseline justify-between text-[12.5px] font-bold">Message au propriétaire <span class="font-mono font-normal text-[var(--text-faint)]">{{ note.length }} / 500</span></span>
-        <textarea v-model="note" rows="2" maxlength="500" placeholder="Ex. Je peux aussi passer en fin de journée." class="w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3 text-sm outline-none" />
+        <span class="mb-[7px] flex items-baseline justify-between text-[14px] font-bold">Message au propriétaire <span class="font-mono font-normal text-[var(--text-faint)]">{{ note.length }} / 500</span></span>
+        <textarea v-model="note" rows="2" maxlength="500" placeholder="Ex. Je peux aussi passer en fin de journée." class="w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3 text-[16px] outline-none" />
       </label>
 
-      <div v-if="(showSlotError && slotError) || errorMessage" class="mt-3 rounded-md border px-3.5 py-2.5 text-[13px] font-semibold" :class="uncertain ? 'border-warn-border bg-warn-bg text-warn-fg-deep' : 'border-danger-border bg-danger-bg text-danger-fg'">
+      <div v-if="(showSlotError && slotError) || errorMessage" class="mt-3 rounded-md border px-3.5 py-2.5 text-[14px] font-semibold" :class="uncertain ? 'border-warn-border bg-warn-bg text-warn-fg-deep' : 'border-danger-border bg-danger-bg text-danger-fg'">
         {{ errorMessage || slotError }}
         <NuxtLink v-if="duplicate || uncertain" to="/locataire/visites" class="mt-1 block font-bold underline">Voir mes visites</NuxtLink>
       </div>
@@ -119,14 +121,14 @@ const title = computed(() => (notVerified.value ? "Vérifiez votre identité d'a
     <div v-else class="py-1 text-center">
       <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
       <p class="mb-0 mt-4 text-base font-bold">{{ chosenLabel }}</p>
-      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">Visite demandée pour {{ unitName }}. Le propriétaire reçoit une notification ; sa réponse vous sera notifiée et apparaîtra dans « Mes visites ».</p>
+      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">Visite demandée pour {{ unitName }}. Le propriétaire reçoit une notification ; sa réponse vous sera notifiée et apparaîtra dans « Mes visites ».</p>
     </div>
 
     <template #footer>
       <div class="flex gap-2.5">
         <template v-if="notVerified">
           <CoreButton tone="secondary" full-width @click="close">Plus tard</CoreButton>
-          <NuxtLink to="/kyc" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-[14px] font-bold text-white shadow-action">Vérifier mon compte</NuxtLink>
+          <NuxtLink :to="verificationLink(route.fullPath)" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-[15px] font-bold text-white shadow-action">Vérifier mon compte</NuxtLink>
         </template>
         <template v-else-if="step === 'form'">
           <CoreButton tone="secondary" full-width @click="close">Annuler</CoreButton>
@@ -134,7 +136,7 @@ const title = computed(() => (notVerified.value ? "Vérifiez votre identité d'a
         </template>
         <template v-else>
           <CoreButton tone="secondary" full-width @click="close">Fermer</CoreButton>
-          <NuxtLink to="/locataire/visites" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-[14px] font-bold text-white shadow-action">Mes visites</NuxtLink>
+          <NuxtLink to="/locataire/visites" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-[15px] font-bold text-white shadow-action">Mes visites</NuxtLink>
         </template>
       </div>
     </template>

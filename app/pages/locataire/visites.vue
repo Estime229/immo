@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarClock, MessageSquare, Search, X } from '@lucide/vue'
+import { CalendarClock, MessageSquare, X } from '@lucide/vue'
 import type { VisitSummary } from '~/types/tenant'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
@@ -130,7 +130,7 @@ function listingOf(v: VisitSummary) {
       <FormsSegmentedControl :model-value="tab" :options="tabOptions" size="sm" @update:model-value="setTab" />
     </div>
 
-    <div v-if="flash" class="mb-4.5 flex items-start gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">
+    <div v-if="flash" class="mb-4.5 flex items-start gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">
       <p class="m-0 flex-1">{{ flash }}</p>
       <button type="button" aria-label="Masquer" class="flex-none text-green-900/70 hover:text-green-900" @click="flash = ''"><X class="h-4 w-4" :stroke-width="1.9" /></button>
     </div>
@@ -145,12 +145,26 @@ function listingOf(v: VisitSummary) {
     </FeedbackAlertBanner>
 
     <template v-else>
-      <p v-if="actionError" class="mb-3.5 mt-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger-fg">{{ actionError }}</p>
-      <div v-if="!rows.length" class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-12 text-center">
-        <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><CalendarClock class="h-5 w-5" :stroke-width="1.9" /></div>
-        <p class="m-0 text-[13.5px] text-[var(--text-muted)]">{{ tab === 'avenir' ? 'Aucune visite à venir. Demandez-en une depuis l\'annonce d\'un logement : le propriétaire la confirme ici.' : 'Aucune visite passée.' }}</p>
-        <NuxtLink v-if="tab === 'avenir'" to="/recherche" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-2 text-[13px] font-bold text-sand-900"><Search class="h-4 w-4" :stroke-width="1.9" />Trouver un logement à visiter</NuxtLink>
-      </div>
+      <p v-if="actionError" class="mb-3.5 mt-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ actionError }}</p>
+      <!-- Aucune visite du tout : l'écran vide complet ; un onglet vide seulement : la version réduite. -->
+      <FeedbackEmptyState
+        v-if="!block.items.value.length"
+        :icon="CalendarClock"
+        title="Aucune visite pour l'instant"
+        description="Demandez une visite depuis l'annonce d'un logement : le propriétaire la confirme ici."
+        action-label="Trouver un logement à visiter"
+        to="/recherche"
+        suggest
+      />
+      <FeedbackEmptyState
+        v-else-if="!rows.length"
+        compact
+        :icon="CalendarClock"
+        :description="tab === 'avenir' ? 'Aucune visite à venir. Demandez-en une depuis l\'annonce d\'un logement.' : 'Aucune visite passée.'"
+        :action-label="tab === 'avenir' ? 'Trouver un logement à visiter' : undefined"
+        to="/recherche"
+        action-tone="secondary"
+      />
 
       <article
         v-for="v in rows"
@@ -162,15 +176,15 @@ function listingOf(v: VisitSummary) {
         <div class="flex flex-wrap items-center gap-4">
           <div class="flex h-[60px] w-[60px] flex-none flex-col items-center justify-center rounded-md bg-green-50">
             <span class="font-mono text-xl font-bold leading-none text-green-800">{{ dayOf(visitDate(v)) }}</span>
-            <span class="mt-0.5 text-[11px] font-bold uppercase text-green-700">{{ monthOf(visitDate(v)) }}</span>
+            <span class="mt-0.5 text-[13px] font-bold uppercase text-green-700">{{ monthOf(visitDate(v)) }}</span>
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="m-0 text-[15px] font-bold">{{ v.unit?.name ?? 'Logement retiré de la plateforme' }}</h2>
+              <h2 class="m-0 text-[16px] font-bold">{{ v.unit?.name ?? 'Logement retiré de la plateforme' }}</h2>
               <CoreBadge :tone="statusOf(v).tone">{{ statusOf(v).label }}</CoreBadge>
             </div>
-            <p v-if="v.unit?.property?.name" class="mb-0 mt-0.5 text-xs text-[var(--text-faint)]">{{ v.unit.property.name }}</p>
-            <p class="mb-0 mt-1 text-[13.5px] text-[var(--text-muted)]">{{ whenOf(visitDate(v)) }}</p>
+            <p v-if="v.unit?.property?.name" class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">{{ v.unit.property.name }}</p>
+            <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ whenOf(visitDate(v)) }}</p>
           </div>
           <div v-if="isUpcoming(v)" class="flex flex-none flex-wrap gap-2">
             <CoreButton v-if="v.landlord_id" size="sm" tone="secondary" :disabled="busyId === v.id" @click="contactOwner(v)">
@@ -180,12 +194,12 @@ function listingOf(v: VisitSummary) {
           </div>
         </div>
 
-        <p v-if="visitMoved(v) && v.status === 'confirmed'" class="mb-0 mt-3.5 rounded-md bg-info-bg px-3.5 py-2 text-[12.5px] text-info-fg-deep">
+        <p v-if="visitMoved(v) && v.status === 'confirmed'" class="mb-0 mt-3.5 rounded-md bg-info-bg px-3.5 py-2 text-[14px] text-info-fg-deep">
           Nouvel horaire fixé par le propriétaire — vous aviez demandé le {{ whenOf(v.requested_at).toLowerCase() }}.
         </p>
-        <p v-if="v.status === 'rejected'" class="mb-0 mt-3 text-[12.5px] text-danger-fg [overflow-wrap:anywhere]">{{ v.rejection_reason ? `Motif : ${v.rejection_reason}` : 'Aucun motif précisé par le propriétaire.' }}</p>
-        <p v-if="visitExpired(v)" class="mb-0 mt-3 text-[12.5px] text-[var(--text-muted)]">Le propriétaire n'a pas répondu avant la date. Vous pouvez redemander une visite depuis l'annonce.</p>
-        <p v-if="v.note" class="mb-0 mt-2 line-clamp-4 text-[12.5px] text-[var(--text-secondary)] [overflow-wrap:anywhere]">Votre message : « {{ v.note }} »</p>
+        <p v-if="v.status === 'rejected'" class="mb-0 mt-3 text-[14px] text-danger-fg [overflow-wrap:anywhere]">{{ v.rejection_reason ? `Motif : ${v.rejection_reason}` : 'Aucun motif précisé par le propriétaire.' }}</p>
+        <p v-if="visitExpired(v)" class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]">Le propriétaire n'a pas répondu avant la date. Vous pouvez redemander une visite depuis l'annonce.</p>
+        <p v-if="v.note" class="mb-0 mt-2 line-clamp-4 text-[14px] text-[var(--text-secondary)] [overflow-wrap:anywhere]">Votre message : « {{ v.note }} »</p>
 
         <CoreInlineConfirm
           v-if="confirmCancelId === v.id"
@@ -201,8 +215,8 @@ function listingOf(v: VisitSummary) {
 
         <div v-if="listingOf(v)" class="mt-3.5 flex flex-wrap items-center gap-2 border-t border-sand-200 pt-3.5">
           <!-- Suite naturelle d'une visite réalisée (Lot 51) : l'annonce s'ouvre sur la candidature. -->
-          <NuxtLink v-if="v.status === 'completed'" :to="`${listingOf(v)}?unit=${v.unit_id}&candidature=1`" class="rounded-pill bg-[image:var(--action-primary)] px-4 py-[9px] text-[13px] font-bold text-white shadow-action">Déposer ma candidature</NuxtLink>
-          <NuxtLink :to="listingOf(v) ?? ''" class="text-[12.5px] font-bold text-green-700">Voir l'annonce</NuxtLink>
+          <NuxtLink v-if="v.status === 'completed'" :to="`${listingOf(v)}?unit=${v.unit_id}&candidature=1`" class="rounded-pill bg-[image:var(--action-primary)] px-4 py-[9px] text-[14px] font-bold text-white shadow-action">Déposer ma candidature</NuxtLink>
+          <NuxtLink :to="listingOf(v) ?? ''" class="text-[14px] font-bold text-green-700">Voir l'annonce</NuxtLink>
         </div>
       </article>
     </template>

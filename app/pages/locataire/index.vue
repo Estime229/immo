@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, BedDouble, CalendarClock, CalendarDays, ChevronRight, ClipboardCheck, FileSignature, Home, Megaphone, MessageSquare, Search, Wallet as WalletIcon } from '@lucide/vue'
+import { ArrowRight, BedDouble, CalendarClock, CalendarDays, ClipboardCheck, FileSignature, Home, Megaphone, MessageSquare, Wallet as WalletIcon } from '@lucide/vue'
 import type { Component } from 'vue'
 import type { BookingSummary } from '~/types/tenant'
 import type { GuideStep } from '~/components/layout/GuideChecklist.vue'
@@ -9,6 +9,8 @@ import { errorText } from '~/utils/apiErrors'
 import { bookingPhase, PHASE_LABEL, PHASE_TONE } from '~/utils/bookings'
 import { leasePhase, LEASE_PHASE_TONE, TENANT_LEASE_PHASE_LABEL } from '~/utils/leases'
 import { walletBreakdown, walletBreakdownLine } from '~/utils/wallet'
+import { housingPlaceLine } from '~/utils/housingCover'
+import { displayName } from '~/utils/displayName'
 import {
   buildActivityFeed, buildNextSteps, findLateLeaseInvoice, findUpcomingLeaseInvoice, inventorySignSteps, upcomingRentStepKey,
   type DashboardStepKind, type LeaseInvoiceInfo
@@ -54,14 +56,13 @@ onMounted(() => {
 })
 
 /* ---- Parcours « Bien démarrer » : chaque étape se coche d'après les données réelles ---- */
-const guideReady = computed(() => [leasesBlock.state.value, wallet.state.value, bookingsBlock.state.value, housingRequestsBlock.state.value].every(s => s === 'success' || s === 'empty'))
+const guideReady = computed(() => [leasesBlock.state.value, bookingsBlock.state.value, housingRequestsBlock.state.value].every(s => s === 'success' || s === 'empty'))
 const guideSteps = computed<GuideStep[]>(() => {
   const activity = bookingsBlock.items.value.length + housingRequestsBlock.items.value.length + leasesBlock.leases.value.length
   return [
     { key: 'kyc', title: 'Vérifier mon identité', text: "Une pièce d'identité suffit pour visiter, candidater et réserver.", to: verificationLink('/locataire'), cta: 'Vérifier', done: identityVerified.value },
-    { key: 'wallet', title: 'Alimenter mon wallet', text: 'Le loyer et la caution se paient depuis votre wallet, par Mobile Money.', to: '/locataire/wallet', cta: 'Mon wallet', done: wallet.balanceTotal.value > 0 || leasesBlock.leases.value.length > 0 },
     { key: 'search', title: 'Trouver un logement', text: 'Cherchez, visitez, puis candidatez ou réservez.', to: '/recherche', cta: 'Chercher', done: activity > 0 },
-    { key: 'lease', title: 'Signer mon bail', text: "Le bail et l'état des lieux se signent dans l'application.", to: '/locataire/bail', cta: 'Mon bail', done: leasesBlock.leases.value.length > 0 }
+    { key: 'lease', title: 'Signer mon bail', text: "Le bail et l'état des lieux se signent dans l'application.", to: '/locataire/bail', cta: 'Ma location', done: leasesBlock.leases.value.length > 0 }
   ]
 })
 
@@ -86,12 +87,21 @@ function payLeaseInvoice(info: LeaseInvoiceInfo | null) {
   navigateTo(info ? `/locataire/bail?lease=${info.lease.id}&pay=${info.invoice.id}` : '/locataire/bail')
 }
 
-/* ---- Mes logements : baux, puis séjours courte durée en cours ou à venir ---- */
+/*
+ * ---- Mes logements : baux, puis séjours courte durée en cours ou à venir ----
+ * Cartes à photo, sur le modèle de la recherche (audit Airbnb, D5) : la photo
+ * et le lieu viennent de la fiche publique du bien, le bail ne donnant que son nom.
+ */
+const covers = useHousingCovers()
 const leaseCards = computed(() => leasesBlock.leases.value.map(l => {
   const late = lateInfo.value?.lease.id === l.id
+  const title = displayName(l.unit?.name || l.property?.name || 'Logement')
+  const cover = covers.cover(l.property?.id, l.unit?.id)
   return {
     id: l.id,
-    title: [l.unit?.name, l.property?.name].filter(Boolean).join(' — ') || 'Logement',
+    title,
+    place: housingPlaceLine(title, cover, l.property?.name),
+    photoUrl: cover === undefined ? undefined : cover?.photoUrl ?? null,
     rentFmt: formatFcfaShort(Number(l.signed_rent)),
     statusLabel: late ? 'En retard' : TENANT_LEASE_PHASE_LABEL[leasePhase(l)],
     tone: late ? 'danger' as const : LEASE_PHASE_TONE[leasePhase(l)]
@@ -102,6 +112,16 @@ const leaseCards = computed(() => leasesBlock.leases.value.map(l => {
 const stays = computed(() => bookingsBlock.items.value
   .filter(b => ['ongoing', 'upcoming'].includes(bookingPhase(b)))
   .sort((a, b) => a.check_in.localeCompare(b.check_in)))
+const stayCards = computed(() => stays.value.map(b => {
+  const title = b.unit?.name ? displayName(b.unit.name) : 'Logement retiré de la plateforme'
+  const cover = covers.cover(b.unit?.property_id, b.unit?.id)
+  return { booking: b, title, place: housingPlaceLine(title, cover), photoUrl: cover === undefined ? undefined : cover?.photoUrl ?? null }
+}))
+watch(
+  () => [...leasesBlock.leases.value.map(l => l.property?.id), ...stays.value.map(b => b.unit?.property_id)].join(),
+  () => covers.load([...leasesBlock.leases.value.map(l => l.property?.id), ...stays.value.map(b => b.unit?.property_id)]),
+  { immediate: true }
+)
 
 const housingLoading = computed(() => leasesBlock.state.value === 'loading' || bookingsBlock.state.value === 'loading')
 const housingCount = computed(() => {
@@ -174,7 +194,7 @@ const STEP_ICON: Record<DashboardStepKind, Component> = {
 /** Sources en échec : une erreur ne se lit jamais « Rien à faire ». */
 const failedSteps = computed(() => [
   leasesBlock.state.value === 'error' ? 'baux' : '',
-  bookingsBlock.state.value === 'error' ? 'réservations' : '',
+  bookingsBlock.state.value === 'error' ? 'séjours' : '',
   housingRequestsBlock.state.value === 'error' ? 'demandes' : '',
   waitlistBlock.state.value === 'error' ? "liste d'attente" : '',
   inventoriesFailed.value ? 'états des lieux' : ''
@@ -198,6 +218,19 @@ function retryActivity() {
   if (signalsBlock.state.value === 'error') signalsBlock.load()
   if (notificationsBlock.state.value === 'error') notificationsBlock.load()
 }
+
+/**
+ * Un seul bandeau d'erreur pour la page (audit « utilisateur le moins instruit », D7) : avant,
+ * chaque bloc en échec affichait son propre encadré rouge, et une connexion faible en empilait
+ * trois ou quatre. Les blocs gardent une ligne grise discrète ; « Réessayer » relance tout.
+ */
+const housingFailed = computed(() => leasesBlock.state.value === 'error' || bookingsBlock.state.value === 'error')
+const somethingFailed = computed(() => failedSteps.value.length > 0 || failedActivity.value.length > 0 || wallet.state.value === 'error')
+function retryAll() {
+  retrySteps()
+  retryActivity()
+  if (wallet.state.value === 'error') wallet.reload()
+}
 </script>
 
 <!--
@@ -220,91 +253,88 @@ function retryActivity() {
     <!-- Loyer à venir sous 7 jours : rappelé avant qu'il ne passe en retard, avec le même parcours de paiement. -->
     <section v-else-if="upcomingInfo" class="mb-5 flex flex-wrap items-center gap-x-3.5 gap-y-3 rounded-2xl border border-[var(--border-subtle)] bg-white p-4">
       <div class="grid h-10 w-10 flex-none place-items-center rounded-md bg-warn-bg text-warn-fg"><CalendarClock class="h-[18px] w-[18px]" :stroke-width="1.9" /></div>
-      <div class="min-w-0 flex-1">
-        <p class="m-0 text-sm font-bold leading-snug">
+      <div class="min-w-0 flex-1 basis-[200px]">
+        <p class="m-0 text-[15px] font-bold leading-snug">
           Prochain loyer : <span class="whitespace-nowrap font-mono">{{ formatFcfaShort(Number(upcomingInfo.invoice.amount)) }}</span>, le <span class="whitespace-nowrap">{{ formatDate(upcomingInfo.invoice.due_date) }}</span>
         </p>
-        <p class="mb-0 mt-0.5 truncate text-xs text-[var(--text-faint)]">{{ [upcomingInfo.lease.unit?.name, upcomingInfo.lease.property?.name].filter(Boolean).join(' — ') || 'Votre logement' }}</p>
+        <p class="mb-0 mt-0.5 truncate text-[13px] text-[var(--text-faint)]">{{ [upcomingInfo.lease.unit?.name, upcomingInfo.lease.property?.name].filter(Boolean).join(' — ') || 'Votre logement' }}</p>
       </div>
       <CoreButton size="sm" class="w-full sm:w-auto" @click="payLeaseInvoice(upcomingInfo)">Payer</CoreButton>
     </section>
+    <!-- « Réessayer » en lien, pas en bouton plein : le seul bouton plein de l'écran reste « Payer ». -->
+    <FeedbackPartialError v-if="somethingFailed" class="mb-5" @retry="retryAll" />
 
     <div class="grid grid-cols-1 gap-4.5 @5xl:grid-cols-[1.35fr_1fr]">
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <!-- @container : la grille des cartes suit la largeur du bloc (une colonne au téléphone, deux dès 512 px). -->
+      <section class="@container rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
         <div class="mb-4 flex items-baseline justify-between gap-3">
-          <h2 class="m-0 text-[15px] font-bold">Mes logements</h2>
-          <span v-if="housingCount" class="text-xs text-[var(--text-faint)]">{{ housingCount }}</span>
+          <h2 class="m-0 text-[16px] font-bold">Mes logements</h2>
+          <span v-if="housingCount" class="text-[13px] text-[var(--text-faint)]">{{ housingCount }}</span>
         </div>
 
-        <div v-if="housingLoading" class="flex flex-col gap-2.5">
-          <DataSkeletonCard v-for="i in 2" :key="i" :height="66" :lines="1" />
+        <div v-if="housingLoading" class="grid grid-cols-1 gap-3.5 @lg:grid-cols-2">
+          <DataSkeletonCard v-for="i in 2" :key="i" :height="168" :lines="2" />
         </div>
 
         <template v-else>
-          <FeedbackAlertBanner v-if="leasesBlock.state.value === 'error'" tone="danger" class="mb-2.5">
-            Impossible de charger vos baux pour le moment.
-            <button type="button" class="ml-2 font-bold underline" @click="leasesBlock.reload()">Réessayer</button>
-          </FeedbackAlertBanner>
-          <FeedbackAlertBanner v-if="bookingsBlock.state.value === 'error'" tone="danger" class="mb-2.5">
-            Impossible de charger vos séjours pour le moment.
-            <button type="button" class="ml-2 font-bold underline" @click="bookingsBlock.load()">Réessayer</button>
-          </FeedbackAlertBanner>
+          <p v-if="housingFailed && !leaseCards.length && !stays.length" class="m-0 text-[15px] text-[var(--text-muted)]">Pas disponible pour le moment.</p>
 
-          <div v-if="housingEmpty" class="flex flex-col items-center gap-3 rounded-md border border-dashed border-[var(--border-default)] px-4 py-8 text-center">
-            <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Home class="h-5 w-5" :stroke-width="1.9" /></div>
-            <p class="m-0 max-w-[360px] text-[13.5px] text-[var(--text-muted)]">Aucun bail ni séjour pour l'instant. Un bail envoyé par un propriétaire ou une réservation confirmée apparaîtra ici.</p>
-            <NuxtLink to="/recherche" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-2 text-[13px] font-bold text-sand-900"><Search class="h-4 w-4" :stroke-width="1.9" />Trouver un logement</NuxtLink>
-          </div>
+          <!-- Bouton secondaire : le seul bouton plein du tableau de bord reste « Payer ». -->
+          <FeedbackEmptyState
+            v-if="housingEmpty"
+            compact
+            :icon="Home"
+            title="Aucun bail ni séjour pour l'instant"
+            description="Un bail envoyé par un propriétaire ou un séjour confirmé apparaîtra ici."
+            action-label="Trouver un logement"
+            to="/recherche"
+            action-tone="secondary"
+          />
 
-          <!-- Plusieurs logements sur tablette : deux cartes par ligne ; le titre passe sur deux lignes et le statut sous le loyer, plutôt que de tout tronquer sur une seule ligne. -->
-          <div v-else class="grid grid-cols-1 gap-2.5" :class="leaseCards.length + stays.length > 1 ? '@xl:grid-cols-2 @5xl:grid-cols-1' : ''">
-            <NuxtLink
+          <!-- Cartes à photo, comme sur la recherche : l'état est posé sur la photo, la carte entière ouvre le bail ou le séjour. -->
+          <div v-else class="grid grid-cols-1 items-start gap-3.5 @lg:grid-cols-2">
+            <DataHousingCard
               v-for="l in leaseCards"
               :key="l.id"
               :to="`/locataire/bail?lease=${l.id}`"
-              class="group flex w-full min-w-0 items-center gap-3.5 rounded-lg border border-[var(--border-subtle)] p-3 text-left transition-shadow hover:shadow-raised"
+              :title="l.title"
+              :place="l.place"
+              :photo-url="l.photoUrl"
+              :badge="l.statusLabel"
+              :badge-tone="l.tone"
             >
-              <div class="grid h-[52px] w-[52px] flex-none place-items-center self-start rounded-md bg-green-50 text-green-700"><Home class="h-5 w-5" :stroke-width="1.9" /></div>
-              <div class="min-w-0 flex-1">
-                <p class="m-0 line-clamp-2 text-sm font-bold leading-snug">{{ l.title }}</p>
-                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <span class="whitespace-nowrap font-mono text-sm font-bold">{{ l.rentFmt }}<span class="font-body text-[11px] font-medium text-[var(--text-faint)]"> / mois</span></span>
-                  <CoreBadge :tone="l.tone">{{ l.statusLabel }}</CoreBadge>
-                </div>
-              </div>
-              <ChevronRight class="h-4 w-4 flex-none text-[var(--text-faint)] transition-transform group-hover:translate-x-0.5" :stroke-width="1.9" />
-            </NuxtLink>
+              <span class="whitespace-nowrap font-mono text-[16px] font-bold text-green-900">{{ l.rentFmt }}<span class="font-body text-[13px] font-semibold text-[var(--text-faint)]"> / mois</span></span>
+            </DataHousingCard>
 
-            <div v-for="b in stays" :key="b.id" class="flex min-w-0 flex-col gap-3 rounded-lg border border-[var(--border-subtle)] p-3">
-              <div class="flex min-w-0 items-center gap-3.5">
-                <div class="flex h-[52px] w-[52px] flex-none flex-col items-center justify-center self-start rounded-md bg-info-bg text-info-fg-deep">
-                  <span class="font-mono text-base font-bold leading-none">{{ new Date(b.check_in).toLocaleDateString('fr-FR', { day: '2-digit' }) }}</span>
-                  <span class="text-[10.5px] font-bold uppercase">{{ new Date(b.check_in).toLocaleDateString('fr-FR', { month: 'short' }) }}</span>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <p class="m-0 line-clamp-2 text-sm font-bold leading-snug">{{ b.unit?.name ?? 'Logement retiré de la plateforme' }}</p>
-                  <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <span class="whitespace-nowrap font-mono text-[12.5px] text-[var(--text-muted)]">{{ formatDate(b.check_in) }} – {{ formatDate(b.check_out) }}</span>
-                    <CoreBadge :tone="PHASE_TONE[bookingPhase(b)]">{{ PHASE_LABEL[bookingPhase(b)] }}</CoreBadge>
-                  </div>
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <NuxtLink :to="`/locataire/reservations?booking=${b.id}`" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[12.5px] font-bold text-sand-900"><CalendarDays class="h-3.5 w-3.5" :stroke-width="1.9" />Ma réservation</NuxtLink>
-                <button v-if="b.landlord_id" type="button" class="inline-flex items-center gap-1.5 rounded-pill px-3 py-2 text-[12.5px] font-bold text-[var(--text-secondary)] hover:text-green-700 disabled:opacity-60" :disabled="hostBusyId === b.id" @click="writeHost(b)">
-                  <MessageSquare class="h-3.5 w-3.5" :stroke-width="1.9" />{{ hostBusyId === b.id ? 'Ouverture…' : "Écrire à l'hôte" }}
+            <DataHousingCard
+              v-for="s in stayCards"
+              :key="s.booking.id"
+              :to="`/locataire/reservations?booking=${s.booking.id}`"
+              :title="s.title"
+              :place="s.place"
+              :photo-url="s.photoUrl"
+              :badge="PHASE_LABEL[bookingPhase(s.booking)]"
+              :badge-tone="PHASE_TONE[bookingPhase(s.booking)]"
+            >
+              <span class="flex items-center gap-1.5 text-[15px] font-bold text-sand-900">
+                <CalendarDays class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
+                <span class="whitespace-nowrap">{{ formatDate(s.booking.check_in) }} – {{ formatDate(s.booking.check_out) }}</span>
+              </span>
+              <template v-if="s.booking.landlord_id" #actions>
+                <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-pill text-[14px] font-bold text-[var(--text-secondary)] hover:text-green-700 disabled:opacity-60" :disabled="hostBusyId === s.booking.id" @click="writeHost(s.booking)">
+                  <MessageSquare class="h-4 w-4" :stroke-width="1.9" />{{ hostBusyId === s.booking.id ? 'Ouverture…' : 'Écrire au propriétaire' }}
                 </button>
-              </div>
-              <p v-if="hostError?.id === b.id" class="m-0 text-[12.5px] font-semibold text-danger-fg">{{ hostError.text }}</p>
-            </div>
+                <p v-if="hostError?.id === s.booking.id" class="m-0 w-full text-[14px] font-semibold text-danger-fg">{{ hostError.text }}</p>
+              </template>
+            </DataHousingCard>
           </div>
         </template>
       </section>
 
       <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
         <div class="mb-4 flex items-baseline justify-between gap-3">
-          <h2 class="m-0 text-[15px] font-bold">Mon wallet</h2>
-          <NuxtLink to="/locataire/wallet" class="inline-flex items-center gap-1 text-[12.5px] font-bold text-green-700">Détail <ArrowRight class="h-3.5 w-3.5" :stroke-width="1.9" /></NuxtLink>
+          <h2 class="m-0 text-[16px] font-bold">Mon portefeuille</h2>
+          <NuxtLink to="/locataire/wallet" class="inline-flex items-center gap-1 text-[14px] font-bold text-green-700">Détail <ArrowRight class="h-3.5 w-3.5" :stroke-width="1.9" /></NuxtLink>
         </div>
         <!--
           Un seul solde, sa répartition dessous, puis « Recharger ». Tablette : le wallet
@@ -314,32 +344,30 @@ function retryActivity() {
         <div class="flex flex-col gap-3.5 @xl:flex-row @xl:items-end @xl:justify-between @xl:gap-5 @5xl:flex-col @5xl:items-stretch @5xl:gap-3.5">
           <div v-if="wallet.state.value === 'loading' || wallet.state.value === 'idle'" class="min-w-0 @xl:flex-1"><DataSkeletonCard :height="70" :lines="1" /></div>
           <!-- Un solde inconnu ne s'affiche jamais « 0 F ». -->
-          <p v-else-if="wallet.state.value === 'error'" class="m-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-[13px] font-semibold text-danger-fg @xl:flex-1">
-            Solde indisponible pour le moment.
-            <button type="button" class="ml-1 font-bold underline" @click="wallet.reload()">Réessayer</button>
-          </p>
+          <p v-else-if="wallet.state.value === 'error'" class="m-0 text-[15px] text-[var(--text-muted)] @xl:flex-1">Solde indisponible pour le moment.</p>
           <div v-else class="min-w-0 @xl:flex-1">
             <p class="m-0 font-mono text-[28px] font-bold leading-none tracking-[-.02em] text-green-900">{{ formatFcfaShort(walletSplit.total) }}</p>
-            <p v-if="walletSplitLine" class="mb-0 mt-2 text-[12.5px] leading-[1.5] text-[var(--text-muted)]">{{ walletSplitLine }}</p>
+            <p v-if="walletSplitLine" class="mb-0 mt-2 text-[14px] leading-[1.5] text-[var(--text-muted)]">{{ walletSplitLine }}</p>
           </div>
-          <button type="button" class="block w-full flex-none rounded-md bg-[image:var(--action-primary)] py-3 text-center text-sm font-bold text-white shadow-action @xl:w-auto @xl:px-8 @5xl:w-full" @click="openPay('recharge')">Recharger</button>
+          <!-- Bouton secondaire : payer ne demande plus de recharger avant (le bouton « Payer » passe par Mobile Money). -->
+          <button type="button" class="block min-h-12 w-full flex-none rounded-md border border-[var(--border-default)] bg-white py-3 text-center text-[15px] font-bold text-sand-900 @xl:w-auto @xl:px-8 @5xl:w-full" @click="openPay('recharge')">Recharger</button>
         </div>
       </section>
     </div>
 
     <div class="mt-4.5 grid grid-cols-1 gap-4.5 @xl:grid-cols-2">
       <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-        <h2 class="mb-2 mt-0 text-[15px] font-bold">Prochaines étapes</h2>
+        <div class="mb-2 flex items-baseline justify-between gap-3">
+          <h2 class="m-0 text-[16px] font-bold">Prochaines étapes</h2>
+          <NuxtLink to="/locataire/demarches" class="inline-flex items-center gap-1 text-[14px] font-bold text-green-700">Mes démarches <ArrowRight class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /></NuxtLink>
+        </div>
         <div v-if="nextStepsLoading" class="flex flex-col gap-2 pt-2">
           <DataSkeletonCard v-for="i in 2" :key="i" :height="50" :lines="1" />
         </div>
         <template v-else>
-          <FeedbackAlertBanner v-if="failedSteps.length" tone="danger" class="my-2">
-            Certaines informations n'ont pas pu être chargées ({{ failedSteps.join(', ') }}) : la liste peut être incomplète.
-            <button type="button" class="ml-2 font-bold underline" @click="retrySteps">Réessayer</button>
-          </FeedbackAlertBanner>
+          <p v-if="failedSteps.length && !nextSteps.length" class="mb-0 mt-3 text-[15px] text-[var(--text-muted)]">Pas disponible pour le moment.</p>
           <!-- Le loyer rappelé en carte n'est pas listé ici : « Rien n'attend de votre part » le contredirait. -->
-          <p v-if="!nextSteps.length && !failedSteps.length" class="mb-0 mt-3 flex items-center gap-2.5 rounded-md bg-ok-bg p-3.5 text-[13.5px] font-semibold text-green-900">
+          <p v-if="!nextSteps.length && !failedSteps.length" class="mb-0 mt-3 flex items-center gap-2.5 rounded-md bg-ok-bg p-3.5 text-[15px] font-semibold text-green-900">
             {{ upcomingInfo ? "Rien d'autre n'attend de votre part que le prochain loyer, rappelé en haut de page." : "Rien n'attend de votre part : baux, séjours et demandes sont à jour." }}
           </p>
           <div v-for="n in nextSteps" :key="n.key" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0">
@@ -347,28 +375,25 @@ function retryActivity() {
               <component :is="STEP_ICON[n.kind ?? 'sign']" class="h-[18px] w-[18px]" :stroke-width="1.9" />
             </div>
             <div class="min-w-0 flex-1">
-              <p class="m-0 line-clamp-2 text-sm font-bold leading-snug">{{ n.label }}</p>
-              <p v-if="n.hint" class="mb-0 mt-0.5 truncate text-xs text-[var(--text-faint)]">{{ n.hint }}</p>
+              <p class="m-0 line-clamp-2 text-[15px] font-bold leading-snug">{{ n.label }}</p>
+              <p v-if="n.hint" class="mb-0 mt-0.5 truncate text-[13px] text-[var(--text-faint)]">{{ n.hint }}</p>
             </div>
-            <NuxtLink :to="n.to" class="inline-flex min-h-9 flex-none items-center rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-xs font-bold text-sand-900">{{ n.cta }}</NuxtLink>
+            <NuxtLink :to="n.to" class="inline-flex min-h-9 flex-none items-center rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-bold text-sand-900">{{ n.cta }}</NuxtLink>
           </div>
         </template>
       </section>
       <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-        <h2 class="mb-2 mt-0 text-[15px] font-bold">Activité récente</h2>
+        <h2 class="mb-2 mt-0 text-[16px] font-bold">Activité récente</h2>
         <div v-if="activityLoading" class="flex flex-col gap-2 pt-2">
           <DataSkeletonCard v-for="i in 3" :key="i" :height="30" :lines="1" />
         </div>
         <template v-else>
-          <FeedbackAlertBanner v-if="failedActivity.length" tone="danger" class="my-2">
-            Impossible de charger vos {{ failedActivity.join(' et ') }} pour le moment.
-            <button type="button" class="ml-2 font-bold underline" @click="retryActivity">Réessayer</button>
-          </FeedbackAlertBanner>
-          <p v-if="!activity.length && !failedActivity.length" class="mb-0 mt-3 text-[13px] text-[var(--text-muted)]">Aucune activité récente : vos notifications et signalements apparaîtront ici.</p>
+          <p v-if="failedActivity.length && !activity.length" class="mb-0 mt-3 text-[15px] text-[var(--text-muted)]">Pas disponible pour le moment.</p>
+          <p v-if="!activity.length && !failedActivity.length" class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]">Aucune activité récente : vos notifications et signalements apparaîtront ici.</p>
           <div v-for="a in activity" :key="a.key" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0">
             <span class="h-2 w-2 flex-none rounded-pill" :class="a.dot" />
-            <p class="m-0 line-clamp-2 min-w-0 flex-1 text-[13.5px] leading-snug">{{ a.label }}</p>
-            <span class="flex-none whitespace-nowrap font-mono text-xs text-[var(--text-faint)]">{{ formatDate(a.date) }}</span>
+            <p class="m-0 line-clamp-2 min-w-0 flex-1 text-[15px] leading-snug">{{ a.label }}</p>
+            <span class="flex-none whitespace-nowrap font-mono text-[13px] text-[var(--text-faint)]">{{ formatDate(a.date) }}</span>
           </div>
         </template>
       </section>

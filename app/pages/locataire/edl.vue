@@ -16,7 +16,7 @@ const messagingApi = useMessagingApi()
 const doc = useOpenDocument()
 const photos = useInventoryPhotos()
 
-/** `unitId` / `otherId` : pour « Écrire au propriétaire » (ou à l'hôte) depuis l'état des lieux. */
+/** `unitId` / `otherId` : pour « Écrire au propriétaire » depuis l'état des lieux (bail comme séjour). */
 interface Row { inv: InventoryDetail; context: string; unitId: string | null; otherId: string | null; host: boolean }
 
 const leaseRows = ref<Row[]>([])
@@ -171,7 +171,7 @@ async function sign(inv: InventoryDetail) {
   }
 }
 
-/* ---- Écrire au propriétaire / à l'hôte (même conversation que les signalements) ---- */
+/* ---- Écrire au propriétaire (même conversation que les signalements) ---- */
 const writingId = ref<string | null>(null)
 const writeError = ref<{ id: string; text: string } | null>(null)
 async function writeOther(row: Row) {
@@ -211,34 +211,37 @@ function formatDate(iso: string) {
     </FeedbackAlertBanner>
 
     <template v-else>
-      <FeedbackAlertBanner v-if="leaseFailed || bookingsFailed" tone="danger" class="mb-4.5">
-        {{ leaseFailed ? 'Les états des lieux de votre bail' : 'Les états des lieux de vos séjours' }} n'ont pas pu être chargés : la liste est incomplète.
-        <button type="button" class="ml-2 font-bold underline" @click="load">Réessayer</button>
-      </FeedbackAlertBanner>
+      <FeedbackPartialError
+        v-if="leaseFailed || bookingsFailed"
+        class="mb-4.5"
+        :text="`${leaseFailed ? 'Les états des lieux de votre bail' : 'Les états des lieux de vos séjours'} n'ont pas pu être chargés : la liste est incomplète.`"
+        @retry="load"
+      />
 
-      <div v-if="!rows.length && !leaseFailed && !bookingsFailed" class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-12 text-center">
-        <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><ClipboardCheck class="h-5 w-5" :stroke-width="1.9" /></div>
-        <p class="m-0 text-[15px] font-bold">Aucun état des lieux pour l'instant</p>
-        <p class="m-0 max-w-[440px] text-[13.5px] text-[var(--text-muted)]">
-          {{ activeLease ? 'Le propriétaire le remplit à la remise des clés, puis vous l\'envoie : vous le relirez et le signerez ici.' : 'Il apparaîtra ici dès qu\'un propriétaire ou un hôte vous en enverra un.' }}
-        </p>
-        <NuxtLink v-if="activeLease" :to="`/locataire/bail?lease=${activeLease.id}`" class="rounded-pill border border-[var(--border-default)] bg-white px-4 py-2 text-[13px] font-bold text-sand-900">Retour à mon bail</NuxtLink>
-      </div>
+      <FeedbackEmptyState
+        v-if="!rows.length && !leaseFailed && !bookingsFailed"
+        :icon="ClipboardCheck"
+        title="Aucun état des lieux pour l'instant"
+        :description="activeLease ? 'Le propriétaire le remplit à la remise des clés, puis vous l\'envoie : vous le relirez et le signerez ici.' : 'Il apparaîtra ici dès qu\'un propriétaire vous en enverra un.'"
+        :action-label="activeLease ? 'Retour à ma location' : undefined"
+        :to="activeLease ? `/locataire/bail?lease=${activeLease.id}` : undefined"
+        action-tone="secondary"
+      />
 
       <template v-else-if="rows.length">
-        <p class="mb-4.5 mt-0 text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
+        <p class="mb-4.5 mt-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
           L'état des lieux décrit le logement à votre arrivée et à votre départ. Relisez-le avant de signer : c'est la référence en cas de désaccord sur la caution.
         </p>
-        <p v-if="signedFlash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ signedFlash }}</p>
-        <p v-if="signError" class="mb-4.5 mt-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger-fg">{{ signError }}</p>
-        <p v-if="docError" class="mb-4.5 mt-0 text-[13px] font-semibold text-danger-fg">{{ docError }}</p>
+        <p v-if="signedFlash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ signedFlash }}</p>
+        <p v-if="signError" class="mb-4.5 mt-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ signError }}</p>
+        <p v-if="docError" class="mb-4.5 mt-0 text-[14px] font-semibold text-danger-fg">{{ docError }}</p>
 
         <article v-for="row in rows" :id="`inventory-${row.inv.id}`" :key="row.inv.id" class="mb-3.5 overflow-hidden rounded-2xl border bg-white" :class="openId === row.inv.id ? 'border-[var(--border-default)]' : 'border-[var(--border-subtle)]'">
           <button type="button" class="flex w-full items-center gap-3.5 px-5.5 py-4.5 text-left" :aria-expanded="openId === row.inv.id" @click="toggle(row.inv.id)">
             <div class="grid h-9 w-9 flex-none place-items-center rounded-md bg-green-50 text-green-700"><ClipboardCheck class="h-[18px] w-[18px]" :stroke-width="1.9" /></div>
             <span class="min-w-0 flex-1">
-              <span class="block text-[15px] font-bold tracking-[-.01em]">{{ INVENTORY_TYPE_LABEL[row.inv.type] ?? 'État des lieux' }}</span>
-              <span class="mt-0.5 block truncate text-xs text-[var(--text-faint)]">{{ row.context }}</span>
+              <span class="block text-[16px] font-bold tracking-[-.01em]">{{ INVENTORY_TYPE_LABEL[row.inv.type] ?? 'État des lieux' }}</span>
+              <span class="mt-0.5 block truncate text-[13px] text-[var(--text-faint)]">{{ row.context }}</span>
             </span>
             <CoreBadge :tone="awaitingMySignature(row.inv, true) ? 'warn' : INVENTORY_STATUS_TONE[row.inv.status]">
               {{ awaitingMySignature(row.inv, true) ? 'À signer' : row.inv.status === 'draft' ? 'En préparation' : INVENTORY_STATUS_LABEL[row.inv.status] }}
@@ -247,41 +250,41 @@ function formatDate(iso: string) {
           </button>
 
           <div v-if="openId === row.inv.id" class="border-t border-sand-200 px-5.5 pb-5.5 pt-4">
-            <p v-if="row.inv.status === 'draft'" class="m-0 text-[13.5px] text-[var(--text-muted)]">{{ row.host ? "L'hôte" : 'Le propriétaire' }} est en train de le remplir. Vous pourrez le relire et le signer dès qu'il vous l'aura envoyé.</p>
-            <p v-if="row.inv.signed_at" class="m-0 text-[13.5px] text-[var(--text-muted)]">Signé par les deux parties le {{ formatDate(row.inv.signed_at) }}.</p>
-            <p v-if="row.inv.general_comment" class="mb-0 mt-2.5 text-[13.5px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ row.inv.general_comment }}</p>
+            <p v-if="row.inv.status === 'draft'" class="m-0 text-[15px] text-[var(--text-muted)]">Le propriétaire est en train de le remplir. Vous pourrez le relire et le signer dès qu'il vous l'aura envoyé.</p>
+            <p v-if="row.inv.signed_at" class="m-0 text-[15px] text-[var(--text-muted)]">Signé par les deux parties le {{ formatDate(row.inv.signed_at) }}.</p>
+            <p v-if="row.inv.general_comment" class="mb-0 mt-2.5 text-[15px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ row.inv.general_comment }}</p>
             <div v-if="row.inv.meter_readings?.electricity || row.inv.meter_readings?.water" class="mt-3 grid grid-cols-2 gap-3 sm:max-w-[360px]">
               <div v-if="row.inv.meter_readings.electricity" class="rounded-lg border border-[var(--border-subtle)] p-3">
                 <p class="m-0 font-mono text-base font-bold text-green-900">{{ row.inv.meter_readings.electricity }}</p>
-                <p class="mb-0 mt-1 text-[11.5px] text-[var(--text-muted)]">Compteur électricité</p>
+                <p class="mb-0 mt-1 text-[13px] text-[var(--text-muted)]">Compteur électricité</p>
               </div>
               <div v-if="row.inv.meter_readings.water" class="rounded-lg border border-[var(--border-subtle)] p-3">
                 <p class="m-0 font-mono text-base font-bold text-green-900">{{ row.inv.meter_readings.water }}</p>
-                <p class="mb-0 mt-1 text-[11.5px] text-[var(--text-muted)]">Compteur eau</p>
+                <p class="mb-0 mt-1 text-[13px] text-[var(--text-muted)]">Compteur eau</p>
               </div>
             </div>
-            <p v-if="row.inv.status !== 'draft' && !row.inv.rooms.length" class="mb-0 mt-3.5 text-[13px] text-[var(--text-muted)]">Aucune pièce détaillée.</p>
+            <p v-if="row.inv.status !== 'draft' && !row.inv.rooms.length" class="mb-0 mt-3.5 text-[14px] text-[var(--text-muted)]">Aucune pièce détaillée.</p>
             <div v-if="row.inv.type === 'exit' && row.inv.status !== 'draft' && entryFor(row.inv)" class="mt-3.5 rounded-md border p-3.5" :class="degradationsOf(row.inv).length ? 'border-danger-border bg-danger-bg' : 'border-[var(--border-subtle)] bg-[var(--surface-page)]'">
-              <p class="m-0 text-[13px] font-bold" :class="degradationsOf(row.inv).length ? 'text-danger-fg' : ''">
+              <p class="m-0 text-[14px] font-bold" :class="degradationsOf(row.inv).length ? 'text-danger-fg' : ''">
                 {{ degradationsOf(row.inv).length ? `${degradationsOf(row.inv).length} élément${degradationsOf(row.inv).length > 1 ? 's' : ''} noté${degradationsOf(row.inv).length > 1 ? 's' : ''} en moins bon état qu'à l'entrée` : "Rien n'est noté en moins bon état qu'à l'entrée" }}
               </p>
-              <ul v-if="degradationsOf(row.inv).length" class="mb-0 mt-1.5 list-disc pl-5 text-[12.5px] text-danger-fg">
+              <ul v-if="degradationsOf(row.inv).length" class="mb-0 mt-1.5 list-disc pl-5 text-[14px] text-danger-fg">
                 <li v-for="d in degradationsOf(row.inv)" :key="`${d.room}|${d.item}`">{{ d.room }} · {{ d.item }} : {{ itemStateLabel(d.from) }}, désormais {{ itemStateLabel(d.to).toLowerCase() }}</li>
               </ul>
-              <p v-if="hasConsumption(row.inv)" class="mb-0 mt-1.5 text-[12.5px] text-[var(--text-muted)]">
+              <p v-if="hasConsumption(row.inv)" class="mb-0 mt-1.5 text-[14px] text-[var(--text-muted)]">
                 Consommation depuis l'entrée :<template v-if="consumptionOf(row.inv)?.electricity !== null"> électricité <span class="font-mono">{{ consumptionOf(row.inv)?.electricity }}</span></template><template v-if="consumptionOf(row.inv)?.water !== null"> · eau <span class="font-mono">{{ consumptionOf(row.inv)?.water }}</span></template>
               </p>
             </div>
             <template v-if="row.inv.status !== 'draft'">
               <div v-for="(room, ri) in row.inv.rooms" :key="ri" class="mt-3.5 border-t border-sand-200 pt-3.5">
-                <h3 class="m-0 text-sm font-bold">{{ room.name }}</h3>
+                <h3 class="m-0 text-[15px] font-bold">{{ room.name }}</h3>
                 <div v-for="(item, i) in room.items" :key="i" class="mt-2.5">
                   <div class="flex items-center gap-2.5">
-                    <p class="m-0 flex-1 text-[13.5px] font-semibold">{{ item.name || 'Élément' }}</p>
+                    <p class="m-0 flex-1 text-[15px] font-semibold">{{ item.name || 'Élément' }}</p>
                     <CoreBadge :tone="itemStateTone(item.state)">{{ itemStateLabel(item.state) }}</CoreBadge>
                   </div>
-                  <p v-if="item.comment" class="mb-0 mt-1 text-[13px] text-[var(--text-muted)] [overflow-wrap:anywhere]">{{ item.comment }}</p>
-                  <p v-if="comparison(row.inv, room.name, item.name, item.state)?.entryState" class="mb-0 mt-1 text-[11.5px]" :class="comparison(row.inv, room.name, item.name, item.state)?.degraded ? 'font-bold text-danger-fg' : 'text-[var(--text-faint)]'">
+                  <p v-if="item.comment" class="mb-0 mt-1 text-[14px] text-[var(--text-muted)] [overflow-wrap:anywhere]">{{ item.comment }}</p>
+                  <p v-if="comparison(row.inv, room.name, item.name, item.state)?.entryState" class="mb-0 mt-1 text-[13px]" :class="comparison(row.inv, room.name, item.name, item.state)?.degraded ? 'font-bold text-danger-fg' : 'text-[var(--text-faint)]'">
                     À l'entrée : {{ itemStateLabel(comparison(row.inv, room.name, item.name, item.state)?.entryState ?? '') }}
                   </p>
                   <EdlPhotoStrip v-if="item.photo_count" :api="photos" :inventory-id="row.inv.id" :origin="{ ri, ii: i }" :existing="range(item.photo_count)" />
@@ -290,18 +293,18 @@ function formatDate(iso: string) {
             </template>
 
             <div v-if="awaitingMySignature(row.inv, true)" class="mt-4.5 rounded-2xl border border-[var(--border-escrow)] bg-[var(--surface-escrow)] p-5">
-              <h3 class="m-0 text-[15px] font-bold text-clay-700">Votre signature est attendue</h3>
-              <p class="mb-3.5 mt-1.5 text-[13px] leading-[1.6] text-clay-900">
-                En signant, vous reconnaissez l'état décrit ci-dessus. S'il ne correspond pas à ce que vous constatez, ne signez pas : écrivez d'abord {{ row.host ? "à l'hôte" : 'au propriétaire' }} pour qu'il le corrige.
+              <h3 class="m-0 text-[16px] font-bold text-clay-700">Votre signature est attendue</h3>
+              <p class="mb-3.5 mt-1.5 text-[14px] leading-[1.6] text-clay-900">
+                En signant, vous reconnaissez l'état décrit ci-dessus. S'il ne correspond pas à ce que vous constatez, ne signez pas : écrivez d'abord au propriétaire pour qu'il le corrige.
               </p>
               <CoreButton v-if="row.unitId && row.otherId" size="sm" tone="secondary" class="mb-3.5" :disabled="writingId === row.inv.id" @click="writeOther(row)">
-                <span class="inline-flex items-center gap-1.5"><MessageSquare class="h-4 w-4" :stroke-width="1.9" />{{ writingId === row.inv.id ? 'Ouverture…' : row.host ? "Écrire à l'hôte" : 'Écrire au propriétaire' }}</span>
+                <span class="inline-flex items-center gap-1.5"><MessageSquare class="h-4 w-4" :stroke-width="1.9" />{{ writingId === row.inv.id ? 'Ouverture…' : 'Écrire au propriétaire' }}</span>
               </CoreButton>
-              <p v-if="writeError?.id === row.inv.id" class="mb-3 mt-0 text-[12.5px] font-semibold text-danger-fg">{{ writeError.text }}</p>
+              <p v-if="writeError?.id === row.inv.id" class="mb-3 mt-0 text-[14px] font-semibold text-danger-fg">{{ writeError.text }}</p>
               <FormsSignaturePad :ref="(el: any) => { pads[row.inv.id] = el }" v-model="signatures[row.inv.id]" />
               <CoreButton tone="accent" class="mt-3.5" :disabled="signingId === row.inv.id || !signatures[row.inv.id]" @click="sign(row.inv)">{{ signingId === row.inv.id ? 'Signature…' : "Signer l'état des lieux" }}</CoreButton>
             </div>
-            <p v-else-if="row.inv.status === 'pending_signature'" class="mb-0 mt-4.5 text-[13px] text-[var(--text-muted)]">Vous avez signé — en attente de la signature {{ row.host ? "de l'hôte" : 'du propriétaire' }}.</p>
+            <p v-else-if="row.inv.status === 'pending_signature'" class="mb-0 mt-4.5 text-[14px] text-[var(--text-muted)]">Vous avez signé — en attente de la signature du propriétaire.</p>
 
             <CoreButton v-if="row.inv.status !== 'draft'" size="sm" tone="secondary" class="mt-4" :disabled="doc.loadingKey.value === row.inv.id" @click="openPdf(row.inv)">
               <span class="inline-flex items-center gap-1.5"><FileText class="h-4 w-4" :stroke-width="1.9" />{{ doc.loadingKey.value === row.inv.id ? 'Génération du PDF…' : 'Télécharger le PDF' }}</span>

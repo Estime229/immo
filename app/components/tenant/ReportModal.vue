@@ -135,10 +135,10 @@ const dirty = computed(() => step.value === 'details' && (!!desc.value.trim() ||
 <template>
   <CoreModal :open="open" :title="title" width="540px" :dirty="dirty" @close="close">
     <template v-if="step === 'type'">
-      <p v-if="!leases.length" class="mb-4 mt-0 rounded-md border border-info-border bg-info-bg px-3.5 py-3 text-[13px] text-info-fg-deep">
-        Un signalement porte sur le logement que vous occupez : il sera possible dès que votre bail sera actif (signé des deux côtés et paiement d'entrée réglé).
+      <p v-if="!leases.length" class="mb-4 mt-0 rounded-md border border-info-border bg-info-bg px-3.5 py-3 text-[14px] text-info-fg-deep">
+        Un signalement porte sur le logement que vous occupez : il sera possible dès que votre bail sera actif (signé des deux côtés, caution et avance payées).
       </p>
-      <p v-else class="mb-3.5 mt-0 text-[13.5px] text-[var(--text-muted)]">De quoi s'agit-il ?</p>
+      <p v-else class="mb-3.5 mt-0 text-[15px] text-[var(--text-muted)]">De quoi s'agit-il ?</p>
       <div class="grid grid-cols-2 gap-2.5">
         <button
           v-for="c in REPORT_CATALOG"
@@ -149,57 +149,57 @@ const dirty = computed(() => step.value === 'details' && (!!desc.value.trim() ||
           @click="pickCategory(c.id)"
         >
           <span class="grid h-9 w-9 flex-none place-items-center rounded-md" :class="c.iconBg"><component :is="c.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" /></span>
-          <span class="text-[13.5px] font-bold leading-snug">{{ c.label }}</span>
+          <span class="text-[15px] font-bold leading-snug">{{ c.label }}</span>
         </button>
       </div>
     </template>
 
     <template v-else-if="step === 'details'">
-      <button type="button" class="mb-3.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="step = 'type'">
+      <button type="button" class="mb-3.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="step = 'type'">
         <ArrowLeft class="h-4 w-4" :stroke-width="1.9" />{{ category.label }} · changer
       </button>
 
       <template v-if="leases.length > 1">
-        <p class="mb-2 mt-0 text-[12.5px] font-bold">Logement concerné</p>
+        <p class="mb-2 mt-0 text-[14px] font-bold">Logement concerné</p>
         <div class="mb-4 overflow-x-auto">
           <FormsSegmentedControl :model-value="String(leaseIndex)" :options="leases.map((l, i) => ({ value: String(i), label: l.unit?.name ?? 'Logement' }))" size="sm" @update:model-value="leaseIndex = Number($event)" />
         </div>
       </template>
 
       <template v-if="category.maintenance">
-        <p class="mb-2 mt-0 text-[12.5px] font-bold">Pièce <span class="font-normal text-[var(--text-faint)]">(facultatif)</span></p>
+        <p class="mb-2 mt-0 text-[14px] font-bold">Pièce <span class="font-normal text-[var(--text-faint)]">(facultatif)</span></p>
         <div class="mb-4 flex flex-wrap gap-2">
           <FormsChip v-for="r in ROOMS" :key="r" :active="room === r" @click="room = room === r ? '' : r">{{ r }}</FormsChip>
         </div>
       </template>
 
       <label class="block">
-        <span class="mb-[7px] flex items-baseline justify-between text-[12.5px] font-bold">Description <span class="font-mono font-normal text-[var(--text-faint)]">{{ desc.length }} / 2000</span></span>
-        <textarea v-model="desc" rows="4" maxlength="2000" placeholder="Décrivez le problème constaté : depuis quand, ce qui a déjà été tenté…" class="w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3 text-sm outline-none" />
+        <span class="mb-[7px] flex items-baseline justify-between text-[14px] font-bold">Description <span class="font-mono font-normal text-[var(--text-faint)]">{{ desc.length }} / 2000</span></span>
+        <textarea v-model="desc" rows="4" maxlength="2000" placeholder="Décrivez le problème constaté : depuis quand, ce qui a déjà été tenté…" class="w-full resize-y rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] p-3 text-[16px] outline-none" />
       </label>
 
-      <p class="mb-2 mt-4 text-[12.5px] font-bold">Photos</p>
+      <p class="mb-2 mt-4 text-[14px] font-bold">Photos</p>
       <div class="flex flex-wrap gap-2.5">
         <div v-for="(p, i) in uploadedPhotos" :key="p.url" class="relative h-[70px] w-[88px] overflow-hidden rounded-md bg-sand-200 bg-cover bg-center" :style="{ backgroundImage: `url(${p.url})` }">
           <button type="button" :aria-label="`Retirer la photo ${i + 1}`" class="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-pill bg-sand-900/80 text-white" @click="removePhoto(i)"><X class="h-3.5 w-3.5" :stroke-width="2.2" /></button>
         </div>
         <label class="grid h-[70px] w-[88px] cursor-pointer place-items-center rounded-md border-[1.5px] border-dashed border-[var(--border-default)] text-[var(--text-faint)] hover:border-green-600 hover:text-green-700" :class="{ 'pointer-events-none opacity-60': uploading }">
-          <span v-if="uploading" class="text-xs font-bold">Envoi…</span>
-          <span v-else class="flex flex-col items-center gap-1 text-[11px] font-bold"><Camera class="h-5 w-5" :stroke-width="1.9" />Ajouter</span>
+          <span v-if="uploading" class="text-[13px] font-bold">Envoi…</span>
+          <span v-else class="flex flex-col items-center gap-1 text-[13px] font-bold"><Camera class="h-5 w-5" :stroke-width="1.9" />Ajouter</span>
           <input type="file" accept="image/*" class="hidden" :disabled="uploading" @change="addPhoto">
         </label>
       </div>
 
-      <p class="mb-2 mt-4 text-[12.5px] font-bold">Priorité</p>
+      <p class="mb-2 mt-4 text-[14px] font-bold">Priorité</p>
       <FormsSegmentedControl :model-value="priority" :options="PRIORITY_OPTIONS" size="sm" @update:model-value="priority = $event as SignalPriority" />
 
-      <p v-if="errorMessage" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
     </template>
 
     <div v-else class="py-1 text-center">
       <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
       <p class="mb-0 mt-4 text-base font-bold">{{ category.label }}<template v-if="activeLease?.unit?.name"> · {{ activeLease.unit.name }}</template></p>
-      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
+      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
         Votre propriétaire reçoit une notification. Suivez l'avancement dans « Signalements » : vous pourrez y ajouter des photos tant qu'il n'est pas résolu.
       </p>
     </div>

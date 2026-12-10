@@ -80,29 +80,29 @@ function longDay(iso: string) {
 <template>
   <CoreModal :open="true" :title="step === 'done' ? 'Nuits gardées 15 minutes' : 'Prolonger mon séjour'" width="440px" :dirty="step === 'form' && !!newCheckOut" @close="close">
     <template v-if="step === 'form'">
-      <p class="m-0 text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
+      <p class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
         {{ booking.unit?.name ?? 'Logement' }}, actuellement jusqu'au <span class="font-mono">{{ longDay(booking.check_out) }}</span>.
-        Les nuits ajoutées forment une nouvelle réservation, à payer sous 15 minutes — votre séjour actuel reste inchangé.
+        Les nuits ajoutées forment un nouveau séjour, à payer sous 15 minutes — votre séjour actuel reste inchangé.
       </p>
       <label class="mt-4 block">
-        <span class="mb-[7px] block text-[12.5px] font-bold">Nouvelle date de départ</span>
-        <input v-model="newCheckOut" type="date" :min="minDate" class="h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-[15px] text-[14.5px] outline-none">
-        <span v-if="minStay && minStay > 1" class="mt-[7px] block text-[12.5px] text-[var(--text-faint)]">Au moins {{ minStay }} nuits ajoutées (séjour minimum du logement).</span>
+        <span class="mb-[7px] block text-[14px] font-bold">Nouvelle date de départ</span>
+        <input v-model="newCheckOut" type="date" :min="minDate" class="h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-[15px] text-[16px] outline-none">
+        <span v-if="minStay && minStay > 1" class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Au moins {{ minStay }} nuits ajoutées (séjour minimum du logement).</span>
       </label>
 
       <div v-if="estimate" class="mt-3.5 rounded-lg border border-[var(--border-subtle)] bg-white px-4 py-3">
         <DataMoneyLine v-for="l in estimate.lines" :key="l.label" :label="l.label" :value="formatFcfa(l.amount)" />
         <DataMoneyLine :label="`${addedNights} nuit${addedNights > 1 ? 's' : ''} ajoutée${addedNights > 1 ? 's' : ''}`" :value="formatFcfa(estimate.total)" total />
-        <p class="mb-0 mt-2 text-[12px] text-[var(--text-faint)]">Estimation : le montant exact est calculé à l'étape suivante.</p>
+        <p class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">Estimation : le montant exact est calculé à l'étape suivante.</p>
       </div>
 
-      <p v-if="errorMessage" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
     </template>
 
     <div v-else class="py-1 text-center">
       <div class="mx-auto grid h-14 w-14 place-items-center rounded-pill bg-warn-bg text-warn-fg"><Clock class="h-7 w-7" :stroke-width="1.9" /></div>
       <p class="mb-0 mt-4 text-base font-bold">{{ created?.nights }} nuit{{ (created?.nights ?? 0) > 1 ? 's' : '' }} de plus · <span class="font-mono">{{ formatFcfa(Number(created?.total_price ?? 0)) }}</span></p>
-      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
+      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
         Ces nuits sont gardées 15 minutes. Payez maintenant pour confirmer la prolongation ; sans paiement, elles seront libérées.
       </p>
     </div>

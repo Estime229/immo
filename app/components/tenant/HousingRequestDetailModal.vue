@@ -30,7 +30,7 @@ onMounted(async () => {
 const criteria = computed(() => {
   const r = props.request
   const out: { label: string; value: string }[] = [
-    { label: 'Location', value: r.desired_billing_frequency ? (REQUEST_FREQUENCY_LABEL[r.desired_billing_frequency] ?? r.desired_billing_frequency) : 'Peu importe' },
+    { label: 'Formule', value: r.desired_billing_frequency ? (REQUEST_FREQUENCY_LABEL[r.desired_billing_frequency] ?? r.desired_billing_frequency) : 'Peu importe' },
     { label: 'Où', value: [r.neighborhood?.name, r.city?.name].filter(Boolean).join(', ') || 'Non précisé' },
     { label: 'Budget', value: requestBudgetLabel(r) ?? 'Non précisé' },
     { label: 'Emménagement', value: r.move_in_date ? formatDate(r.move_in_date) : 'Non précisé' }
@@ -88,42 +88,42 @@ async function closeRequest() {
   <CoreModal :open="true" title="Ma demande de logement" width="560px" @close="emit('close')">
         <div class="mb-3.5 flex flex-wrap items-center gap-2.5">
           <CoreBadge :tone="request.status === 'open' ? 'ok' : 'neutral'">{{ request.status === 'open' ? 'Ouverte' : 'Fermée' }}</CoreBadge>
-          <span class="text-xs text-[var(--text-faint)]">Publiée le {{ formatDate(request.created_at) }}<template v-if="request.closed_at"> · fermée le {{ formatDate(request.closed_at) }}</template></span>
+          <span class="text-[13px] text-[var(--text-faint)]">Publiée le {{ formatDate(request.created_at) }}<template v-if="request.closed_at"> · fermée le {{ formatDate(request.closed_at) }}</template></span>
         </div>
         <div>
-          <p class="m-0 text-[15px] leading-[1.6] text-[var(--text-primary)] [overflow-wrap:anywhere]">« {{ request.description }} »</p>
+          <p class="m-0 text-[16px] leading-[1.6] text-[var(--text-primary)] [overflow-wrap:anywhere]">« {{ request.description }} »</p>
 
           <div class="mt-4.5 grid grid-cols-2 gap-2.5">
             <div v-for="c in criteria" :key="c.label" class="rounded-md border border-[var(--border-subtle)] bg-white p-3">
-              <p class="m-0 text-[11px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">{{ c.label }}</p>
-              <p class="mb-0 mt-1 text-[13.5px] font-bold">{{ c.value }}</p>
+              <p class="m-0 text-[13px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">{{ c.label }}</p>
+              <p class="mb-0 mt-1 text-[15px] font-bold">{{ c.value }}</p>
             </div>
           </div>
-          <p v-if="missingKeyCriteria" class="mb-0 mt-3 rounded-md bg-warn-bg px-3.5 py-2.5 text-[12.5px] text-warn-fg">Sans ville ni type de location, les propriétaires qui filtrent les demandes ne voient pas la vôtre. Une demande ne se modifie pas : fermez-la et publiez-en une plus précise si besoin.</p>
+          <p v-if="missingKeyCriteria" class="mb-0 mt-3 rounded-md bg-warn-bg px-3.5 py-2.5 text-[14px] text-warn-fg">Sans ville ni choix entre séjour et location, les propriétaires qui filtrent les demandes ne voient pas la vôtre. Une demande ne se modifie pas : fermez-la et publiez-en une plus précise si besoin.</p>
 
           <div class="mt-5 border-t border-sand-200 pt-5">
-            <p class="mb-2.5 mt-0 text-[13.5px] font-bold">Logements proposés ({{ request.response_count }})</p>
+            <p class="mb-2.5 mt-0 text-[15px] font-bold">Logements proposés ({{ request.response_count }})</p>
             <DataSkeletonCard v-if="responsesState === 'loading'" :height="90" :lines="0" />
-            <p v-else-if="responsesState === 'error'" class="m-0 text-[13px] text-danger-fg">Impossible de charger les réponses. <button type="button" class="font-bold underline" @click="loadResponses">Réessayer</button></p>
-            <p v-else-if="!responses.length" class="m-0 text-[13px] text-[var(--text-muted)]">Aucune réponse pour l'instant. Vous serez notifié dès qu'un propriétaire vous propose un logement.</p>
+            <p v-else-if="responsesState === 'error'" class="m-0 text-[14px] text-danger-fg">Impossible de charger les réponses. <button type="button" class="font-bold underline" @click="loadResponses">Réessayer</button></p>
+            <p v-else-if="!responses.length" class="m-0 text-[14px] text-[var(--text-muted)]">Aucune réponse pour l'instant. Vous serez notifié dès qu'un propriétaire vous propose un logement.</p>
             <div v-for="resp in responses" :key="resp.id" class="mt-2.5 rounded-md border border-[var(--border-subtle)] bg-white p-3.5">
               <div class="flex items-start gap-3">
                 <div class="min-w-0 flex-1">
-                  <p class="m-0 text-[14px] font-bold">{{ resp.unit?.name ?? 'Logement proposé' }}</p>
-                  <p class="mb-0 mt-0.5 text-[12.5px] text-[var(--text-muted)]">
+                  <p class="m-0 text-[15px] font-bold">{{ resp.unit?.name ?? 'Logement proposé' }}</p>
+                  <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">
                     Proposé par {{ ownerName(resp) }} · {{ formatDate(resp.created_at) }}
                   </p>
                 </div>
-                <span v-if="resp.unit" class="flex-none font-mono text-[14px] font-bold">{{ formatFcfaShort(Number(resp.unit.price)) }}</span>
+                <span v-if="resp.unit" class="flex-none font-mono text-[15px] font-bold">{{ formatFcfaShort(Number(resp.unit.price)) }}</span>
               </div>
               <div class="mt-2 flex flex-wrap gap-1.5">
                 <CoreBadge v-if="fitLabel(resp)" :tone="fitLabel(resp) === 'Dans votre budget' ? 'ok' : 'neutral'">{{ fitLabel(resp) }}</CoreBadge>
                 <CoreBadge v-if="resp.unit?.unit_status === 'occupied'" tone="warn">Actuellement occupé</CoreBadge>
               </div>
-              <p v-if="resp.message" class="mb-0 mt-2 text-[12.5px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ resp.message }} »</p>
+              <p v-if="resp.message" class="mb-0 mt-2 text-[14px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ resp.message }} »</p>
               <div class="mt-3 flex flex-wrap gap-2">
-                <NuxtLink v-if="resp.unit?.property_id" :to="`/biens/${resp.unit.property_id}`" target="_blank" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[12.5px] font-bold">Voir le logement <ExternalLink class="h-3.5 w-3.5" :stroke-width="1.9" /></NuxtLink>
-                <NuxtLink :to="`/locataire/messages?conversation=${resp.conversation_id}`" class="inline-flex items-center gap-1.5 rounded-pill bg-[image:var(--action-primary)] px-3.5 py-2 text-[12.5px] font-bold text-white"><MessageSquare class="h-3.5 w-3.5" :stroke-width="1.9" />Répondre au propriétaire</NuxtLink>
+                <NuxtLink v-if="resp.unit?.property_id" :to="`/biens/${resp.unit.property_id}`" target="_blank" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[14px] font-bold">Voir le logement <ExternalLink class="h-3.5 w-3.5" :stroke-width="1.9" /></NuxtLink>
+                <NuxtLink :to="`/locataire/messages?conversation=${resp.conversation_id}`" class="inline-flex items-center gap-1.5 rounded-pill bg-[image:var(--action-primary)] px-3.5 py-2 text-[14px] font-bold text-white"><MessageSquare class="h-3.5 w-3.5" :stroke-width="1.9" />Répondre au propriétaire</NuxtLink>
               </div>
             </div>
           </div>
@@ -141,7 +141,7 @@ async function closeRequest() {
               @cancel="confirmClose = false"
             />
             <CoreButton v-else tone="secondary" full-width class="mt-5" @click="confirmClose = true">J'ai trouvé : fermer cette demande</CoreButton>
-            <p v-if="closeError" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ closeError }}</p>
+            <p v-if="closeError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ closeError }}</p>
           </template>
         </div>
   </CoreModal>

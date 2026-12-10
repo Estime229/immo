@@ -1,26 +1,13 @@
 <script setup lang="ts">
-import { Check, ExternalLink, X } from '@lucide/vue'
-import type { CheckoutResult, PaymentGateway } from '~/types/wallet'
-import { pollVerifyReturn } from '~/utils/paymentPolling'
-import { gatewayNeedsPhone, gatewaySupported, normalizeBeninPhone, validateRecharge } from '~/utils/wallet'
-import { ApiRequestError } from '~/utils/authenticatedFetcher'
-import { errorText } from '~/utils/apiErrors'
+import { Check } from '@lucide/vue'
 import { invoiceView, nextPayableInvoice } from '~/utils/leases'
+import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
 
 const { open, mode, invoiceId, closePay } = usePaymentModal()
 const { activeLease, reload: reloadLeases } = useTenantLeases()
-const wallet = useTenantWallet()
 const walletApi = useWalletApi()
-const paymentApi = usePaymentApi()
-const currentUser = useAuthUser()
+const wallet = useTenantWallet()
 const doc = useOpenDocument()
-
-type Step = 'amount' | 'processing' | 'done' | 'error'
-const step = ref<Step>('amount')
-const amount = ref('')
-const errorMessage = ref('')
-const loading = ref(false)
-let cancelled = false
 
 function formatDay(iso: string) {
   return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -33,9 +20,6 @@ const invoiceToPay = computed(() => {
   return picked ?? nextPayableInvoice(invoices)
 })
 const rentAmount = computed(() => Number(invoiceToPay.value?.amount ?? 0))
-const rentShortfall = computed(() => invoiceToPay.value && wallet.state.value === 'success'
-  ? Math.max(0, rentAmount.value - wallet.spendable.value)
-  : 0)
 
 /* ---- Après un loyer payé : ce qui reste dû, recalculé sur le bail rechargé ---- */
 const paidInvoiceId = ref<string | null>(null)
@@ -43,120 +27,77 @@ const paidAmount = ref(0)
 const remainingInvoices = computed(() => (activeLease.value?.invoices ?? []).filter(i => invoiceView(i).payable))
 const nextInvoice = computed(() => nextPayableInvoice(activeLease.value?.invoices))
 
-/* ---- Recharge : passerelles ---- */
-const gateways = ref<PaymentGateway[]>([])
-const gatewaysState = ref<'loading' | 'error' | 'ready'>('loading')
-const selectedGatewayId = ref('')
-const selectedGateway = computed(() => gateways.value.find(g => g.id === selectedGatewayId.value) ?? null)
-/** Mobile Money direct : la demande de paiement part sur ce numéro (accepté par checkout depuis la correction de #49). */
-const phone = ref('')
-const needsPhone = computed(() => !!selectedGateway.value && gatewayNeedsPhone(selectedGateway.value))
-async function loadGateways() {
-  gatewaysState.value = 'loading'
-  try {
-    // Kkiapay (widget JS tiers non chargé) retiré de la liste : le choisir menait à une erreur après avoir créé la transaction.
-    gateways.value = (await paymentApi.fetchGateways()).filter(gatewaySupported)
-    selectedGatewayId.value = gateways.value[0]?.id ?? ''
-    gatewaysState.value = 'ready'
-  } catch {
-    gateways.value = []
-    gatewaysState.value = 'error'
-  }
-}
-
-/** Recharge ouverte depuis un manque sur le loyer : au succès, on propose de revenir au loyer. */
-const rechargeForRent = ref<{ invoiceId: string; missing: number } | null>(null)
-
-watch(open, v => {
-  cancelled = false
-  if (!v) return
-  errorMessage.value = ''
-  redirectPending.value = false
-  checkoutResult.value = null
-  paidInvoiceId.value = null
-  rechargeForRent.value = null
-  step.value = 'amount'
-  wallet.reload()
-  if (mode.value === 'recharge') startRecharge('')
-})
-
-function startRecharge(prefill: string) {
-  amount.value = prefill
-  phone.value = currentUser.value?.phone_number ?? ''
-  loadGateways()
-}
-
-function onAmountInput(e: Event) {
-  amount.value = (e.target as HTMLInputElement).value.replace(/\D/g, '')
-}
-const amountNum = computed(() => Number(amount.value) || 0)
-const rechargeError = computed(() => (amount.value ? validateRecharge({ amount: amountNum.value, gateway: selectedGateway.value, phone: phone.value }) : null))
-
-const RECHARGE_PRESETS = [25000, 50000, 100000]
-
-/** Depuis un manque sur le loyer : recharge du montant manquant (500 F minimum, règle de checkout). */
-function switchToRecharge(missing: number) {
-  const invoice = invoiceToPay.value
-  rechargeForRent.value = invoice ? { invoiceId: invoice.id, missing } : null
-  mode.value = 'recharge'
-  step.value = 'amount'
-  errorMessage.value = ''
-  startRecharge(String(Math.max(Math.ceil(missing), 500)))
-}
-
-/** Retour au loyer après une recharge réussie : même échéance, solde relu. */
-async function backToRent() {
-  const target = rechargeForRent.value
-  rechargeForRent.value = null
-  mode.value = 'loyer'
-  invoiceId.value = target?.invoiceId ?? null
-  step.value = 'amount'
-  errorMessage.value = ''
-  await wallet.reload()
-}
-
-function close() {
-  cancelled = true
-  closePay()
-}
-
-/** Ne pas perdre une recharge entamée (montant saisi, paiement en cours) sur un clic à côté. */
-const dirty = computed(() => step.value === 'processing' || (mode.value === 'recharge' && step.value === 'amount' && !!amount.value))
-
-/* ---- Payer un loyer : débit direct de la tirelire, pas de passerelle ---- */
-async function submitPayRent() {
-  const invoice = invoiceToPay.value
-  if (!activeLease.value || !invoice) return
-  loading.value = true
-  errorMessage.value = ''
-  try {
-    await walletApi.payRent(invoice.id, activeLease.value.id)
+/**
+ * Loyer en un bouton (#6) : portefeuille d'abord, Mobile Money pour le reste, puis `pay-rent`.
+ * L'échéance est figée au moment du règlement : après rechargement du bail, `invoiceToPay` passe à la suivante.
+ */
+const pay = reactive(useTenantPayFlow({
+  total: rentAmount,
+  description: () => {
+    const inv = invoiceToPay.value
+    return [`Loyer du ${inv ? formatDay(inv.due_date) : ''}`, activeLease.value?.unit?.name].filter(Boolean).join(' — ')
+  },
+  settle: async () => {
+    const invoice = invoiceToPay.value
+    const lease = activeLease.value
+    if (!invoice || !lease) throw new Error('Aucune échéance à payer.')
+    await walletApi.payRent(invoice.id, lease.id)
     paidInvoiceId.value = invoice.id
     paidAmount.value = Number(invoice.amount)
     await Promise.allSettled([reloadLeases(), wallet.reload()])
-    step.value = 'done'
-  } catch (e) {
-    // Une erreur réseau peut cacher un paiement passé : on relit avant de proposer de réessayer.
+  },
+  wasSettled: async () => {
+    const invoice = invoiceToPay.value
     await Promise.allSettled([reloadLeases(), wallet.reload()])
-    const fresh = activeLease.value?.invoices?.find(i => i.id === invoice.id)
-    if (fresh?.status === 'paid') {
-      paidInvoiceId.value = invoice.id
-      paidAmount.value = Number(invoice.amount)
-      step.value = 'done'
-    } else {
-      errorMessage.value = e instanceof ApiRequestError ? errorText(e.mapped, 'Le paiement a échoué.') : 'Le paiement a échoué.'
-    }
-  } finally {
-    loading.value = false
+    const fresh = invoice && activeLease.value?.invoices?.find(i => i.id === invoice.id)
+    if (!invoice || fresh?.status !== 'paid') return false
+    paidInvoiceId.value = invoice.id
+    paidAmount.value = Number(invoice.amount)
+    return true
+  },
+  failureText: 'Le paiement du loyer a échoué.'
+}))
+/** L'argent Mobile Money est arrivé sur le portefeuille : un échec de règlement ne doit jamais faire repayer. */
+const momoArrived = computed(() => pay.momo.step === 'done')
+
+/* ---- Recharge volontaire du portefeuille (bouton « Recharger ») ---- */
+const amount = ref('')
+const amountNum = computed(() => Number(amount.value) || 0)
+const rechargeError = computed(() => (amount.value ? pay.momo.validate(amountNum.value) : null))
+const RECHARGE_PRESETS = [25000, 50000, 100000]
+function onAmountInput(e: Event) {
+  amount.value = applyMoneyInput(e)
+}
+async function submitRecharge() {
+  if (rechargeError.value || !amountNum.value) return
+  const outcome = await pay.momo.pay(amountNum.value, 'Recharge du portefeuille Bayo')
+  if (outcome === 'done') pay.wallet.reload()
+}
+async function checkRechargeAgain() {
+  if (await pay.momo.checkAgain()) pay.wallet.reload()
+}
+
+watch(open, (v) => {
+  if (!v) {
+    pay.momo.cancel()
+    return
   }
+  paidInvoiceId.value = null
+  amount.value = ''
+  pay.backToForm()
+  if (mode.value === 'recharge' && pay.momo.gatewaysState !== 'ready') pay.momo.loadGateways()
+})
+
+function close() {
+  pay.momo.cancel()
+  closePay()
 }
 
 function payNext() {
   if (!nextInvoice.value) return
   invoiceId.value = nextInvoice.value.id
   paidInvoiceId.value = null
-  errorMessage.value = ''
-  step.value = 'amount'
+  pay.backToForm()
 }
 
 const docError = ref('')
@@ -165,255 +106,177 @@ async function openReceipt() {
   docError.value = (await doc.open(paidInvoiceId.value, `/leases/invoice/${paidInvoiceId.value}/pdf`)) ?? ''
 }
 
-/* ---- Recharger : passerelle réelle, sondage borné, jamais de lecture de `gateway` pour piloter l'UI ---- */
-const checkoutResult = ref<CheckoutResult | null>(null)
-
-async function submitRecharge() {
-  if (rechargeError.value || !selectedGateway.value) return
-  loading.value = true
-  errorMessage.value = ''
-  step.value = 'processing'
-  try {
-    const res = await paymentApi.checkout({
-      gatewayId: selectedGateway.value.id,
-      amount: amountNum.value,
-      description: 'Recharge wallet Bayo',
-      ...(needsPhone.value ? { phoneNumber: normalizeBeninPhone(phone.value) ?? undefined } : {})
-    })
-    checkoutResult.value = res
-
-    if (res.mode === 'widget') {
-      errorMessage.value = "Ce moyen de paiement n'est pas encore disponible ici. Choisissez une autre passerelle."
-      step.value = 'error'
-      return
-    }
-
-    if (res.mode === 'redirect') {
-      // Le paiement se termine dans l'onglet FedaPay ; au retour, « J'ai terminé » appelle verify-return (confirmRedirectReturn).
-      window.open(res.url, '_blank')
-      loading.value = false
-      return
-    }
-
-    // ussd_push et mock : /payment/transactions/:id/status répond 404 sur cet id (constaté en live, Lot 55) et c'est
-    // verify-return qui crédite le wallet — c'est donc lui qu'on sonde, comme le demande instructions.fr.
-    const poll = await pollVerifyReturn(() => paymentApi.verifyReturn(res.transactionId, res.gateway), { isCancelled: () => cancelled })
-    if (poll.outcome === 'completed') {
-      await wallet.reload()
-      step.value = 'done'
-    } else if (poll.outcome === 'timeout') {
-      errorMessage.value = "Nous n'avons pas pu confirmer ce paiement à temps. Si le montant a été débité de votre Mobile Money, ne réessayez pas : il apparaîtra dans votre historique dès sa confirmation, sinon contactez le support."
-      step.value = 'error'
-    }
-    // 'cancelled' (modale fermée pendant le sondage) : ne touche plus à l'état, le composant est en train de disparaître.
-  } catch (e) {
-    errorMessage.value = e instanceof ApiRequestError ? errorText(e.mapped, 'Le paiement a échoué.') : 'Le paiement a échoué.'
-    step.value = 'error'
-  } finally {
-    loading.value = false
-  }
-}
-
-/** Retour de l'onglet FedaPay : verify-return dit si le paiement est passé (et crédite) — avant, on fermait sans rien vérifier. */
-const redirectPending = ref(false)
-async function confirmRedirectReturn() {
-  const res = checkoutResult.value
-  if (!res) return
-  loading.value = true
-  redirectPending.value = false
-  errorMessage.value = ''
-  try {
-    const v = await paymentApi.verifyReturn(res.transactionId, res.gateway)
-    if (v.verified) {
-      await wallet.reload()
-      step.value = 'done'
-    } else {
-      redirectPending.value = true
-    }
-  } catch (e) {
-    errorMessage.value = e instanceof ApiRequestError ? errorText(e.mapped, 'La vérification a échoué.') : 'La vérification a échoué.'
-  } finally {
-    loading.value = false
-  }
-}
-
-function retryRecharge() {
-  step.value = 'amount'
-  errorMessage.value = ''
-  checkoutResult.value = null
-}
-
-onUnmounted(() => { cancelled = true })
+/** Ne pas perdre un paiement en cours ni une recharge entamée sur un clic à côté. */
+const dirty = computed(() => pay.busy || (mode.value === 'recharge' && pay.momo.step === 'idle' && !!amount.value))
 
 const title = computed(() => {
-  if (mode.value === 'loyer') return step.value === 'done' ? 'Loyer payé' : 'Payer mon loyer'
-  return step.value === 'done' ? 'Recharge effectuée' : 'Recharger mon wallet'
+  if (mode.value === 'loyer') return pay.step === 'done' ? 'Loyer payé' : 'Payer mon loyer'
+  return pay.momo.step === 'done' ? 'Recharge effectuée' : 'Recharger mon portefeuille'
 })
 </script>
 
 <template>
-  <CoreModal :open="open" :title="title" width="460px" :dirty="dirty" @close="close">
-    <!-- ===== Loyer : paiement direct depuis la tirelire ===== -->
+  <CoreModal help="paiement" :open="open" :title="title" width="460px" :dirty="dirty" @close="close">
+    <!-- ===== Loyer ===== -->
     <template v-if="mode === 'loyer'">
-      <template v-if="step !== 'done'">
-        <p v-if="!invoiceToPay" class="m-0 rounded-md border border-dashed border-[var(--border-default)] px-4 py-6 text-center text-[13.5px] text-[var(--text-muted)]">Aucune échéance en attente sur ce bail : votre échéancier est à jour.</p>
+      <template v-if="pay.step === 'form'">
+        <p v-if="!invoiceToPay" class="m-0 rounded-md border border-dashed border-[var(--border-default)] px-4 py-6 text-center text-[15px] text-[var(--text-muted)]">Aucune échéance en attente sur ce bail : votre échéancier est à jour.</p>
         <template v-else>
-          <p class="m-0 text-[13.5px] text-[var(--text-muted)]">Échéance du <span class="font-mono">{{ formatDay(invoiceToPay.due_date) }}</span><template v-if="activeLease?.unit?.name"> · {{ activeLease.unit.name }}</template></p>
-          <div class="mt-3.5 grid grid-cols-2 gap-3">
-            <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
-              <p class="m-0 truncate font-mono text-xl font-bold tracking-[-.02em] text-green-900">{{ formatFcfaShort(rentAmount) }}</p>
-              <p class="mb-0 mt-1.5 text-[11.5px] text-[var(--text-muted)]">À payer</p>
-            </div>
-            <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
-              <p class="m-0 truncate font-mono text-xl font-bold tracking-[-.02em] text-green-900">{{ wallet.state.value === 'success' ? formatFcfaShort(wallet.spendable.value) : '…' }}</p>
-              <p class="mb-0 mt-1.5 text-[11.5px] text-[var(--text-muted)]">Part réservée au logement</p>
-            </div>
+          <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
+            <p class="m-0 text-[15px] text-[var(--text-muted)]">Loyer du <span class="font-mono">{{ formatDay(invoiceToPay.due_date) }}</span><template v-if="activeLease?.unit?.name"> · {{ activeLease.unit.name }}</template></p>
+            <p class="mb-0 mt-1.5 font-mono text-[28px] font-bold tracking-[-.02em] text-green-900">{{ formatFcfa(rentAmount) }}</p>
           </div>
-          <p v-if="wallet.state.value === 'error'" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">
-            Solde indisponible. <button type="button" class="font-bold underline" @click="wallet.reload()">Réessayer</button>
+          <p v-if="pay.wallet.state === 'error'" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">
+            Solde indisponible. <button type="button" class="font-bold underline" @click="pay.wallet.reload()">Réessayer</button>
           </p>
           <WalletInconsistencyNote compact />
-          <div v-if="rentShortfall > 0" class="mt-3 rounded-md border border-warn-border bg-warn-bg px-3.5 py-3 text-[13px] text-warn-fg-deep">
-            <p class="m-0 font-bold">Il vous manque <span class="font-mono">{{ formatFcfa(rentShortfall) }}</span> sur votre part réservée au logement.</p>
-            <button type="button" class="mt-1.5 font-bold underline" @click="switchToRecharge(rentShortfall)">Recharger ce montant</button>
-          </div>
-          <p v-else-if="wallet.state.value === 'success'" class="mb-0 mt-3 text-[12.5px] text-[var(--text-muted)]">
-            Prélevé sur votre part réservée au logement : il vous restera <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(wallet.spendable.value - rentAmount) }}</span> après ce paiement.
-          </p>
-          <p v-if="errorMessage" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ errorMessage }}</p>
+          <template v-if="pay.walletReady">
+            <p v-if="!pay.needsMomo" class="mb-0 mt-3 text-[15px] leading-[1.55] text-[var(--text-muted)]">
+              Pris sur votre portefeuille Bayo : il vous restera <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(pay.wallet.spendable - rentAmount) }}</span>.
+            </p>
+            <template v-else>
+              <p v-if="pay.split.fromWallet > 0" class="mb-0 mt-3 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[15px] leading-[1.5] text-info-fg-deep">
+                <span class="font-mono font-bold">{{ formatFcfa(pay.split.fromWallet) }}</span> déjà sur votre portefeuille Bayo sont utilisés. Reste à payer : <span class="font-mono font-bold">{{ formatFcfa(pay.split.toCharge) }}</span>.
+              </p>
+              <WalletMomoPicker
+                v-model:gateway-id="pay.momo.selectedGatewayId"
+                v-model:phone="pay.momo.phone"
+                class="mt-4"
+                :gateways="pay.momo.gateways"
+                :state="pay.momo.gatewaysState"
+                :needs-phone="pay.momo.needsPhone"
+                @reload="pay.momo.loadGateways()"
+              />
+              <p v-if="pay.split.leftOver > 0" class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]">Le minimum Mobile Money est de 500 FCFA : les <span class="font-mono">{{ formatFcfa(pay.split.leftOver) }}</span> en plus restent sur votre portefeuille.</p>
+              <p v-if="pay.shownMomoError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ pay.shownMomoError }}</p>
+            </template>
+          </template>
         </template>
       </template>
 
+      <WalletMomoWaiting
+        v-else-if="pay.step === 'momo'"
+        :step="pay.momo.step"
+        :result="pay.momo.result"
+        :amount="pay.momo.amount"
+        :error-message="pay.momo.errorMessage"
+        :popup-blocked="pay.momo.popupBlocked"
+        :checking="pay.momo.checking"
+        @check-again="pay.checkAgain()"
+      />
+
+      <div v-else-if="pay.step === 'settling'" class="py-1 text-center">
+        <div class="mx-auto h-14 w-14 animate-[im-spin_.9s_linear_infinite] rounded-pill border-[3px] border-green-100" style="border-top-color: var(--color-green-600)" />
+        <p class="mb-0 mt-4 text-[18px] font-bold">{{ momoArrived ? 'Paiement reçu, règlement du loyer…' : 'Paiement du loyer…' }}</p>
+      </div>
+
+      <div v-else-if="pay.step === 'settle-failed'" class="py-1 text-center">
+        <p class="m-0 text-[18px] font-bold">Le loyer n'est pas encore réglé</p>
+        <p v-if="momoArrived" class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
+          Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur « Réessayer », l'argent déjà reçu servira.
+        </p>
+        <p class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[14px] font-semibold text-danger-fg">{{ pay.error }}</p>
+      </div>
+
       <div v-else class="py-1 text-center">
         <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
-        <p class="mb-0 mt-4 text-base font-bold"><span class="font-mono">{{ formatFcfa(paidAmount) }}</span> débités de votre part réservée au logement</p>
-        <p v-if="remainingInvoices.length" class="mx-auto mb-0 mt-2 max-w-[340px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
+        <p class="mb-0 mt-4 text-[18px] font-bold">Loyer de <span class="font-mono">{{ formatFcfa(paidAmount) }}</span> payé</p>
+        <p v-if="remainingInvoices.length" class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
           Il reste {{ remainingInvoices.length }} échéance{{ remainingInvoices.length > 1 ? 's' : '' }} à régler sur ce bail.
         </p>
-        <p v-else class="mx-auto mb-0 mt-2 max-w-[340px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">Votre échéancier est à jour. La quittance de ce loyer est disponible.</p>
-        <p v-if="docError" class="mb-0 mt-2 text-[12.5px] font-semibold text-danger-fg">{{ docError }}</p>
+        <p v-else class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">Votre échéancier est à jour. La quittance de ce loyer est disponible.</p>
+        <p v-if="docError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ docError }}</p>
       </div>
     </template>
 
-    <!-- ===== Recharge : passerelle réelle ===== -->
+    <!-- ===== Recharge volontaire ===== -->
     <template v-else>
-      <template v-if="step === 'amount'">
-        <p v-if="rechargeForRent" class="mb-4 mt-0 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[13px] text-info-fg-deep">
-          Pour payer votre loyer, il manque <span class="font-mono font-bold">{{ formatFcfa(rechargeForRent.missing) }}</span> sur votre part réservée au logement.
-        </p>
+      <template v-if="pay.momo.step === 'idle'">
         <label class="block">
-          <span class="mb-[7px] block text-[12.5px] font-bold">Montant à recharger</span>
+          <span class="mb-[7px] block text-[14px] font-bold">Montant à recharger</span>
           <span class="flex items-baseline gap-2 rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-[15px] py-3">
-            <input :value="amount" inputmode="numeric" placeholder="0" aria-label="Montant à recharger" class="min-w-0 flex-1 border-0 bg-transparent font-mono text-2xl font-bold outline-none" @input="onAmountInput">
-            <span class="font-mono text-sm font-bold text-[var(--text-faint)]">FCFA</span>
+            <input :value="formatMoneyInput(amount)" inputmode="numeric" placeholder="0" aria-label="Montant à recharger" class="min-w-0 flex-1 border-0 bg-transparent font-mono text-2xl font-bold outline-none" @input="onAmountInput">
+            <span class="font-mono text-[15px] font-bold text-[var(--text-faint)]">FCFA</span>
           </span>
         </label>
         <div class="mt-2.5 flex gap-2">
-          <button v-for="p in RECHARGE_PRESETS" :key="p" type="button" class="flex-1 rounded-pill border bg-white py-2 font-mono text-[12.5px] font-bold transition-colors" :class="amountNum === p ? 'border-green-600 text-green-700' : 'border-[var(--border-default)] hover:border-green-600'" @click="amount = String(p)">{{ formatFcfaShort(p) }}</button>
+          <button v-for="p in RECHARGE_PRESETS" :key="p" type="button" class="min-h-11 flex-1 rounded-pill border bg-white font-mono text-[14px] font-bold transition-colors" :class="amountNum === p ? 'border-green-600 text-green-700' : 'border-[var(--border-default)] hover:border-green-600'" @click="amount = String(p)">{{ formatFcfaShort(p) }}</button>
         </div>
         <!-- La recharge alimente directement la tirelire (RecordTransaction type SAVING côté API, pas une étape séparée). -->
-        <p class="mb-0 mt-2.5 text-[12.5px] text-[var(--text-faint)]">Crédité sur votre wallet dès la confirmation et réservé au logement : il paiera un loyer ou une réservation.</p>
-
-        <p class="mb-2 mt-4.5 text-[12.5px] font-bold">Moyen de paiement</p>
-        <DataSkeletonCard v-if="gatewaysState === 'loading'" :height="52" :lines="0" />
-        <p v-else-if="gatewaysState === 'error'" class="m-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger-fg">
-          Les moyens de paiement n'ont pas pu être chargés.
-          <button type="button" class="ml-1 font-bold underline" @click="loadGateways">Réessayer</button>
-        </p>
-        <p v-else-if="!gateways.length" class="m-0 rounded-md border border-dashed border-[var(--border-default)] px-3.5 py-3 text-[13px] text-[var(--text-muted)]">Aucun moyen de paiement n'est ouvert pour l'instant. Réessayez plus tard.</p>
-        <div v-else class="flex flex-col gap-2">
-          <button
-            v-for="g in gateways"
-            :key="g.id"
-            type="button"
-            class="flex items-center gap-3 rounded-md border-[1.5px] bg-white p-3.5 text-left"
-            :class="selectedGatewayId === g.id ? 'border-green-600' : 'border-[var(--border-default)]'"
-            @click="selectedGatewayId = g.id"
-          >
-            <span class="flex-1 text-[13.5px] font-semibold">{{ g.name }}</span>
-            <CoreBadge v-if="g.isTestMode" tone="warn">Test</CoreBadge>
-            <span class="grid h-5 w-5 place-items-center rounded-pill border-2" :class="selectedGatewayId === g.id ? 'border-green-600' : 'border-[var(--border-default)]'">
-              <span class="h-2.5 w-2.5 rounded-pill" :class="selectedGatewayId === g.id ? 'bg-green-600' : 'bg-transparent'" />
-            </span>
-          </button>
-        </div>
-        <label v-if="needsPhone" class="mt-4.5 block">
-          <span class="mb-[7px] block text-[12.5px] font-bold">Numéro Mobile Money à débiter</span>
-          <input v-model="phone" inputmode="tel" placeholder="01 97 00 00 00" class="h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-[15px] font-mono text-[14.5px] outline-none">
-          <span class="mt-[7px] block text-[12.5px] text-[var(--text-faint)]">La demande de paiement arrive sur ce téléphone : validez-la avec votre code secret.</span>
-        </label>
-        <p v-if="rechargeError" class="mb-0 mt-3 text-[12.5px] font-semibold text-danger-fg">{{ rechargeError }}</p>
-        <p v-if="errorMessage" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ errorMessage }}</p>
+        <p class="mb-0 mt-2.5 text-[14px] text-[var(--text-faint)]">Crédité sur votre portefeuille dès la confirmation : il paiera un loyer ou un séjour.</p>
+        <WalletMomoPicker
+          v-model:gateway-id="pay.momo.selectedGatewayId"
+          v-model:phone="pay.momo.phone"
+          class="mt-4.5"
+          :gateways="pay.momo.gateways"
+          :state="pay.momo.gatewaysState"
+          :needs-phone="pay.momo.needsPhone"
+          @reload="pay.momo.loadGateways()"
+        />
+        <p v-if="rechargeError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ rechargeError }}</p>
       </template>
 
-      <div v-else-if="step === 'processing'" class="py-1 text-center">
-        <div v-if="checkoutResult?.mode !== 'redirect'" class="mx-auto h-14 w-14 animate-[im-spin_.9s_linear_infinite] rounded-pill border-[3px] border-green-100" style="border-top-color: var(--color-green-600)" />
-        <div v-else class="mx-auto grid h-14 w-14 place-items-center rounded-pill bg-info-bg text-info-fg"><ExternalLink class="h-6 w-6" :stroke-width="1.9" /></div>
-        <p class="mb-0 mt-4 text-base font-bold">{{ checkoutResult?.mode === 'redirect' ? 'Finalisez le paiement dans l\'onglet ouvert' : 'Confirmez sur votre téléphone' }}</p>
-        <p class="mb-0 mt-1.5 font-mono text-[13px] text-[var(--text-muted)]">{{ formatFcfa(amountNum) }}</p>
-        <!-- `instructions.fr` est un texte destiné aux développeurs pour le mode redirect (vérifié en live : "Redirigez
-             l'utilisateur vers `url`…") — pas une consigne pour l'utilisateur final. On ne l'affiche que hors redirect. -->
-        <p v-if="checkoutResult?.mode !== 'redirect'" class="mx-auto mb-0 mt-2.5 max-w-[320px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">{{ checkoutResult?.instructions?.fr }}</p>
-        <template v-else>
-          <p class="mx-auto mb-0 mt-2.5 max-w-[320px] text-[12.5px] leading-[1.6] text-[var(--text-faint)]">Une fois le paiement terminé dans l'autre onglet, revenez ici.</p>
-          <p v-if="redirectPending" class="mx-auto mb-0 mt-3 max-w-[340px] rounded-md border border-warn-border bg-warn-bg px-3 py-2.5 text-[12.5px] text-warn-fg-deep">
-            FedaPay ne confirme pas encore ce paiement. S'il est terminé, réessayez dans quelques secondes ; sinon, finalisez-le dans l'onglet FedaPay.
-          </p>
-          <p v-if="errorMessage" class="mx-auto mb-0 mt-3 max-w-[340px] text-[12.5px] font-semibold text-danger-fg">{{ errorMessage }}</p>
-        </template>
-      </div>
-
-      <div v-else-if="step === 'error'" class="py-1 text-center">
-        <div class="mx-auto grid h-14 w-14 place-items-center rounded-pill bg-danger-bg text-danger-fg"><X class="h-7 w-7" :stroke-width="2.2" /></div>
-        <p class="mb-0 mt-4 text-base font-bold">Paiement non confirmé</p>
-        <p class="mx-auto mb-0 mt-2.5 max-w-[340px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">{{ errorMessage }}</p>
-      </div>
-
-      <div v-else class="py-1 text-center">
+      <div v-else-if="pay.momo.step === 'done'" class="py-1 text-center">
         <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
-        <p class="mb-0 mt-4 text-base font-bold"><span class="font-mono">{{ formatFcfa(amountNum) }}</span> crédités sur votre wallet</p>
-        <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
-          <template v-if="wallet.state.value === 'success'">Part réservée au logement : <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(wallet.spendable.value) }}</span>.</template>
-          <template v-if="rechargeForRent"> Vous pouvez maintenant régler votre loyer.</template>
+        <p class="mb-0 mt-4 text-[18px] font-bold"><span class="font-mono">{{ formatFcfa(pay.momo.amount) }}</span> crédités sur votre portefeuille</p>
+        <p v-if="pay.wallet.state === 'success'" class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
+          Disponible pour un loyer ou un séjour : <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(pay.wallet.spendable) }}</span>.
         </p>
       </div>
+
+      <WalletMomoWaiting
+        v-else
+        :step="pay.momo.step"
+        :result="pay.momo.result"
+        :amount="pay.momo.amount"
+        :error-message="pay.momo.errorMessage"
+        :popup-blocked="pay.momo.popupBlocked"
+        :checking="pay.momo.checking"
+        @check-again="checkRechargeAgain()"
+      />
     </template>
 
     <template #footer>
       <!-- Loyer -->
-      <div v-if="mode === 'loyer' && step !== 'done'" class="flex gap-2.5">
-        <CoreButton tone="secondary" full-width @click="close">Annuler</CoreButton>
-        <CoreButton v-if="invoiceToPay" full-width :disabled="loading || rentShortfall > 0 || wallet.state.value !== 'success'" @click="submitPayRent">{{ loading ? 'Paiement…' : `Payer ${formatFcfaShort(rentAmount)}` }}</CoreButton>
-      </div>
-      <div v-else-if="mode === 'loyer'" class="flex flex-wrap gap-2.5">
-        <template v-if="nextInvoice">
-          <CoreButton tone="secondary" class="flex-1" @click="close">Plus tard</CoreButton>
-          <CoreButton class="flex-1" @click="payNext">Payer la suivante · {{ formatFcfaShort(Number(nextInvoice.amount)) }}</CoreButton>
-        </template>
-        <template v-else>
-          <CoreButton tone="secondary" class="flex-1" :disabled="doc.loadingKey.value === paidInvoiceId" @click="openReceipt">{{ doc.loadingKey.value === paidInvoiceId ? 'Préparation…' : 'Ouvrir la quittance' }}</CoreButton>
-          <CoreButton class="flex-1" @click="close">Terminé</CoreButton>
-        </template>
-      </div>
+      <template v-if="mode === 'loyer'">
+        <div v-if="pay.step === 'form'" class="flex gap-2.5">
+          <CoreButton tone="secondary" full-width @click="close">Annuler</CoreButton>
+          <CoreButton v-if="invoiceToPay" full-width :disabled="!pay.canPay" @click="pay.start()">
+            {{ pay.ctaLabel }}
+          </CoreButton>
+        </div>
+        <div v-else-if="pay.step === 'momo' && (pay.momo.step === 'error' || pay.momo.step === 'timeout')" class="flex gap-2.5">
+          <CoreButton tone="secondary" full-width @click="close">Fermer</CoreButton>
+          <CoreButton v-if="pay.momo.step === 'error'" full-width @click="pay.backToForm()">Choisir à nouveau</CoreButton>
+        </div>
+        <div v-else-if="pay.step === 'settle-failed'" class="flex gap-2.5">
+          <CoreButton tone="secondary" full-width @click="close">Fermer</CoreButton>
+          <CoreButton full-width @click="pay.settleNow()">Réessayer</CoreButton>
+        </div>
+        <div v-else-if="pay.step === 'done'" class="flex flex-wrap gap-2.5">
+          <template v-if="nextInvoice">
+            <CoreButton tone="secondary" class="flex-1" @click="close">Plus tard</CoreButton>
+            <CoreButton class="flex-1" @click="payNext">Payer la suivante · {{ formatFcfaShort(Number(nextInvoice.amount)) }}</CoreButton>
+          </template>
+          <template v-else>
+            <CoreButton tone="secondary" class="flex-1" :disabled="doc.loadingKey.value === paidInvoiceId" @click="openReceipt">{{ doc.loadingKey.value === paidInvoiceId ? 'Préparation…' : 'Ouvrir la quittance' }}</CoreButton>
+            <CoreButton class="flex-1" @click="close">Terminé</CoreButton>
+          </template>
+        </div>
+      </template>
 
       <!-- Recharge -->
-      <div v-else-if="step === 'amount'" class="flex gap-2.5">
-        <CoreButton tone="secondary" full-width @click="rechargeForRent ? backToRent() : close()">{{ rechargeForRent ? 'Retour au loyer' : 'Annuler' }}</CoreButton>
-        <CoreButton full-width :disabled="!!rechargeError || !amountNum || !selectedGatewayId" @click="submitRecharge">{{ amountNum ? `Recharger ${formatFcfaShort(amountNum)}` : 'Recharger' }}</CoreButton>
-      </div>
-      <CoreButton v-else-if="step === 'processing' && checkoutResult?.mode === 'redirect'" full-width :disabled="loading" @click="confirmRedirectReturn">{{ loading ? 'Vérification…' : "J'ai terminé le paiement" }}</CoreButton>
-      <p v-else-if="step === 'processing'" class="m-0 text-center text-[12.5px] text-[var(--text-faint)]">Gardez cette fenêtre ouverte jusqu'à la confirmation.</p>
-      <div v-else-if="step === 'error'" class="flex gap-2.5">
-        <CoreButton tone="secondary" full-width @click="close">Fermer</CoreButton>
-        <CoreButton v-if="checkoutResult?.mode === 'widget' || !checkoutResult" full-width @click="retryRecharge">Choisir à nouveau</CoreButton>
-      </div>
-      <div v-else class="flex gap-2.5">
-        <template v-if="rechargeForRent">
-          <CoreButton tone="secondary" full-width @click="close">Plus tard</CoreButton>
-          <CoreButton full-width @click="backToRent">Payer mon loyer maintenant</CoreButton>
-        </template>
-        <CoreButton v-else full-width @click="close">Terminé</CoreButton>
-      </div>
+      <template v-else>
+        <div v-if="pay.momo.step === 'idle'" class="flex gap-2.5">
+          <CoreButton tone="secondary" full-width @click="close">Annuler</CoreButton>
+          <CoreButton full-width :disabled="!!rechargeError || !amountNum || pay.momo.gatewaysState !== 'ready'" @click="submitRecharge">{{ amountNum ? `Recharger ${formatFcfaShort(amountNum)}` : 'Recharger' }}</CoreButton>
+        </div>
+        <div v-else-if="pay.momo.step === 'error' || pay.momo.step === 'timeout'" class="flex gap-2.5">
+          <CoreButton tone="secondary" full-width @click="close">Fermer</CoreButton>
+          <CoreButton v-if="pay.momo.step === 'error'" full-width @click="pay.momo.reset()">Choisir à nouveau</CoreButton>
+        </div>
+        <CoreButton v-else-if="pay.momo.step === 'done'" full-width @click="close">Terminé</CoreButton>
+      </template>
     </template>
   </CoreModal>
 </template>

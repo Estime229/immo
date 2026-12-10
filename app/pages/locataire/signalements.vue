@@ -162,7 +162,7 @@ async function writeLandlord(signal: SignalSummary) {
       <CoreButton @click="reportOpen = true"><span class="inline-flex items-center gap-1.5"><Plus class="h-4 w-4" :stroke-width="2.2" />Signaler un problème</span></CoreButton>
     </div>
 
-    <div v-if="flash" class="mb-4.5 flex items-start gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">
+    <div v-if="flash" class="mb-4.5 flex items-start gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">
       <p class="m-0 flex-1">{{ flash }}</p>
       <button type="button" aria-label="Masquer" class="flex-none text-green-900/70 hover:text-green-900" @click="flash = ''"><X class="h-4 w-4" :stroke-width="1.9" /></button>
     </div>
@@ -176,15 +176,23 @@ async function writeLandlord(signal: SignalSummary) {
       <button type="button" class="ml-2 font-bold underline" @click="block.load">Réessayer</button>
     </FeedbackAlertBanner>
 
-    <div v-else-if="block.state.value === 'empty'" class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-12 text-center">
-      <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><TriangleAlert class="h-5 w-5" :stroke-width="1.9" /></div>
-      <p class="m-0 text-[15px] font-bold">Aucun signalement pour l'instant</p>
-      <p class="m-0 max-w-[440px] text-[13.5px] text-[var(--text-muted)]">Une panne, une fuite, un souci dans les parties communes ? Signalez-le : votre propriétaire en reçoit une notification et vous suivez l'avancement ici.</p>
-    </div>
+    <!-- Bouton secondaire : « Signaler un problème » est déjà le bouton plein de l'en-tête. -->
+    <FeedbackEmptyState
+      v-else-if="block.state.value === 'empty'"
+      :icon="TriangleAlert"
+      title="Aucun signalement pour l'instant"
+      description="Une panne, une fuite, un souci dans les parties communes ? Signalez-le : votre propriétaire est prévenu et vous suivez l'avancement ici."
+      action-label="Signaler un problème"
+      action-tone="secondary"
+      @action="reportOpen = true"
+    />
 
-    <p v-else-if="!shown.length" class="m-0 rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[13.5px] text-[var(--text-muted)]">
-      {{ tab === 'active' ? 'Aucun signalement en cours : tout est traité.' : 'Aucun signalement terminé.' }}
-    </p>
+    <FeedbackEmptyState
+      v-else-if="!shown.length"
+      compact
+      :icon="TriangleAlert"
+      :description="tab === 'active' ? 'Aucun signalement en cours : tout est traité.' : 'Aucun signalement terminé.'"
+    />
 
     <template v-else>
       <article v-for="r in shown" :id="`signal-${r.id}`" :key="r.id" class="mb-3.5 rounded-2xl border bg-white p-5.5" :class="focusId === r.id ? 'border-green-600 ring-2 ring-green-600/15' : 'border-[var(--border-subtle)]'" data-testid="signal-card">
@@ -194,11 +202,11 @@ async function writeLandlord(signal: SignalSummary) {
           </div>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="m-0 text-[15px] font-bold tracking-[-.01em]">{{ r.title }}</h2>
+              <h2 class="m-0 text-[16px] font-bold tracking-[-.01em]">{{ r.title }}</h2>
               <CoreBadge :tone="SIGNAL_STATUS_TONE[r.status]">{{ SIGNAL_STATUS_LABEL[r.status] }}</CoreBadge>
               <CoreBadge :tone="PRIO_TONE[r.priority]">{{ PRIO_LABEL[r.priority] }}</CoreBadge>
             </div>
-            <p class="mb-0 mt-1 text-xs text-[var(--text-faint)]">{{ SIGNAL_TYPE_LABEL[r.signal_type] }} · {{ signalPlace(r) }} · déclaré le <span class="font-mono">{{ formatDate(r.created_at) }}</span></p>
+            <p class="mb-0 mt-1 text-[13px] text-[var(--text-faint)]">{{ SIGNAL_TYPE_LABEL[r.signal_type] }} · {{ signalPlace(r) }} · déclaré le <span class="font-mono">{{ formatDate(r.created_at) }}</span></p>
           </div>
         </div>
 
@@ -206,36 +214,36 @@ async function writeLandlord(signal: SignalSummary) {
           <div v-for="(label, i) in TENANT_STEPS" :key="label" class="flex flex-1 items-start">
             <div class="flex flex-col items-start gap-1.5">
               <span class="h-[11px] w-[11px] rounded-pill" :class="tenantStep(r.status) >= i + 1 ? 'bg-green-600' : 'bg-[var(--border-default)]'" />
-              <span class="whitespace-nowrap text-[11px] font-semibold" :class="tenantStep(r.status) === i + 1 ? 'text-green-700' : 'text-[var(--text-faint)]'">{{ label }}</span>
+              <span class="whitespace-nowrap text-[13px] font-semibold" :class="tenantStep(r.status) === i + 1 ? 'text-green-700' : 'text-[var(--text-faint)]'">{{ label }}</span>
             </div>
             <div v-if="i < TENANT_STEPS.length - 1" class="mx-1.5 mt-1.5 h-0.5 flex-1" :class="tenantStep(r.status) > i + 1 ? 'bg-green-600' : 'bg-[var(--border-subtle)]'" />
           </div>
         </div>
 
-        <p class="mb-0 mt-4 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ r.description }}</p>
-        <p v-if="r.assigned_to" class="mb-0 mt-2.5 text-[13px] text-[var(--text-muted)]">Intervenant prévu : <strong>{{ r.assigned_to }}</strong></p>
+        <p class="mb-0 mt-4 text-[15px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ r.description }}</p>
+        <p v-if="r.assigned_to" class="mb-0 mt-2.5 text-[14px] text-[var(--text-muted)]">Intervenant prévu : <strong>{{ r.assigned_to }}</strong></p>
 
         <div v-if="r.attachment_count > 0 || canAddAttachments(r)" class="mt-3.5 flex flex-wrap gap-2">
           <button
             v-for="i in r.attachment_count"
             :key="i"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[12.5px] font-bold text-sand-900 disabled:opacity-60"
+            class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[14px] font-bold text-sand-900 disabled:opacity-60"
             :disabled="openingAttachment === `${r.id}-${i - 1}`"
             @click="openAttachment(r, i - 1)"
           ><Paperclip class="h-3.5 w-3.5" :stroke-width="1.9" />{{ openingAttachment === `${r.id}-${i - 1}` ? 'Ouverture…' : `Photo ${i}` }}</button>
-          <label v-if="canAddAttachments(r)" class="inline-flex cursor-pointer items-center gap-1.5 rounded-pill border border-dashed border-[var(--border-default)] bg-white px-3.5 py-2 text-[12.5px] font-bold text-green-700" :class="{ 'pointer-events-none opacity-60': uploadingId === r.id }">
+          <label v-if="canAddAttachments(r)" class="inline-flex cursor-pointer items-center gap-1.5 rounded-pill border border-dashed border-[var(--border-default)] bg-white px-3.5 py-2 text-[14px] font-bold text-green-700" :class="{ 'pointer-events-none opacity-60': uploadingId === r.id }">
             <Camera class="h-3.5 w-3.5" :stroke-width="1.9" />{{ uploadingId === r.id ? 'Envoi…' : 'Ajouter une photo' }}
             <input type="file" accept="image/*" class="hidden" :disabled="uploadingId === r.id" @change="addPhoto(r, $event)">
           </label>
         </div>
 
-        <div v-if="r.status === 'resolved'" class="mt-4 rounded-md border border-ok-border bg-ok-bg px-3.5 py-3 text-[13.5px] text-green-900">
+        <div v-if="r.status === 'resolved'" class="mt-4 rounded-md border border-ok-border bg-ok-bg px-3.5 py-3 text-[15px] text-green-900">
           <p class="m-0 font-bold">Résolu selon le propriétaire<template v-if="r.resolved_at"> le <span class="font-mono">{{ formatDate(r.resolved_at) }}</span></template></p>
           <p v-if="r.resolution_notes" class="mb-0 mt-1 [overflow-wrap:anywhere]">« {{ r.resolution_notes }} »</p>
-          <p class="mb-0 mt-1.5 text-[12.5px]">Le problème persiste ? Écrivez-lui : il peut rouvrir le signalement.</p>
+          <p class="mb-0 mt-1.5 text-[14px]">Le problème persiste ? Écrivez-lui : il peut rouvrir le signalement.</p>
         </div>
-        <p v-else-if="r.resolution_notes" class="mb-0 mt-4 rounded-md border border-info-border bg-info-bg px-3.5 py-3 text-[13.5px] text-info-fg-deep">
+        <p v-else-if="r.resolution_notes" class="mb-0 mt-4 rounded-md border border-info-border bg-info-bg px-3.5 py-3 text-[15px] text-info-fg-deep">
           <strong>Note du propriétaire :</strong> {{ r.resolution_notes }}
         </p>
 
@@ -256,7 +264,7 @@ async function writeLandlord(signal: SignalSummary) {
           </CoreButton>
           <CoreButton v-if="canTenantCancel(r) && confirmCancelId !== r.id" size="sm" tone="ghost" @click="confirmCancelId = r.id">Annuler le signalement</CoreButton>
         </div>
-        <p v-if="errors[r.id]" class="mb-0 mt-2.5 text-[13px] font-semibold text-danger-fg">{{ errors[r.id] }}</p>
+        <p v-if="errors[r.id]" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ errors[r.id] }}</p>
       </article>
     </template>
   </div>

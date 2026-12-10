@@ -1,45 +1,62 @@
 <script setup lang="ts">
-import { ArrowRight, ClipboardCheck, Lock, LogOut, PiggyBank } from '@lucide/vue'
+import { ArrowRight, ClipboardCheck, Lock, LogOut, ShieldCheck, Smartphone } from '@lucide/vue'
+import { verificationLink } from '~/utils/kycStatus'
 
 definePageMeta({ layout: 'locataire' })
 
-/** Fiches pratiques — chaque phrase décrit ce que l'application fait réellement aujourd'hui. */
-const GUIDE_CARDS = [
+/**
+ * Page Aide du locataire : WhatsApp d'abord, puis des fiches de deux phrases au plus. Chaque phrase
+ * décrit ce que l'application fait aujourd'hui, limites comprises.
+ */
+const { canAct: identityVerified } = useVerification()
+const ALL_CARDS = [
   {
-    icon: Lock,
-    title: 'La caution séquestrée',
-    text: "Payée à l'entrée, elle est détenue par Bayo pendant tout le bail : ni vous ni le propriétaire n'y avez accès. Sa restitution en fin de bail, après l'état des lieux de sortie, n'est pas encore gérée dans l'application.",
-    link: { label: 'Mes cautions', to: '/locataire/wallet' }
+    icon: Smartphone,
+    title: 'Payer le loyer ou un séjour',
+    text: "Appuyez sur « Payer » : le paiement se fait par Mobile Money (MTN ou Moov), sans recharger avant. L'argent déjà sur votre portefeuille sert en premier.",
+    link: { label: 'Ma location', to: '/locataire/bail' }
   },
   {
-    icon: PiggyBank,
-    title: 'La part réservée au logement',
-    text: "C'est la part de votre solde réservée au logement. Elle seule sert à payer un loyer, une entrée dans les lieux ou une réservation : un solde disponible ne suffit pas. Une recharge Mobile Money la crédite directement.",
-    link: { label: 'Mon wallet', to: '/locataire/wallet' }
+    icon: ShieldCheck,
+    title: 'Vérifier mon identité',
+    text: "Une pièce d'identité suffit. On vous la demande au moment de visiter, de candidater ou de réserver.",
+    link: { label: 'Vérifier', to: verificationLink('/locataire/guide') },
+    kyc: true
+  },
+  {
+    icon: Lock,
+    title: 'La caution gardée par Bayo',
+    text: "Payée avec l'avance, elle est gardée par Bayo pendant tout le bail : ni vous ni le propriétaire n'y touchez. Sa restitution ne se fait pas encore dans l'application.",
+    link: { label: 'Mes cautions', to: '/locataire/wallet' }
   },
   {
     icon: ClipboardCheck,
     title: "L'état des lieux",
-    text: "Préparé par le propriétaire, signé des deux côtés à l'entrée : il sert de référence à la sortie, où chaque élément est comparé à son état d'entrée. Ne signez pas un état des lieux qui ne correspond pas à ce que vous constatez.",
+    text: "Signé des deux côtés à l'entrée, il sert de référence à la sortie. Ne signez pas s'il ne correspond pas à ce que vous voyez.",
     link: { label: 'Mes états des lieux', to: '/locataire/edl' }
   },
   {
     icon: LogOut,
     title: 'Le préavis',
-    text: "Donner son préavis est une déclaration d'intention : le bail ne s'arrête pas aussitôt et les loyers restent dus jusqu'à la fin du préavis prévu au bail (3 mois par défaut). Vous pouvez l'annuler tant que le bail est en cours.",
-    link: { label: 'Mon bail', to: '/locataire/bail' }
+    text: "Le préavis ne met pas fin au bail tout de suite : le loyer reste dû jusqu'à sa fin (3 mois par défaut). Vous pouvez l'annuler tant que le bail court.",
+    link: { label: 'Ma location', to: '/locataire/bail' }
   }
 ]
+/* La fiche « Vérifier mon identité » disparaît une fois l'identité vérifiée. */
+const HELP_CARDS = computed(() => ALL_CARDS.filter(c => !('kyc' in c) || !identityVerified.value))
 </script>
 
 <template>
-  <div class="grid max-w-[880px] animate-[im-fade_.3s_ease_backwards] grid-cols-1 gap-4.5 sm:grid-cols-2">
-    <LayoutGuideRestore space="locataire" home="/locataire" class="sm:col-span-2" />
-    <section v-for="g in GUIDE_CARDS" :key="g.title" class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
-      <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><component :is="g.icon" class="h-5 w-5" :stroke-width="1.9" /></div>
-      <h2 class="mb-0 mt-3.5 text-[15px] font-bold">{{ g.title }}</h2>
-      <p class="mb-0 mt-1.5 flex-1 text-[13.5px] leading-[1.6] text-[var(--text-muted)]">{{ g.text }}</p>
-      <NuxtLink :to="g.link.to" class="mt-3.5 inline-flex items-center gap-1 self-start text-[12.5px] font-bold text-green-700">{{ g.link.label }} <ArrowRight class="h-3.5 w-3.5" :stroke-width="1.9" /></NuxtLink>
-    </section>
+  <div class="max-w-[880px] animate-[im-fade_.3s_ease_backwards]">
+    <LayoutHelpCard class="mb-4.5" />
+    <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
+      <section v-for="g in HELP_CARDS" :key="g.title" class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><component :is="g.icon" class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" /></div>
+        <h2 class="mb-0 mt-3.5 text-[16px] font-bold">{{ g.title }}</h2>
+        <p class="mb-0 mt-1.5 flex-1 text-[15px] leading-[1.6] text-[var(--text-muted)]">{{ g.text }}</p>
+        <NuxtLink :to="g.link.to" class="mt-3.5 inline-flex min-h-11 items-center gap-1 self-start text-[15px] font-bold text-green-700">{{ g.link.label }} <ArrowRight class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /></NuxtLink>
+      </section>
+    </div>
+    <LayoutGuideRestore space="locataire" home="/locataire" class="mt-4.5" />
   </div>
 </template>

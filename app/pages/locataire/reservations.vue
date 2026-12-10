@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, Lock, MessageSquare, Search, X } from '@lucide/vue'
+import { CalendarDays, Lock, MessageSquare, X } from '@lucide/vue'
 import type { BookingActionResult, BookingSummary } from '~/types/tenant'
 import type { DocumentResult } from '~/composables/usePdfDocument'
 import { deriveHoldCountdown } from '~/utils/bookingHold'
@@ -26,10 +26,10 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
 
 type TabKey = 'pay' | 'upcoming' | 'past' | 'cancelled'
 const TABS: { key: TabKey; label: string; phases: BookingPhase[]; empty: string }[] = [
-  { key: 'pay', label: 'À payer', phases: ['hold'], empty: 'Aucune réservation en attente de paiement.' },
+  { key: 'pay', label: 'À payer', phases: ['hold'], empty: 'Aucun séjour en attente de paiement.' },
   { key: 'upcoming', label: 'À venir', phases: ['upcoming', 'ongoing'], empty: 'Aucun séjour à venir.' },
-  { key: 'past', label: 'Terminées', phases: ['past'], empty: 'Aucun séjour terminé.' },
-  { key: 'cancelled', label: 'Annulées', phases: ['cancelled', 'hold_expired'], empty: 'Aucune réservation annulée.' }
+  { key: 'past', label: 'Terminés', phases: ['past'], empty: 'Aucun séjour terminé.' },
+  { key: 'cancelled', label: 'Annulés', phases: ['cancelled', 'hold_expired'], empty: 'Aucun séjour annulé.' }
 ]
 const TAB_KEYS = TABS.map(t => t.key)
 const tab = ref<TabKey>('upcoming')
@@ -60,6 +60,11 @@ function focusFromQuery() {
   if (target) {
     tab.value = TABS.find(t => t.phases.includes(phaseOf(target)))?.key ?? 'upcoming'
     nextTick(() => document.getElementById(`booking-${target.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+    // `?pay=1` (« Payer » du tableau de bord ou de « Mes démarches ») : la fenêtre de paiement s'ouvre tout de suite.
+    if (route.query.pay === '1') {
+      if (phaseOf(target) === 'hold') payingBooking.value = target
+      router.replace({ query: { ...route.query, pay: undefined } })
+    }
   } else if (typeof route.query.tab === 'string' && TAB_KEYS.includes(route.query.tab as TabKey)) {
     tab.value = route.query.tab as TabKey
   } else {
@@ -116,7 +121,7 @@ async function cancelBooking(b: BookingSummary) {
   try {
     await bookingsApi.cancel(b.id)
     confirmCancelId.value = null
-    flash.value = `Réservation annulée : les dates du ${formatDate(b.check_in)} au ${formatDate(b.check_out)} sont libérées. Rien n'a été débité.`
+    flash.value = `Séjour annulé : les dates du ${formatDate(b.check_in)} au ${formatDate(b.check_out)} sont libérées. Rien n'a été débité.`
     await block.load()
   } catch (e) {
     actionError.value = e instanceof ApiRequestError ? errorText(e.mapped, 'Annulation impossible.') : 'Annulation impossible.'
@@ -128,7 +133,7 @@ async function onPaidCancelled(b: BookingSummary, r: BookingActionResult) {
   cancelPaid.value = null
   actionError.value = ''
   const kept = r.refund?.host_kept_amount ?? 0
-  flash.value = `Séjour annulé : ${formatFcfa(r.refund?.refunded_amount ?? 0)} remboursés sur votre portefeuille${kept > 0 ? ` (la première nuit, ${formatFcfa(kept)}, reste à l'hôte)` : ''}. Les dates du ${formatDate(b.check_in)} au ${formatDate(b.check_out)} sont libérées.`
+  flash.value = `Séjour annulé : ${formatFcfa(r.refund?.refunded_amount ?? 0)} remboursés sur votre portefeuille${kept > 0 ? ` (la première nuit, ${formatFcfa(kept)}, reste au propriétaire)` : ''}. Les dates du ${formatDate(b.check_in)} au ${formatDate(b.check_out)} sont libérées.`
   await block.load()
 }
 async function contactHost(b: BookingSummary) {
@@ -182,7 +187,7 @@ async function downloadReceipt(b: BookingSummary) {
       <FormsSegmentedControl class="w-max [&>button]:whitespace-nowrap max-sm:[&>button]:px-3" :model-value="tab" :options="tabOptions" size="sm" @update:model-value="setTab" />
     </div>
 
-    <div v-if="flash" class="mb-4.5 flex items-start gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">
+    <div v-if="flash" class="mb-4.5 flex items-start gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">
       <p class="m-0 flex-1">{{ flash }}</p>
       <button type="button" aria-label="Masquer" class="flex-none text-green-900/70 hover:text-green-900" @click="flash = ''"><X class="h-4 w-4" :stroke-width="1.9" /></button>
     </div>
@@ -192,17 +197,31 @@ async function downloadReceipt(b: BookingSummary) {
     </div>
 
     <FeedbackAlertBanner v-else-if="block.state.value === 'error'" tone="danger">
-      Impossible de charger vos réservations pour le moment.
+      Impossible de charger vos séjours pour le moment.
       <button type="button" class="ml-2 font-bold underline" @click="block.load">Réessayer</button>
     </FeedbackAlertBanner>
 
     <template v-else>
-      <p v-if="actionError" class="mb-3.5 mt-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[13px] font-semibold text-danger-fg">{{ actionError }}</p>
-      <div v-if="!rows.length" class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center">
-        <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><CalendarDays class="h-5 w-5" :stroke-width="1.9" /></div>
-        <p class="m-0 text-[13.5px] text-[var(--text-muted)]">{{ block.items.value.length ? TABS.find(t => t.key === tab)?.empty : 'Aucune réservation pour l\'instant. Les séjours à la nuit réservés sur Bayo apparaissent ici, avec leur reçu.' }}</p>
-        <NuxtLink v-if="tab === 'upcoming' || tab === 'pay'" to="/recherche?mode=nuit" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-2 text-[13px] font-bold text-sand-900"><Search class="h-4 w-4" :stroke-width="1.9" />Trouver un logement à la nuit</NuxtLink>
-      </div>
+      <p v-if="actionError" class="mb-3.5 mt-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ actionError }}</p>
+      <!-- Aucun séjour du tout : l'écran vide complet ; un onglet vide seulement : la version réduite. -->
+      <FeedbackEmptyState
+        v-if="!block.items.value.length"
+        :icon="CalendarDays"
+        title="Aucun séjour pour l'instant"
+        description="Les séjours réservés sur Bayo apparaissent ici, avec leur reçu."
+        action-label="Trouver un séjour"
+        to="/recherche?mode=nuit"
+        suggest
+      />
+      <FeedbackEmptyState
+        v-else-if="!rows.length"
+        compact
+        :icon="CalendarDays"
+        :description="TABS.find(t => t.key === tab)?.empty"
+        :action-label="tab === 'upcoming' || tab === 'pay' ? 'Trouver un séjour' : undefined"
+        to="/recherche?mode=nuit"
+        action-tone="secondary"
+      />
 
       <article
         v-for="b in rows"
@@ -215,20 +234,20 @@ async function downloadReceipt(b: BookingSummary) {
           <div class="flex min-w-0 flex-1 items-center gap-4">
             <div class="flex h-[60px] w-[60px] flex-none flex-col items-center justify-center rounded-md bg-green-50">
               <span class="font-mono text-xl font-bold leading-none text-green-800">{{ dayOf(b.check_in) }}</span>
-              <span class="mt-0.5 text-[11px] font-bold uppercase text-green-700">{{ monthOf(b.check_in) }}</span>
+              <span class="mt-0.5 text-[13px] font-bold uppercase text-green-700">{{ monthOf(b.check_in) }}</span>
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
-                <p class="m-0 text-[15px] font-bold tracking-[-.01em]">{{ b.unit?.name ?? 'Logement retiré de la plateforme' }}</p>
+                <p class="m-0 text-[16px] font-bold tracking-[-.01em]">{{ b.unit?.name ?? 'Logement retiré de la plateforme' }}</p>
                 <CoreBadge :tone="PHASE_TONE[phaseOf(b)]">{{ PHASE_LABEL[phaseOf(b)] }}</CoreBadge>
                 <CoreBadge v-if="b.extended_from_booking_id" tone="info">Prolongation</CoreBadge>
               </div>
-              <p class="mb-0 mt-1 text-[13px] text-[var(--text-muted)]">
+              <p class="mb-0 mt-1 text-[14px] text-[var(--text-muted)]">
                 <span class="font-mono">{{ formatDate(b.check_in) }} – {{ formatDate(b.check_out) }}</span> · {{ b.nights }} nuit{{ b.nights > 1 ? 's' : '' }}
               </p>
               <p class="mb-0 mt-1.5 font-mono text-base font-bold text-green-900">
                 {{ formatFcfa(paidOf(b)) }}
-                <span v-if="Number(b.discount_amount ?? 0) > 0" class="ml-1.5 font-body text-[12px] font-semibold text-ok-fg">dont −{{ formatFcfa(Number(b.discount_amount)) }} de réduction</span>
+                <span v-if="Number(b.discount_amount ?? 0) > 0" class="ml-1.5 font-body text-[13px] font-semibold text-ok-fg">dont −{{ formatFcfa(Number(b.discount_amount)) }} de réduction</span>
               </p>
             </div>
           </div>
@@ -240,7 +259,7 @@ async function downloadReceipt(b: BookingSummary) {
             </template>
             <template v-else-if="phaseOf(b) === 'upcoming' || phaseOf(b) === 'ongoing' || phaseOf(b) === 'past'">
               <CoreButton v-if="b.landlord_id && phaseOf(b) !== 'past'" size="sm" tone="ghost" :disabled="busyId === b.id" @click="contactHost(b)">
-                <span class="inline-flex items-center gap-1.5"><MessageSquare class="h-4 w-4" :stroke-width="1.9" />Écrire à l'hôte</span>
+                <span class="inline-flex items-center gap-1.5"><MessageSquare class="h-4 w-4" :stroke-width="1.9" />Écrire au propriétaire</span>
               </CoreButton>
               <CoreButton v-if="canExtend(b, now)" size="sm" tone="secondary" @click="extendingBooking = b">Prolonger</CoreButton>
               <CoreButton size="sm" tone="secondary" :disabled="receiptLoadingId === b.id" @click="downloadReceipt(b)">{{ receiptLoadingId === b.id ? '…' : 'Reçu' }}</CoreButton>
@@ -250,14 +269,14 @@ async function downloadReceipt(b: BookingSummary) {
 
         <div v-if="phaseOf(b) === 'hold' && holdOf(b)" class="mt-3.5 inline-flex items-center gap-2.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2">
           <span class="h-[7px] w-[7px] animate-[im-pulse_1.2s_infinite] rounded-pill bg-danger-fg" />
-          <p class="m-0 text-[12.5px] font-bold text-danger-fg">Dates gardées encore <span class="font-mono">{{ holdOf(b)?.minutesRemaining }}</span> min — payez pour les confirmer.</p>
+          <p class="m-0 text-[14px] font-bold text-danger-fg">Dates gardées encore <span class="font-mono">{{ holdOf(b)?.minutesRemaining }}</span> min — payez pour les confirmer.</p>
         </div>
-        <p v-if="phaseOf(b) === 'hold_expired'" class="mb-0 mt-3 text-xs text-[var(--text-faint)]">Le délai de paiement de 15 minutes est dépassé : les dates ont été libérées.</p>
+        <p v-if="phaseOf(b) === 'hold_expired'" class="mb-0 mt-3 text-[13px] text-[var(--text-faint)]">Le délai de paiement de 15 minutes est dépassé : les dates ont été libérées.</p>
 
         <div v-if="b.retained_amount" class="mt-3.5 flex items-start gap-2.5 rounded-md border border-[var(--border-escrow)] bg-[var(--surface-escrow)] px-3.5 py-2.5">
           <Lock class="mt-px h-4 w-4 flex-none text-clay-700" :stroke-width="1.9" />
-          <p class="m-0 text-[12.5px] text-clay-900">
-            <strong class="font-mono">{{ formatFcfaShort(Number(b.retained_amount)) }}</strong> gardés par Bayo jusqu'à votre départ{{ b.retention_released_at ? ` — versés à l'hôte le ${formatDate(b.retention_released_at)}` : '' }}<template v-if="b.unit?.requires_booking_inventory && !b.retention_released_at">, après l'état des lieux d'arrivée</template>.
+          <p class="m-0 text-[14px] text-clay-900">
+            <strong class="font-mono">{{ formatFcfaShort(Number(b.retained_amount)) }}</strong> retenus par Bayo jusqu'à votre départ{{ b.retention_released_at ? ` — versés au propriétaire le ${formatDate(b.retention_released_at)}` : '' }}<template v-if="b.unit?.requires_booking_inventory && !b.retention_released_at">, après l'état des lieux d'arrivée</template>.
           </p>
         </div>
 
@@ -265,8 +284,8 @@ async function downloadReceipt(b: BookingSummary) {
           v-if="confirmCancelId === b.id"
           class="mt-3.5"
           tone="danger"
-          message="Libérer ces dates ? La réservation est annulée ; rien n'a été débité."
-          confirm-label="Annuler la réservation"
+          message="Libérer ces dates ? Le séjour est annulé ; rien n'a été débité."
+          confirm-label="Annuler le séjour"
           cancel-label="Garder"
           :loading="busyId === b.id"
           @confirm="cancelBooking(b)"
@@ -274,9 +293,9 @@ async function downloadReceipt(b: BookingSummary) {
         />
 
         <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-sand-200 pt-3">
-          <NuxtLink v-if="b.unit?.property_id" :to="`/biens/${b.unit.property_id}`" class="text-[12.5px] font-bold text-green-700">Voir l'annonce</NuxtLink>
-          <NuxtLink v-if="(phaseOf(b) === 'upcoming' || phaseOf(b) === 'ongoing') && b.unit?.requires_booking_inventory" to="/locataire/edl" class="text-[12.5px] font-bold text-green-700">État des lieux d'arrivée</NuxtLink>
-          <button v-if="phaseOf(b) === 'upcoming'" type="button" class="text-[12.5px] font-semibold text-[var(--text-muted)] underline" @click="cancelPaid = b">Annuler ce séjour</button>
+          <NuxtLink v-if="b.unit?.property_id" :to="`/biens/${b.unit.property_id}`" class="text-[14px] font-bold text-green-700">Voir l'annonce</NuxtLink>
+          <NuxtLink v-if="(phaseOf(b) === 'upcoming' || phaseOf(b) === 'ongoing') && b.unit?.requires_booking_inventory" to="/locataire/edl" class="text-[14px] font-bold text-green-700">État des lieux d'arrivée</NuxtLink>
+          <button v-if="phaseOf(b) === 'upcoming'" type="button" class="text-[14px] font-semibold text-[var(--text-muted)] underline" @click="cancelPaid = b">Annuler ce séjour</button>
         </div>
       </article>
     </template>

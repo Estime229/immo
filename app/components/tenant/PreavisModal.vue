@@ -79,31 +79,31 @@ async function submit() {
 <template>
   <CoreModal :open="open" :title="step === 'form' ? 'Donner mon préavis' : 'Préavis enregistré'" width="460px" @close="close">
     <template v-if="step === 'form'">
-      <p class="m-0 text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
+      <p class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
         Vous indiquez à votre propriétaire que vous quitterez le logement. Le bail continue jusqu'à la date de départ : les loyers restent dus jusque-là.
       </p>
       <div class="mt-4 grid grid-cols-2 gap-3">
         <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
           <p class="m-0 font-mono text-xl font-bold tracking-[-.02em] text-green-900">{{ noticeMonths }} mois</p>
-          <p class="mb-0 mt-1.5 text-[11.5px] text-[var(--text-muted)]">Préavis prévu au bail</p>
+          <p class="mb-0 mt-1.5 text-[13px] text-[var(--text-muted)]">Préavis prévu au bail</p>
         </div>
         <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
-          <p class="m-0 font-mono text-[15px] font-bold leading-7 text-green-900">{{ formatDate(plannedDeparture) }}</p>
-          <p class="mb-0 mt-1.5 text-[11.5px] text-[var(--text-muted)]">Départ prévu</p>
+          <p class="m-0 font-mono text-[16px] font-bold leading-7 text-green-900">{{ formatDate(plannedDeparture) }}</p>
+          <p class="mb-0 mt-1.5 text-[13px] text-[var(--text-muted)]">Départ prévu</p>
         </div>
       </div>
-      <p class="mb-0 mt-3 text-[12.5px] leading-[1.55] text-[var(--text-faint)]">
+      <p class="mb-0 mt-3 text-[14px] leading-[1.55] text-[var(--text-faint)]">
         Votre propriétaire reçoit une notification. Le logement redevient réservable à partir de cette date. Vous pourrez annuler ce préavis tant que le bail est en cours.
       </p>
-      <p v-if="errorMessage" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
     </template>
     <div v-else class="py-1 text-center">
       <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
       <p v-if="departure" class="mb-0 mt-4 text-base font-bold">Départ prévu le <span class="font-mono">{{ formatDate(departure) }}</span></p>
-      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[13.5px] leading-[1.55] text-[var(--text-muted)]">
+      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
         Votre propriétaire en a reçu la notification. Convenez avec lui de la date de l'état des lieux de sortie.
       </p>
-      <p v-if="writeError" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">{{ writeError }}</p>
+      <p v-if="writeError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ writeError }}</p>
     </div>
 
     <template #footer>
