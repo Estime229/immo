@@ -4,6 +4,7 @@ import type { HousingRequestResponse, HousingRequestSummary } from '~/types/tena
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { REQUEST_FREQUENCY_LABEL, budgetFit, requestBudgetLabel } from '~/utils/housingRequest'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{ request: HousingRequestSummary }>()
 const emit = defineEmits<{ close: []; closed: [] }>()
@@ -12,7 +13,7 @@ const housingRequestsApi = useHousingRequestsApi()
 const refData = useReferenceData()
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /* ---- Critères (libellés des référentiels, chargés à l'ouverture) ---- */

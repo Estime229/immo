@@ -73,9 +73,14 @@ export function monthGrid(m: MonthRef): (string | null)[][] {
   return weeks
 }
 
-/** « 16 oct. 2026 » */
+/** Jour du mois à afficher devant un mois en lettres : « 1er », puis « 2 », « 3 »… */
+function dayOfMonth(iso: string) {
+  const d = Number(iso.slice(8, 10))
+  return d === 1 ? '1er' : String(d)
+}
+/** « 16 oct. 2026 », « 1er nov. 2026 » */
 export function formatDayShort(iso: string) {
-  return `${Number(iso.slice(8, 10))} ${MONTHS_SHORT[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`
+  return `${dayOfMonth(iso)} ${MONTHS_SHORT[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`
 }
 /** « 16/10/2026 » */
 export function formatDayNumeric(iso: string) {
@@ -84,7 +89,7 @@ export function formatDayNumeric(iso: string) {
 /** « vendredi 16 octobre 2026 » — pour les lecteurs d'écran. */
 export function formatDayLong(iso: string) {
   const weekday = WEEKDAYS_LONG[(new Date(toMs(iso)).getUTCDay() + 6) % 7]
-  return `${weekday} ${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`
+  return `${weekday} ${dayOfMonth(iso)} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`
 }
 
 export interface RangeRules {

@@ -5,6 +5,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { interventionPhase, missionTitle, PHASE_LABEL_ARTISAN, PHASE_TONE, requesterRoleLabel, requesterRoleNoun } from '~/utils/artisanRequests'
 import { useArtisanProfile } from '~/composables/useArtisanProfile'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'artisan' })
 
@@ -189,7 +190,7 @@ function mapsLink(r: ArtisanRequestSummary) {
   return u?.gps_latitude && u?.gps_longitude ? `https://www.google.com/maps?q=${u.gps_latitude},${u.gps_longitude}` : null
 }
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(iso, { day: 'numeric', month: 'short' })
 }
 
 /* ---- États de l'onglet affiché ---- */

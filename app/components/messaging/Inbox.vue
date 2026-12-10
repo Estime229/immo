@@ -11,6 +11,7 @@ import type { ConversationSummary, MessageItem } from '~/types/messaging'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { attachmentKind, mergeMessages, myReaction, newIncoming, QUICK_REACTIONS, quoteExcerpt, reactionChips, validateAttachment } from '~/utils/messaging'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{ space: 'locataire' | 'pro' | 'artisan' }>()
 
@@ -76,7 +77,7 @@ const filteredThreads = computed(() => {
 })
 
 function formatThreadTime(c: ConversationSummary) {
-  return new Date(c.last_message?.created_at ?? c.updated_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(c.last_message?.created_at ?? c.updated_at, { day: 'numeric', month: 'short' })
 }
 function formatMsgTime(iso: string) {
   return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })

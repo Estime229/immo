@@ -6,6 +6,7 @@ import { deriveHoldCountdown } from '~/utils/bookingHold'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { PHASE_LABEL, PHASE_TONE, bookingPhase, canExtend, type BookingPhase } from '~/utils/bookings'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'locataire' })
 
@@ -83,10 +84,10 @@ watch(() => route.query.tab, t => { if (typeof t === 'string' && TAB_KEYS.includ
 onMounted(() => useLandlordReservationsBadge().markAllSeen())
 
 function formatDate(iso: string) {
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 function dayOf(iso: string) { return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit' }) }
-function monthOf(iso: string) { return new Date(iso).toLocaleDateString('fr-FR', { month: 'short' }) }
+function monthOf(iso: string) { return frDate(iso, { month: 'short' }) }
 function holdOf(b: BookingSummary) { return deriveHoldCountdown(b.expires_at, now.value) }
 function paidOf(b: BookingSummary) { return Number(b.total_price) - Number(b.discount_amount ?? 0) }
 

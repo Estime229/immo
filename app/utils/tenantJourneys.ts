@@ -4,6 +4,7 @@ import { leasePhase } from './leases'
 import { REQUEST_FREQUENCY_LABEL, requestBudgetLabel } from './housingRequest'
 import { visitDate, visitExpired } from './visits'
 import { bookingPayLink, leaseEntryLink, leaseSignLink } from './tenantLinks'
+import { frDate } from '~/utils/dates'
 
 /**
  * « Mes démarches » (audit « utilisateur le moins instruit », #8) : au lieu de quatre rubriques
@@ -59,7 +60,7 @@ function stepsOf(labels: readonly string[], current: number, opts: { skipped?: n
 }
 
 function dayLabel(iso: string): string {
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'long' })
 }
 /** « 10 h », « 10 h 30 » : l'heure comme on la dit. */
 function timeLabel(iso: string): string {
@@ -68,7 +69,7 @@ function timeLabel(iso: string): string {
   return `${d.getHours()} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`
 }
 function dayTimeLabel(iso: string): string {
-  return `${new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${timeLabel(iso)}`
+  return `${frDate(iso, { weekday: 'long', day: 'numeric', month: 'long' })} à ${timeLabel(iso)}`
 }
 
 /* ------------------------------------------------------------------ */

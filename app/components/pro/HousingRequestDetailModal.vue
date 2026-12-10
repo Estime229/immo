@@ -4,6 +4,7 @@ import type { HousingRequestOpenItem } from '~/types/tenant'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { REQUEST_FREQUENCY_LABEL, budgetFit, daysAgoLabel, requestBudgetLabel, type AnsweredEntry } from '~/utils/housingRequest'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{
   request: HousingRequestOpenItem
@@ -18,7 +19,7 @@ const refData = useReferenceData()
 
 const requesterName = computed(() => props.request.requester_display_name ?? 'Locataire')
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /* ---- Critères renvoyés par l'API (jamais affichés avant le Lot 47 au-delà du budget et de la fréquence) ---- */

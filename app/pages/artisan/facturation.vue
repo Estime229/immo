@@ -4,6 +4,7 @@ import type { DocumentResult } from '~/composables/usePdfDocument'
 import type { ArtisanRequestSummary } from '~/types/artisan'
 import { interventionPhase } from '~/utils/artisanRequests'
 import { useArtisanProfile } from '~/composables/useArtisanProfile'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'artisan' })
 
@@ -83,10 +84,10 @@ function missionLink(r: ArtisanRequestSummary) {
   return `/artisan/missions?tab=${tab}&request=${r.id}`
 }
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 function formatLong(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  return frDate(iso, { day: 'numeric', month: 'long' })
 }
 
 const somethingFailed = computed(() => wallet.state.value === 'error' || missionsBlock.state.value === 'error' || withdrawals.state.value === 'error' || !!history.value?.failed)

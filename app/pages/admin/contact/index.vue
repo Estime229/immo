@@ -6,6 +6,7 @@
  */
 import { ChevronDown, Mail, Search } from '@lucide/vue'
 import { contactReplyHref, type ContactMessage } from '~/composables/useContact'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: 'manage:contact' })
 
@@ -91,10 +92,10 @@ function shortDate(iso: string) {
   const today = new Date()
   return d.toDateString() === today.toDateString()
     ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
+    : frDate(d, { day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
 }
 function longDate(iso: string) {
-  return new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return frDate(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 /* ---------- Traiter puis passer au suivant ---------- */

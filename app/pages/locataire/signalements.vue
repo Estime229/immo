@@ -6,6 +6,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { validateAttachment } from '~/utils/messaging'
 import { canAddAttachments, canTenantCancel, isActiveSignal, signalPlace, SIGNAL_STATUS_LABEL, SIGNAL_STATUS_TONE, SIGNAL_TYPE_LABEL, sortSignals, TENANT_STEPS, tenantStep } from '~/utils/signals'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'locataire' })
 
@@ -70,7 +71,7 @@ const TYPE_ICON: Partial<Record<SignalType, Component>> = {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 const errors = ref<Record<string, string>>({})

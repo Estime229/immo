@@ -15,6 +15,7 @@ import {
   buildActivityFeed, buildNextSteps, findLateLeaseInvoice, findUpcomingLeaseInvoice, inventorySignSteps, upcomingRentStepKey,
   type DashboardStepKind, type LeaseInvoiceInfo
 } from '~/utils/tenantDashboard'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'locataire' })
 
@@ -67,7 +68,7 @@ const guideSteps = computed<GuideStep[]>(() => {
 })
 
 function formatDate(iso: string) {
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'short' })
 }
 
 /* ---- Loyer : bannière de retard, sinon carte « Prochain loyer » ---- */

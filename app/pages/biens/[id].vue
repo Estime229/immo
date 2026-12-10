@@ -17,6 +17,7 @@ import { personName } from '~/utils/avatar'
 import { classifyRental, displayPrice, mapLimited } from '~/utils/rentalMode'
 import { displayName } from '~/utils/displayName'
 import { groupFeatures, hasFeatureCategories, type FeatureRefEntry } from '~/utils/featureGroups'
+import { frDate } from '~/utils/dates'
 
 const route = useRoute()
 const router = useRouter()
@@ -271,7 +272,7 @@ async function loadOwner(ownerId: string) {
 watch(() => property.value?.owner_id, id => { if (id) loadOwner(id) })
 
 function formatMemberSince(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  return frDate(iso, { month: 'long', year: 'numeric' })
 }
 
 /* ---- Tarification et disponibilité réelles de l'unité sélectionnée ----
@@ -386,7 +387,7 @@ const stayProblem = computed(() => {
     ?? (rangeHitsBlock(checkIn.value, checkOut.value, availabilityBlocks.value) ? 'Une partie de ces dates est déjà prise : choisissez une période sans jour barré.' : null)
 })
 function shortDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(iso, { day: 'numeric', month: 'short' })
 }
 
 /* ---- Coûts d'entrée réels (longue durée) — depuis les champs réels de l'unité, jamais des constantes ---- */
@@ -590,7 +591,7 @@ function onCandidatureCreated(r: RentalRequestSummary) {
   myRequests.value = [r, ...myRequests.value]
 }
 function shortDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  return frDate(iso, { day: 'numeric', month: 'long' })
 }
 
 /* ---- Demander une visite (longue durée uniquement — pas de sens pour une réservation courte durée déjà datée) ---- */
@@ -877,7 +878,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
                 <CoreAvatar :name="personName(r.reviewer.first_name, r.reviewer.last_name) || 'Locataire'" :avatar-url="r.reviewer.avatar_url" :size="36" color="var(--color-green-600)" />
                 <div class="min-w-0 flex-1">
                   <p class="m-0 truncate text-[15px] font-bold">{{ personName(r.reviewer.first_name, r.reviewer.last_name) || 'Locataire' }}</p>
-                  <p class="mb-0 mt-px text-[13px] text-[var(--text-faint)]">{{ new Date(r.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) }}</p>
+                  <p class="mb-0 mt-px text-[13px] text-[var(--text-faint)]">{{ frDate(r.created_at, { month: 'long', year: 'numeric' }) }}</p>
                 </div>
                 <span class="inline-flex items-center gap-1 rounded-pill bg-sand-100 px-2.5 py-1 font-mono text-[13px] font-bold"><Star class="h-3.5 w-3.5 fill-current text-clay-500" :stroke-width="1.6" />{{ r.rating }}</span>
               </div>

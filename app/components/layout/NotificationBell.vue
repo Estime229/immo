@@ -2,6 +2,7 @@
 import { Bell } from '@lucide/vue'
 import { localizeNotification } from '~/composables/useNotificationsApi'
 import { notificationTarget } from '~/utils/housingRequest'
+import { frDate } from '~/utils/dates'
 
 const route = useRoute()
 const notificationsApi = useNotificationsApi()
@@ -49,7 +50,7 @@ async function markAll() {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return frDate(iso, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 /** Ferme le panneau au clic extérieur. */

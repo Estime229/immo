@@ -4,6 +4,7 @@ import type { AvailabilityBlock, BillingFrequency, LandlordWaitlistEntry, Proper
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { PERIOD_NIGHTS, addDays, isDayBlocked, quoteStay, syncedBasePrice, unusedTiers, validatePrice, type UnusedTier } from '~/utils/stayPricing'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -23,7 +24,7 @@ function localIso(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 function fmtDay(iso: string) {
-  return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(`${iso.slice(0, 10)}T12:00:00`, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 const todayIso = localIso(new Date())
 
@@ -404,7 +405,7 @@ const shownMonth = computed(() => {
   const d = new Date()
   return new Date(d.getFullYear(), d.getMonth() + monthOffset.value, 1)
 })
-const monthLabel = computed(() => shownMonth.value.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }))
+const monthLabel = computed(() => frDate(shownMonth.value, { month: 'long', year: 'numeric' }))
 const calendarCells = computed(() => {
   const m = shownMonth.value
   const firstWeekday = (m.getDay() + 6) % 7

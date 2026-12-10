@@ -15,6 +15,7 @@ import {
 } from '~/composables/useProperty'
 import { PROPERTY_CHARACTERISTICS } from '~/utils/propertyForm'
 import { preciseLocation, toCoordinate } from '~/utils/geo'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{ property: PropertyDetail; refs: PropertyRefs; canEdit: boolean }>()
 const emit = defineEmits<{ saved: [] }>()
@@ -43,7 +44,7 @@ const equipments = computed(() => Object.entries(props.property.characteristics 
   }))
 
 function formatDate(iso: string | null | undefined) {
-  return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
+  return iso ? frDate(iso, { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
 }
 
 const facts = computed(() => {

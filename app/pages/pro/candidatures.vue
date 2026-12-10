@@ -6,6 +6,7 @@ import { errorText } from '~/utils/apiErrors'
 import { leasePhase, LEASE_PHASE_LABEL } from '~/utils/leases'
 import { visitDate } from '~/utils/visits'
 import { acceptancePreview, CANDIDATURE_LABEL, CANDIDATURE_TONE, conflictingLease, draftLeaseFor, groupByUnit, leaseStartIfAccepted, visitOf } from '~/utils/rentalRequests'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -91,7 +92,7 @@ function hasContact(r: RentalRequestSummary) {
 }
 function formatDate(iso: string | null | undefined) {
   if (!iso) return ''
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 function visitLine(r: RentalRequestSummary): { text: string; tone: 'ok' | 'warn' | 'neutral' } {
   const v = visitOf(visits.value, r.tenant_id, r.unit_id)

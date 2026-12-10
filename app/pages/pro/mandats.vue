@@ -5,6 +5,7 @@ import type { UserRole } from '~/types/auth'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { agentName, inTeam, MANDATE_STATUS, mandateClosed, mandatorName, mandatorTeam, propertiesOfAgent } from '~/utils/team'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -171,7 +172,7 @@ function contactOf(m: Mandate) {
   return [m.agent?.email, m.agent?.phone_number].filter(v => v && v !== agentName(m)).join(' · ')
 }
 function since(m: Mandate) {
-  return new Date(m.status === 'pending' ? m.created_at : m.updated_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(m.status === 'pending' ? m.created_at : m.updated_at, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 const ORDER = ['pending', 'active', 'revoked', 'rejected']
 const managedSorted = computed(() => [...managed.value].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status)))

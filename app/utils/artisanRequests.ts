@@ -1,4 +1,5 @@
 import type { ArtisanOffer, ArtisanRequestSummary } from '../types/artisan'
+import { frDate } from '~/utils/dates'
 
 /**
  * Phase réelle d'une intervention (Lot 54). L'API a six statuts ; un litige
@@ -156,6 +157,6 @@ export function warrantyLine(r: Pick<ArtisanRequestSummary, 'warranty_expires_at
   if (!r.warranty_expires_at) return null
   const end = new Date(r.warranty_expires_at)
   const days = Math.ceil((end.getTime() - now.getTime()) / 86400000)
-  const date = end.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  const date = frDate(end, { day: 'numeric', month: 'long' })
   return days > 0 ? `garantie jusqu'au ${date} (${days} j restant${days > 1 ? 's' : ''})` : `garantie terminée le ${date}`
 }

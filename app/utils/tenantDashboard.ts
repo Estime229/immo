@@ -2,6 +2,7 @@ import { invoiceView, sortInvoices } from './leases'
 import { bookingPhase } from './bookings'
 import type { BookingSummary, HousingRequestSummary, LeaseInvoice, LeaseSummary, NotificationItem, SignalSummary, WaitlistEntry } from '../types/tenant'
 import { bookingPayLink, leaseEntryLink, leaseSignLink } from './tenantLinks'
+import { frDate } from '~/utils/dates'
 
 /** Une échéance et son bail : de quoi ouvrir le paiement (`/locataire/bail?lease=…&pay=…`). */
 export interface LeaseInvoiceInfo {
@@ -88,7 +89,7 @@ export interface DashboardStep {
 }
 
 function shortDay(iso: string) {
-  return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(`${iso.slice(0, 10)}T12:00:00`, { day: 'numeric', month: 'short' })
 }
 
 /**

@@ -2,6 +2,7 @@
 import { Check } from '@lucide/vue'
 import { invoiceView, nextPayableInvoice } from '~/utils/leases'
 import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
+import { frDate } from '~/utils/dates'
 
 const { open, mode, invoiceId, closePay } = usePaymentModal()
 const { activeLease, reload: reloadLeases } = useTenantLeases()
@@ -10,7 +11,7 @@ const wallet = useTenantWallet()
 const doc = useOpenDocument()
 
 function formatDay(iso: string) {
-  return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return frDate(`${iso.slice(0, 10)}T12:00:00`, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /** Facture choisie dans l'échéancier, sinon la plus ancienne encore due — avant : la première non payée dans l'ordre de l'API, soit la plus récente. */

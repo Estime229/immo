@@ -5,6 +5,7 @@
  */
 import { ChevronRight, Plus, Search, X } from '@lucide/vue'
 import { ADMIN_ROLE_LABELS, E164_PHONE, USER_STATUS, normalizePhone, userKycBadge, userRolesLabel, type AdminUserRole, type UserListItem, type UserStatus } from '~/composables/useUsers'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: 'view:users' })
 
@@ -135,7 +136,7 @@ const rows = computed(() => users.value.map(u => {
 }))
 
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /* ---------- Création d'un compte ---------- */

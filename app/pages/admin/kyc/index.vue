@@ -6,6 +6,7 @@
  */
 import { Search } from '@lucide/vue'
 import { fetchSubmittedKycQueue, KYC_QUEUE_MAX_PAGES, KYC_QUEUE_QUERY, userRolesLabel, type KycStatus, type SubmittedKycQueue, type UserListItem, type UsersSortQuery } from '~/composables/useUsers'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: 'manage:kyc' })
 
@@ -126,7 +127,7 @@ function displayName(u: UserListItem) {
   return personName(u.first_name, u.last_name) || u.email
 }
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 /** Date utile selon l'onglet : dépôt du dossier, ou décision. */
 function dossierLine(u: UserListItem): string {

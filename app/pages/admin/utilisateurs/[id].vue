@@ -19,6 +19,7 @@ import {
   type UserTransaction
 } from '~/composables/useUsers'
 import type { RbacRole } from '~/composables/useRbac'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: 'view:users' })
 
@@ -112,10 +113,10 @@ const kycLink = computed(() => (user.value && hasPermission('manage:kyc') && (ha
 const LANG: Record<string, string> = { fr: 'Français', en: 'Anglais' }
 
 function formatDate(iso?: string | null) {
-  return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+  return iso ? frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 }
 function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 const since = computed(() => {

@@ -8,6 +8,7 @@ import { ArrowRight, ExternalLink, FileText, Home, ImageOff, UserRound } from '@
 import { PRIORITY_LABELS, PRIORITY_OPTIONS, PRIORITY_TONE, SIGNAL_TYPE_LABELS, STATUS_LABELS, STATUS_TONE, type SignalItem, type SignalPriority } from '~/composables/useSignals'
 import { isQueuedSignal, nextQueuedSignal, SIGNAL_KINDS, SIGNAL_TYPE_ICON, signalAttachmentCount, signalHistory, signalPersonName, type SignalKind } from '~/utils/adminSignals'
 import { isStaleTransition, landlordActions, signalPlace, type LandlordSignalAction } from '~/utils/signals'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{ kind: SignalKind }>()
 const cfg = computed(() => SIGNAL_KINDS[props.kind])
@@ -167,10 +168,10 @@ const unitFacts = computed(() => {
 })
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 </script>
 

@@ -5,6 +5,7 @@ import type { RefEntry } from '~/types/reference'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { canCancel, canReview, interventionPhase, PHASE_LABEL_REQUESTER, PHASE_TONE } from '~/utils/artisanRequests'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -110,7 +111,7 @@ function targetArtisanName(r: ArtisanRequestSummary) {
   return name || 'un artisan'
 }
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 function toggleExpand(r: ArtisanRequestSummary) {

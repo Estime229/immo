@@ -5,6 +5,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { requesterRoleNoun } from '~/utils/artisanRequests'
 import { useArtisanProfile } from '~/composables/useArtisanProfile'
+import { frDate } from '~/utils/dates'
 
 /**
  * « Marquer terminée » : étape de vérification (mission, part retenue), puis ce qui se passe
@@ -40,7 +41,7 @@ const missionName = computed(() => {
   return r ? `${tradeLabel(r.trade_reference_id)} — ${r.unit?.name ?? 'Logement'}` : ''
 })
 const warrantyEnd = computed(() => (result.value?.warranty_expires_at
-  ? new Date(result.value.warranty_expires_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  ? frDate(result.value.warranty_expires_at, { day: 'numeric', month: 'long', year: 'numeric' })
   : null))
 
 function close() {

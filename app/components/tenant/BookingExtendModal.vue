@@ -6,6 +6,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { minExtensionCheckOut } from '~/utils/bookings'
 import { quoteStay } from '~/utils/stayPricing'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{ booking: BookingSummary }>()
 const emit = defineEmits<{ close: []; extended: []; pay: [segment: BookingSummary] }>()
@@ -45,7 +46,7 @@ async function submit() {
   errorMessage.value = ''
   if (!newCheckOut.value || newCheckOut.value < minDate.value) {
     errorMessage.value = minStay.value && minStay.value > 1
-      ? `Ce logement se loue au minimum ${minStay.value} nuits : choisissez un départ à partir du ${new Date(`${minDate.value}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.`
+      ? `Ce logement se loue au minimum ${minStay.value} nuits : choisissez un départ à partir du ${frDate(`${minDate.value}T12:00:00`, { day: 'numeric', month: 'long' })}.`
       : 'Choisissez une nouvelle date de départ.'
     return
   }
@@ -73,7 +74,7 @@ function close() {
 }
 
 function longDay(iso: string) {
-  return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  return frDate(`${iso.slice(0, 10)}T12:00:00`, { day: 'numeric', month: 'long' })
 }
 </script>
 

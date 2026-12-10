@@ -2,6 +2,7 @@
 import { ArrowUpRight } from '@lucide/vue'
 import type { WithdrawalStatus } from '~/types/wallet'
 import { displayBeninPhone, withdrawalMethodLabel } from '~/utils/wallet'
+import { frDate } from '~/utils/dates'
 
 /** Historique des retraits, commun aux trois espaces (Lot 55) — la méthode arrive en minuscules (`mtn_momo`) et s'affichait brute. */
 /** `quietError` : la page affiche elle-même un bandeau d'erreur unique (audit D7) ; ici, une ligne grise. */
@@ -16,7 +17,7 @@ const STATUS: Record<WithdrawalStatus, { label: string; tone: 'warn' | 'ok' | 'd
   cancelled: { label: 'Annulée', tone: 'neutral' }
 }
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /** Confirmation en ligne avant annulation (#83/#84) — id de la demande en cours de confirmation, '' sinon. */

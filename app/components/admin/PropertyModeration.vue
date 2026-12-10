@@ -12,6 +12,7 @@ import {
   suspendedUnitsCount,
   type PropertyDetail
 } from '~/composables/useProperty'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{
   property: PropertyDetail
@@ -36,7 +37,7 @@ const unitsCount = computed(() => props.property.units?.length ?? 0)
 const ownerLabel = computed(() => props.ownerName || 'Le propriétaire')
 
 function formatDate(iso: string | null | undefined) {
-  return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+  return iso ? frDate(iso, { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 }
 
 const reason = ref('')

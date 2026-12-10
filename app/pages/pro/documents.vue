@@ -4,6 +4,7 @@ import type { Component } from 'vue'
 import type { DocumentResult } from '~/composables/usePdfDocument'
 import type { InventoryDetail } from '~/types/tenant'
 import { missionTitle } from '~/utils/artisanRequests'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -95,7 +96,7 @@ onMounted(load)
 
 function fmtDate(iso: string | null) {
   if (!iso) return ''
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /* ---- Recherche et filtre, gardés dans l'URL (?q=, ?type=) ---- */

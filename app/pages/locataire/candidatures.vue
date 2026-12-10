@@ -5,6 +5,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { CANDIDATURE_LABEL, CANDIDATURE_TONE, draftLeaseFor } from '~/utils/rentalRequests'
 import { leasePhase } from '~/utils/leases'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'locataire' })
 
@@ -86,7 +87,7 @@ async function confirmWithdraw(r: RentalRequestSummary) {
 
 function formatDate(iso: string | null) {
   if (!iso) return ''
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 function listingLink(r: RentalRequestSummary) {
   const pid = r.unit?.property_id ?? r.unit?.property?.id

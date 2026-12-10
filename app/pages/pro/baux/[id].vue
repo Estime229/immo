@@ -9,6 +9,7 @@ import {
 } from '~/utils/leases'
 import { CONTRACT_TYPE_HELP, CONTRACT_TYPE_HINT, CONTRACT_TYPE_LABEL, CONTRACT_TYPES, contractTypeLabel } from '~/utils/leaseDraft'
 import { awaitingMySignature, INVENTORY_STATUS_LABEL, pickInventory } from '~/utils/inventories'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -55,7 +56,7 @@ const rentSuffix = computed(() => RENT_SUFFIX[lease.value?.billing_frequency ?? 
 function formatDate(iso: string | null | undefined, withTime = false) {
   if (!iso) return ''
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso)
-  const day = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  const day = frDate(d, { day: 'numeric', month: 'long', year: 'numeric' })
   return withTime ? `${day} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : day
 }
 

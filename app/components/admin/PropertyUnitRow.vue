@@ -12,6 +12,7 @@ import {
   type PropertyRefs,
   type PropertyUnit
 } from '~/composables/useProperty'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{
   unit: PropertyUnit
@@ -59,7 +60,7 @@ const summary = computed(() => {
 })
 
 function formatDate(iso: string | null | undefined) {
-  return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+  return iso ? frDate(iso, { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 }
 function months(n: number | null) {
   return n != null ? `${n} mois` : ''

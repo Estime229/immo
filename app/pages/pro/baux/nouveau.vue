@@ -8,6 +8,7 @@ import { depositExceedsCap, RENT_SUFFIX, startDateWarning, validateLeaseForm } f
 import {
   CONTRACT_TYPE_HELP, CONTRACT_TYPE_HINT, CONTRACT_TYPE_LABEL, CONTRACT_TYPES, leaseFormMissing, leaseTenantCandidates, type TenantCandidate
 } from '~/utils/leaseDraft'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -206,7 +207,7 @@ async function submit() {
 }
 
 function fmtDate(iso: string) {
-  return iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+  return iso ? frDate(`${iso}T12:00:00`, { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 }
 </script>
 

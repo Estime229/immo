@@ -1,5 +1,6 @@
 import { ADMIN_ROLE_LABELS, type AdminUserRole } from './useUsers'
 import { personName } from '~/utils/avatar'
+import { frDate } from '~/utils/dates'
 
 export interface AuditLogUser {
   id: string
@@ -247,7 +248,7 @@ export function formatAuditValue(key: string, value: unknown): string {
     if (key === 'status') return STATUS_LABELS[value] ?? value
     if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
       const d = new Date(value)
-      if (!Number.isNaN(d.getTime())) return d.toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      if (!Number.isNaN(d.getTime())) return frDate(d, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     }
     return truncate(value)
   }
@@ -462,7 +463,7 @@ export function groupAuditByDay(entries: AuditLogEntry[], now = new Date()) {
     const key = dayKey(d)
     let group = groups.find(g => g.key === key)
     if (!group) {
-      const long = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })
+      const long = frDate(d, { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })
       const label = key === today ? `Aujourd'hui · ${long}` : key === yesterday ? `Hier · ${long}` : long
       group = { key, label, entries: [] }
       groups.push(group)

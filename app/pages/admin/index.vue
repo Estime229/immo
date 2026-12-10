@@ -7,6 +7,7 @@
 import { ArrowRight, CircleCheck } from '@lucide/vue'
 import { ADMIN_ROLE_LABELS, type AdminStats, type UserListItem } from '~/composables/useUsers'
 import type { AdminCounts } from '~/composables/useAdminCounts'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin' })
 
@@ -117,7 +118,7 @@ function displayName(u: UserListItem) {
   return personName(u.first_name, u.last_name) || u.email
 }
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(iso, { day: 'numeric', month: 'short' })
 }
 </script>
 

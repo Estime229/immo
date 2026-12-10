@@ -3,6 +3,7 @@ import type { ArtisanOffer, ArtisanRequestSummary } from '~/types/artisan'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { isMine, OFFER_STATUS, paymentSplit, pendingOffer, requesterRoleNoun, validateOffer } from '~/utils/artisanRequests'
+import { frDate } from '~/utils/dates'
 
 /**
  * Négociation d'une intervention, commune aux deux espaces (Lot 54). L'API
@@ -112,7 +113,7 @@ function who(o: ArtisanOffer) {
   return otherLabel.value
 }
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(iso, { day: 'numeric', month: 'short' })
 }
 </script>
 

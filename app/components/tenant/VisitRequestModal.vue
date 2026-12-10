@@ -4,6 +4,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { validateVisitSlot, visitTimeSlots } from '~/utils/visits'
 import { verificationLink } from '~/utils/kycStatus'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{ unitId: string; unitName: string }>()
 const route = useRoute()
@@ -35,7 +36,7 @@ const uncertain = ref(false)
 const slotError = computed(() => validateVisitSlot(date.value, time.value))
 const chosenLabel = computed(() => {
   if (!date.value) return ''
-  const label = new Date(`${date.value}T${time.value}:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  const label = frDate(`${date.value}T${time.value}:00`, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
   return label.charAt(0).toUpperCase() + label.slice(1)
 })
 

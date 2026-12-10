@@ -3,6 +3,7 @@ import { ArrowRight, CalendarClock, ImageOff, MapPin, Search } from '@lucide/vue
 import { findLateLeaseInvoice, findUpcomingLeaseInvoice } from '~/utils/tenantDashboard'
 import { recentListingLink } from '~/utils/recentActivity'
 import { displayName } from '~/utils/displayName'
+import { frDate } from '~/utils/dates'
 
 /**
  * « Reprendre où vous en étiez » en tête de l'accueil, pour un utilisateur connecté (audit Airbnb F7) :
@@ -34,7 +35,7 @@ function pay() {
   navigateTo(info ? `/locataire/bail?lease=${info.lease.id}&pay=${info.invoice.id}` : '/locataire/bail')
 }
 function formatDate(iso: string) {
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'long' })
 }
 
 const search = computed(() => recent.data.value.search)

@@ -3,6 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, Search } from '@lucide/vue'
 import type { WalletTransaction } from '~/types/wallet'
 import { transactionTypeLabel } from '~/utils/transactionLabels'
 import { transactionStatusBadge } from '~/utils/wallet'
+import { frDate } from '~/utils/dates'
 
 /**
  * Historique du wallet, commun aux espaces locataire et pro (Lot 55 : le
@@ -69,7 +70,7 @@ const filtered = computed(() => transactions.value.filter(t => {
 const rows = computed(() => filtered.value.map(t => ({ t, badge: transactionStatusBadge(t.status) })))
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 </script>
 

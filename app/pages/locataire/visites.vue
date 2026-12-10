@@ -4,6 +4,7 @@ import type { VisitSummary } from '~/types/tenant'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { visitBucket, visitDate, visitExpired, visitMoved } from '~/utils/visits'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'locataire' })
 
@@ -70,10 +71,10 @@ function dayOf(iso: string) {
   return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit' })
 }
 function monthOf(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { month: 'short' })
+  return frDate(iso, { month: 'short' })
 }
 function whenOf(iso: string) {
-  const label = new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  const label = frDate(iso, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 

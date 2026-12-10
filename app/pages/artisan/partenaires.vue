@@ -3,6 +3,7 @@ import { Handshake, MailOpen } from '@lucide/vue'
 import type { ArtisanPartnership } from '~/types/artisan'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'artisan' })
 
@@ -32,7 +33,7 @@ function managerKind(p: ArtisanPartnership) {
   return p.manager_role === 'agency' ? 'Agence' : p.manager_role === 'landlord' ? 'Propriétaire' : p.manager_role === 'agent' ? 'Agent immobilier' : 'Gestionnaire'
 }
 function formatLong(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 const busyId = ref<string | null>(null)

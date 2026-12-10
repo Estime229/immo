@@ -5,6 +5,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { bookingPhase } from '~/utils/bookings'
 import { awaitingMySignature, compareItem, entryStates, exitDegradations, INVENTORY_STATUS_LABEL, INVENTORY_STATUS_TONE, INVENTORY_TYPE_LABEL, inventoryChanged, itemStateLabel, itemStateTone, meterConsumption, pickInventory } from '~/utils/inventories'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'locataire' })
 
@@ -28,7 +29,7 @@ const bookingsFailed = ref(false)
 const openId = ref<string | null>(null)
 
 function shortDate(iso: string) {
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'short' })
 }
 
 async function loadLease() {
@@ -195,7 +196,7 @@ async function openPdf(inv: InventoryDetail) {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 </script>
 

@@ -5,6 +5,7 @@ import type { LandlordSignalAction } from '~/utils/signals'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { isActiveSignal, isStaleTransition, landlordActions, signalAuthor, signalPlace, SIGNAL_STATUS_LABEL, SIGNAL_STATUS_TONE, SIGNAL_TYPE_LABEL, sortSignals } from '~/utils/signals'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -81,7 +82,7 @@ const PRIO_LABEL: Record<SignalPriority, string> = { urgent: 'Urgent', high: 'É
 const ACCENT: Record<SignalPriority, string> = { urgent: 'border-l-4 border-l-danger-fg', high: 'border-l-4 border-l-clay-500', medium: 'border-l-4 border-l-[var(--border-default)]', low: 'border-l-4 border-l-[var(--border-default)]' }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 const errors = ref<Record<string, string>>({})

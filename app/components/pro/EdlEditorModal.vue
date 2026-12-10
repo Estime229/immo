@@ -8,6 +8,7 @@ import {
   INVENTORY_STATUS_LABEL, inventoryChanged, inventoryEditable, itemStateLabel, meterConsumption, nextRoomName, pickInventory, presetRoom,
   ROOM_PRESETS, roomsFromEntry, validateInventoryForSend
 } from '~/utils/inventories'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{
   inventory: InventoryDetail | null
@@ -224,7 +225,7 @@ function close(force = false) {
 const statusLine = computed(() => {
   const d = detail.value
   if (!d) return ''
-  if (d.status === 'signed') return `Signé par les deux parties${d.signed_at ? ` le ${new Date(d.signed_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.`
+  if (d.status === 'signed') return `Signé par les deux parties${d.signed_at ? ` le ${frDate(d.signed_at, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}.`
   if (d.status === 'pending_signature') {
     if (d.landlord_signature && !d.tenant_signature) return `Vous avez signé — en attente de la signature de ${otherName.value}.`
     if (d.tenant_signature && !d.landlord_signature) return `${otherName.value.charAt(0).toUpperCase()}${otherName.value.slice(1)} a signé — à vous.`

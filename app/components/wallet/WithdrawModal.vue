@@ -5,6 +5,7 @@ import { errorText } from '~/utils/apiErrors'
 import type { WithdrawalMethod } from '~/types/wallet'
 import { displayBeninPhone, normalizeBeninPhone, validateWithdrawal, walletBreakdown, withdrawalMethodLabel, WITHDRAW_MIN } from '~/utils/wallet'
 import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
+import { frDate } from '~/utils/dates'
 
 /**
  * Retrait Mobile Money, commun aux espaces locataire, pro et artisan (Lot 55) —
@@ -110,7 +111,7 @@ async function submit() {
         <p class="m-0 font-bold">Un retrait est déjà en attente</p>
         <p class="mb-0 mt-1.5">
           <span class="font-mono">{{ formatFcfa(Number(withdrawals.pending.value.amount)) }}</span> vers {{ withdrawalMethodLabel(withdrawals.pending.value.method) }} <span class="font-mono">{{ displayBeninPhone(withdrawals.pending.value.phone_number) }}</span>,
-          demandé le {{ new Date(withdrawals.pending.value.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) }}.
+          demandé le {{ frDate(withdrawals.pending.value.created_at, { day: 'numeric', month: 'long' }) }}.
           Une seule demande à la fois : vous pourrez en faire une nouvelle dès qu'elle sera traitée, ou après l'avoir annulée.
         </p>
       </div>

@@ -4,6 +4,7 @@ import type { LandlordStats } from '~/types/landlord'
 import type { GuideStep } from '~/components/layout/GuideChecklist.vue'
 import { alertTarget, severityCountLabel } from '~/utils/proAlerts'
 import { verificationLink } from '~/utils/kycStatus'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -68,7 +69,7 @@ const revenue = computed(() => {
   const max = Math.max(1, ...months.map(m => m.revenue))
   return months.map((m, i) => ({
     h: `${Math.round((m.revenue / max) * 100)}%`,
-    month: new Date(`${m.month}-01T12:00:00`).toLocaleDateString('fr-FR', { month: 'short' }),
+    month: frDate(`${m.month}-01T12:00:00`, { month: 'short' }),
     amount: formatFcfa(m.revenue),
     current: i === months.length - 1
   }))

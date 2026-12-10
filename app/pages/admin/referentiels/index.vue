@@ -11,6 +11,7 @@ import type { City, Country, Neighborhood } from '~/composables/useLocation'
 import { BASE_CURRENCY, currencyName, type Currency } from '~/composables/useCurrencies'
 import { isValidReferenceCode, referenceCodeFrom, type ReferenceItem } from '~/composables/useReferences'
 import type { Permission } from '~/composables/useAdminLevels'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: ['manage:location', 'manage:currency', 'manage:references'] })
 
@@ -31,7 +32,7 @@ function errorMessage(e: unknown, fallback: string) {
   return e instanceof Error && e.message ? e.message : fallback
 }
 function formatDay(iso?: string) {
-  return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+  return iso ? frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 }
 
 /* ---------- Familles ---------- */

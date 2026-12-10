@@ -5,6 +5,7 @@ import type { GuideStep } from '~/components/layout/GuideChecklist.vue'
 import { verificationLink } from '~/utils/kycStatus'
 import { interventionPhase, missionTitle, PHASE_LABEL_ARTISAN } from '~/utils/artisanRequests'
 import { useArtisanProfile } from '~/composables/useArtisanProfile'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'artisan' })
 
@@ -72,7 +73,7 @@ function missionLink(r: ArtisanRequestSummary) {
   return `/artisan/missions?tab=encours&request=${r.id}`
 }
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(iso, { day: 'numeric', month: 'short' })
 }
 
 /* Un seul bandeau d'erreur pour la page (audit D7) : « Réessayer » relance chaque bloc en échec. */

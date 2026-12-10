@@ -5,6 +5,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { cancelUnpaidState, leasePhase, LEASE_PHASE_LABEL, LEASE_PHASE_TONE, noticeDepartureDate, RENT_SUFFIX } from '~/utils/leases'
 import { overdueSummary } from '~/utils/leaseOverdue'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -51,7 +52,7 @@ function periodLine(l: { start_date: string; end_date?: string | null }) {
   return l.start_date.slice(0, 10) <= new Date().toISOString().slice(0, 10) ? `depuis le ${fmtDate(l.start_date)}` : `à partir du ${fmtDate(l.start_date)}`
 }
 function fmtDate(iso: string) {
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /**

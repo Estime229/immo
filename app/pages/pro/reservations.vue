@@ -5,6 +5,7 @@ import type { LandlordBookingSummary, PromoCodeSummary } from '~/types/landlordB
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { PHASE_LABEL, PHASE_TONE, bookingPhase, hostAmounts, type BookingPhase } from '~/utils/bookings'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -102,7 +103,7 @@ function tenantName(b: LandlordBookingSummary) {
 }
 /** « À payer » est la formulation du locataire : côté hôte, c'est lui qui attend le paiement. */
 const HOST_PHASE_LABEL: Record<BookingPhase, string> = { ...PHASE_LABEL, hold: 'Paiement en attente' }
-function fmtDate(iso: string) { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) }
+function fmtDate(iso: string) { return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }) }
 function fmtFcfa(v: string) { return `${Number(v).toLocaleString('fr-FR')} F` }
 
 /* ---- Codes promo : résolution du nom du bien/unité pour l'affichage de la portée ---- */

@@ -4,6 +4,7 @@ import type { InviteResult, MyTeam, RolePreset, TeamRegistry } from '~/types/tea
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { ENFORCED_PERMISSIONS, groupPermissions, inviteDelivery, inviteLink, inviteOutcome, validateInvite } from '~/utils/team'
+import { frDate } from '~/utils/dates'
 
 /**
  * Invitation d'un membre. Depuis les correctifs du 06/10/2026 (#4, #74), l'API
@@ -62,7 +63,7 @@ function toggle(list: string[], v: string) {
 }
 
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  return frDate(iso, { day: 'numeric', month: 'long' })
 }
 
 async function submit() {

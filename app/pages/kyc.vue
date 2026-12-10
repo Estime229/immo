@@ -11,6 +11,7 @@ import { UPLOAD_ACCEPT_ATTR, UPLOAD_HINT, checkUploadFile, prepareUpload } from 
 import { mergeIdSides } from '~/utils/idCardImage'
 import { verificationStage } from '~/utils/kycStatus'
 import { asStep, blockReason, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, missingSides, nextStep, prevStep, progressIndex, PROGRESS_SEGMENTS, ROLE_DOCS, SIDE_LABEL, type IdSide, type IdTypeKey, type KycStep } from '~/utils/kycWizard'
+import { frDate } from '~/utils/dates'
 
 /**
  * Vérification du compte, en étapes (refonte dans l'esprit d'Airbnb) : une
@@ -230,7 +231,7 @@ async function previewDoc(id: string) {
   previewingId.value = null
 }
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /* ---- Étape « coordonnées » ---- */

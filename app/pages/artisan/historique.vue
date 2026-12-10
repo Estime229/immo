@@ -3,6 +3,7 @@ import { ArrowRight, Star } from '@lucide/vue'
 import type { ArtisanRequestSummary, ArtisanReview } from '~/types/artisan'
 import { computeRatingBars, reviewerName } from '~/utils/artisanReviews'
 import { useArtisanProfile } from '~/composables/useArtisanProfile'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'artisan' })
 
@@ -59,7 +60,7 @@ const score = computed(() => artisan.profile.value?.reputation_score ?? null)
 const count = computed(() => artisan.profile.value?.review_count ?? 0)
 
 function formatMonth(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 </script>
 

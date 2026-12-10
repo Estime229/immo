@@ -8,6 +8,7 @@ import { errorText } from '~/utils/apiErrors'
 import { ROLE_LABELS, roleHomePath } from '~/utils/roleRoutes'
 import { classifyRental, displayPrice, mapLimited, modeFromCard, type RentalMode } from '~/utils/rentalMode'
 import { recallSearch } from '~/utils/searchPill'
+import { frDate } from '~/utils/dates'
 
 const route = useRoute()
 const router = useRouter()
@@ -154,7 +155,7 @@ onMounted(() => {
 })
 
 function formatMemberSince(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  return frDate(iso, { month: 'long', year: 'numeric' })
 }
 function openListing(l: (typeof listings.value)[number]) {
   if (l.virtual || !l.propertyId) return

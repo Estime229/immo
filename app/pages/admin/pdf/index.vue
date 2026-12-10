@@ -18,6 +18,7 @@ import {
   type PdfPageSize,
   type PdfSettings
 } from '~/composables/usePdf'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: 'manage:settings' })
 
@@ -197,7 +198,7 @@ const exportError = ref('')
 const exportHtml = ref('')
 const exportNote = ref('')
 
-const monthLabel = computed(() => (month.value ? new Date(`${month.value}-01T00:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : ''))
+const monthLabel = computed(() => (month.value ? frDate(`${month.value}-01T00:00:00`, { month: 'long', year: 'numeric' }) : ''))
 const pdfReady = computed(() => pdfFile.state.value === 'success' && !!pdfFile.objectUrl.value)
 
 function resetExport() {

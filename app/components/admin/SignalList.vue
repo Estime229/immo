@@ -7,6 +7,7 @@ import { ChevronRight, Paperclip } from '@lucide/vue'
 import { PRIORITY_LABELS, PRIORITY_OPTIONS, PRIORITY_TONE, SIGNAL_TYPE_LABELS, STATUS_LABELS, STATUS_OPTIONS, STATUS_TONE, type SignalItem, type SignalPriority } from '~/composables/useSignals'
 import { filterSignals, isQueuedSignal, parseSignalFilters, SIGNAL_KINDS, SIGNAL_TYPE_ICON, signalAttachmentCount, signalFiltersToQuery, signalPersonName, type SignalFilters, type SignalKind } from '~/utils/adminSignals'
 import { signalPlace } from '~/utils/signals'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{ kind: SignalKind }>()
 
@@ -70,7 +71,7 @@ const ACCENT: Record<SignalPriority, string> = {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 </script>
 

@@ -20,6 +20,7 @@ import {
   type WalletTransaction
 } from '~/composables/useWallet'
 import { TRANSACTION_TYPE_LABELS, transactionTypeLabel } from '~/utils/transactionLabels'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: ['manage:withdrawals', 'view:audit', 'manage:payments'] })
 
@@ -38,7 +39,7 @@ function holderName(u?: { first_name: string | null; last_name: string | null; e
   return personName(u?.first_name, u?.last_name) || u?.email || 'Compte sans nom'
 }
 function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 function waitingDays(iso: string) {
   return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)

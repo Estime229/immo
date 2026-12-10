@@ -31,6 +31,13 @@ describe('formats', () => {
     expect(formatDayLong('2026-10-16')).toBe('vendredi 16 octobre 2026')
     expect(nightsBetween('2026-10-16', '2026-10-18')).toBe(2)
   })
+
+  it('écrit « 1er » pour le premier jour du mois', () => {
+    expect(formatDayShort('2026-11-01')).toBe('1er nov. 2026')
+    expect(formatDayLong('2026-11-01')).toBe('dimanche 1er novembre 2026')
+    expect(formatDayNumeric('2026-11-01')).toBe('01/11/2026')
+    expect(formatDayShort('2026-11-11')).toBe('11 nov. 2026')
+  })
   it('prend la date locale, pas celle d\'UTC', () => {
     expect(localTodayIso(new Date(2026, 9, 5, 0, 30))).toBe('2026-10-05')
   })

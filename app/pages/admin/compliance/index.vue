@@ -7,6 +7,7 @@
  */
 import { ArrowUpRight, Mail, Search } from '@lucide/vue'
 import { DELETION_ORIGIN, DELETION_STATUS, deletionBucket, type DeletionBucket, type DeletionPerson, type DeletionRequest } from '~/composables/useCompliance'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: 'manage:users' })
 
@@ -72,7 +73,7 @@ function personLabel(p: DeletionPerson | null) {
   return personName(p.first_name, p.last_name) || p.email || 'Compte sans nom'
 }
 function formatDate(iso?: string | null) {
-  return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+  return iso ? frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 }
 function waiting(iso: string) {
   const a = formatAnciennete(iso)

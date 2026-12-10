@@ -10,6 +10,7 @@ import type { PaymentGateway } from '~/composables/usePaymentGateways'
 import { REFUND_REASONS, retryWebhooksSummary, type TransactionStatus } from '~/composables/usePayments'
 import { TRANSACTION_STATUS } from '~/composables/useUsers'
 import { transactionTypeLabel } from '~/utils/transactionLabels'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: ['view:payments', 'manage:payments'] })
 
@@ -28,7 +29,7 @@ function shortId(id: string) {
   return id.length > 14 ? `${id.slice(0, 8)}…` : id
 }
 function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 /* ---------- Passerelles ---------- */

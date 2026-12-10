@@ -3,6 +3,7 @@ import { Check, MessageSquare } from '@lucide/vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { departureIfNoticeToday, noticeDepartureDate } from '~/utils/leases'
+import { frDate } from '~/utils/dates'
 
 const leaseModal = useLeaseModal()
 const leaseFlash = useLeaseFlash()
@@ -30,7 +31,7 @@ const plannedDeparture = computed(() => departureIfNoticeToday(noticeMonths.valu
 
 function formatDate(iso: string | null) {
   if (!iso) return ''
-  return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return frDate(`${iso.slice(0, 10)}T12:00:00`, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 function close() {

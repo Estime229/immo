@@ -7,6 +7,7 @@
 import { ArrowRight, ExternalLink, FileText, IdCard, ImageOff, Maximize2 } from '@lucide/vue'
 import { fetchSubmittedKycQueue, nextKycDossier, useKycDocuments, userRolesLabel, type KybProfileType, type KybStatus, type KycStatus, type UserDetailResponse } from '~/composables/useUsers'
 import { KYC_DOCUMENT_TYPE_LABELS, type KycDocument } from '~/types/kyc'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: 'manage:kyc' })
 
@@ -57,7 +58,7 @@ const STATUS_BADGE: Record<KycStatus, { label: string; tone: 'warning' | 'succes
 }
 
 function formatDay(iso: string | null | undefined) {
-  return iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+  return iso ? frDate(iso, { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 }
 
 const facts = computed(() => {

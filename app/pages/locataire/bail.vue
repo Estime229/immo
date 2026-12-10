@@ -9,6 +9,7 @@ import {
   LEASE_STEPS, nextPayableInvoice, noticeDepartureDate, RENT_LABEL, sortInvoices, TENANT_LEASE_PHASE_LABEL
 } from '~/utils/leases'
 import { INVENTORY_STATUS_LABEL, INVENTORY_STATUS_TONE, pickInventory } from '~/utils/inventories'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'locataire' })
 
@@ -57,10 +58,10 @@ const paidIn = computed(() => phase.value === 'active' || phase.value === 'notic
 
 function formatDate(iso: string | null | undefined) {
   if (!iso) return ''
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 function shortDate(iso: string) {
-  return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 /** `unit`/`property` sont réellement `null` sur au moins un bail réel (Lot 37) — jamais supposés présents. */
 function leaseLabel(l: { unit: { name: string } | null; property: { name: string } | null }) {

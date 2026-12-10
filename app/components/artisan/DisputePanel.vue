@@ -5,6 +5,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { canDispute, disputeSplit, requesterRoleLabel, requesterRoleNoun, validateRefund, warrantyLine } from '~/utils/artisanRequests'
 import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
+import { frDate } from '~/utils/dates'
 
 /**
  * Garantie et litige d'une intervention, communs aux deux espaces (Lot 54) —
@@ -21,7 +22,7 @@ const me = computed(() => authUser.value?.id)
 
 const retained = computed(() => Number(props.request.retained_amount ?? 0))
 const disputed = computed(() => !!props.request.disputed_at && props.request.status === 'completed')
-const disputedOn = computed(() => (props.request.disputed_at ? new Date(props.request.disputed_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : ''))
+const disputedOn = computed(() => (props.request.disputed_at ? frDate(props.request.disputed_at, { day: 'numeric', month: 'long' }) : ''))
 const resolutions = ref<DisputeResolution[]>([])
 const resolutionsState = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
 const busy = ref(false)
@@ -112,7 +113,7 @@ function mine(r: DisputeResolution) {
   return r.proposed_by === me.value
 }
 function formatLong(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  return frDate(iso, { day: 'numeric', month: 'long' })
 }
 </script>
 

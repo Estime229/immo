@@ -5,6 +5,7 @@
  * enregistrée » jusque-là. Activer le mode maintenance demande une confirmation en ligne.
  */
 import { groupSettings, settingMeta, validateSettingValue, type ConfigItem } from '~/composables/useSettings'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: 'manage:settings' })
 
@@ -94,7 +95,7 @@ function display(c: ConfigItem, value: string) {
 }
 
 function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 </script>
 

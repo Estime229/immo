@@ -4,6 +4,7 @@ import type { VisitSummary } from '~/types/tenant'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { canComplete, validateVisitSlot, visitBucket, visitDate, visitExpired, visitMoved, visitTimeSlots, type VisitBucket } from '~/utils/visits'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -66,10 +67,10 @@ const rows = computed(() => block.items.value
   }))
 
 function whenOf(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  return frDate(iso, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 }
 function dayOf(iso: string) { return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit' }) }
-function monthOf(iso: string) { return new Date(iso).toLocaleDateString('fr-FR', { month: 'short' }) }
+function monthOf(iso: string) { return frDate(iso, { month: 'short' }) }
 function tenantName(v: VisitSummary) {
   if (!v.tenant) return 'Candidat'
   return `${v.tenant.first_name ?? ''} ${v.tenant.last_name ?? ''}`.trim() || 'Candidat'

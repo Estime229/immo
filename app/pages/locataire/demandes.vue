@@ -2,6 +2,7 @@
 import { ChevronRight, Megaphone, Plus, X } from '@lucide/vue'
 import type { HousingRequestSummary } from '~/types/tenant'
 import { REQUEST_FREQUENCY_LABEL } from '~/utils/housingRequest'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'locataire' })
 
@@ -30,7 +31,7 @@ function criteriaLine(r: HousingRequestSummary) {
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  return frDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 function formatBudget(r: HousingRequestSummary) {
   if (!r.budget_min && !r.budget_max) return 'Budget non précisé'

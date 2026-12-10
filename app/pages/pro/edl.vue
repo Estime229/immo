@@ -5,6 +5,7 @@ import type { LandlordBookingSummary } from '~/types/landlordBookings'
 import { leasePhase } from '~/utils/leases'
 import { bookingPhase } from '~/utils/bookings'
 import { awaitingMySignature, INVENTORY_STATUS_LABEL, INVENTORY_STATUS_TONE, pickInventory } from '~/utils/inventories'
+import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
 
@@ -71,7 +72,7 @@ async function load() {
     const bookingCandidates = bookings.filter((b: LandlordBookingSummary) => b.status === 'confirmed')
     await Promise.all(bookingCandidates.map(async b => {
       const invs = await inventoriesApi.fetchByBooking(b.id).catch(() => [] as InventoryDetail[])
-      const checkIn = new Date(b.check_in).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+      const checkIn = frDate(b.check_in, { day: 'numeric', month: 'short' })
       const phase = bookingPhase(b)
       const entry = pickInventory(invs, 'entry')
       // Séjour terminé sans état des lieux d'arrivée : il est trop tard pour le faire, seul le départ reste utile.
@@ -89,7 +90,7 @@ async function load() {
       // Départ : proposé dès le début du séjour (l'API l'accepte), pour constater l'état au check-out.
       const exit = pickInventory(invs, 'exit')
       if (exit || phase === 'ongoing' || phase === 'past') {
-        const checkOut = new Date(b.check_out).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+        const checkOut = frDate(b.check_out, { day: 'numeric', month: 'short' })
         out.push({ key: `${b.id}-exit`, title: `Départ du ${checkOut} — ${b.unit?.name ?? 'logement supprimé'}`, meta: `Séjour · ${tenantName(b.tenant)}`, tenant: tenantName(b.tenant), bookingId: b.id, type: 'exit', inventory: exit, date: b.check_out })
       }
     }))

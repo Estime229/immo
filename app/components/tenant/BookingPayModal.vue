@@ -4,6 +4,7 @@ import type { BookingSummary } from '~/types/tenant'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { deriveHoldCountdown } from '~/utils/bookingHold'
+import { frDate } from '~/utils/dates'
 
 const props = defineProps<{ booking: BookingSummary }>()
 /** `paid` seulement sur un vrai paiement ; `changed` quand la réservation n'est plus payable (dates prises → annulée par l'API, ou délai dépassé). */
@@ -71,7 +72,7 @@ const listingLink = computed(() => props.booking.unit?.property_id ? `/biens/${p
 const onReservationsPage = computed(() => route.path.startsWith('/locataire/reservations'))
 
 function shortDay(iso: string) {
-  return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return frDate(`${iso.slice(0, 10)}T12:00:00`, { day: 'numeric', month: 'short' })
 }
 
 function close() {
