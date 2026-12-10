@@ -29,19 +29,19 @@ const inputAttrs = computed(() => {
 
 <template>
   <label class="block font-body" v-bind="rootAttrs">
-    <span v-if="label" class="mb-[7px] block text-[12.5px] font-bold">{{ label }}</span>
+    <span v-if="label" class="mb-[7px] block text-[14px] font-bold">{{ label }}</span>
     <input
       v-bind="inputAttrs"
       :type="type"
       :placeholder="placeholder"
       :value="modelValue"
-      class="h-[46px] w-full rounded-md border bg-[var(--surface-input)] px-[15px] text-[14.5px] text-[var(--text-primary)] outline-none"
+      class="h-12 w-full rounded-md border bg-[var(--surface-input)] px-[15px] text-[16px] text-[var(--text-primary)] outline-none"
       :class="[invalid ? 'border-danger-border' : 'border-[var(--border-default)]', mono ? 'font-mono' : 'font-body']"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
     />
     <span
       v-if="hint"
-      class="mt-[7px] block text-[12.5px]"
+      class="mt-[7px] block text-[14px]"
       :class="invalid ? 'text-danger-fg' : 'text-[var(--text-faint)]'"
     >{{ hint }}</span>
   </label>

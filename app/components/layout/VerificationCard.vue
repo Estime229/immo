@@ -32,10 +32,10 @@ const card = computed(() => {
 
 <template>
   <NuxtLink v-if="card && !onDashboard" :to="verificationLink(route.fullPath)" class="mb-1 block rounded-lg border px-3 py-2.5 transition-[filter] hover:brightness-[.98]" :class="card.box">
-    <p class="m-0 flex items-center gap-1.5 text-[12.5px] font-bold" :class="card.ink">
+    <p class="m-0 flex items-center gap-1.5 text-[14px] font-bold" :class="card.ink">
       <CoreLockIcon v-if="stage === 'todo'" :size="12" />{{ card.title }}
     </p>
-    <p class="mb-0 mt-1 text-[11.5px] leading-[1.45] text-[var(--text-secondary)]">{{ card.text }}</p>
-    <p class="mb-0 mt-1.5 text-[12px] font-bold" :class="card.ink">{{ card.cta }} →</p>
+    <p class="mb-0 mt-1 text-[13px] leading-[1.45] text-[var(--text-secondary)]">{{ card.text }}</p>
+    <p class="mb-0 mt-1.5 text-[13px] font-bold" :class="card.ink">{{ card.cta }} →</p>
   </NuxtLink>
 </template>

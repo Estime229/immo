@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Bascule entre deux ou trois vues d'un même contenu (Liste/Carte, Longue/Courte durée). */
+/** Bascule entre deux ou trois vues d'un même contenu (Liste/Carte, Location/Séjour). */
 interface SegmentedOption {
   value: string
   label: string
@@ -22,14 +22,15 @@ function optionLabel(o: string | SegmentedOption) {
 </script>
 
 <template>
-  <div class="inline-flex gap-1 rounded-pill bg-[var(--surface-sunken)] p-1">
+  <!-- Libellés sur une ligne : trois options tiennent sur un téléphone de 360 px ; plus étroit, la barre défile. -->
+  <div class="inline-flex max-w-full gap-1 overflow-x-auto rounded-pill bg-[var(--surface-sunken)] p-1">
     <button
       v-for="o in options"
       :key="optionValue(o)"
       type="button"
-      class="rounded-pill font-body font-bold transition-all duration-[var(--duration-base)]"
+      class="flex-none whitespace-nowrap rounded-pill font-body font-bold transition-all duration-[var(--duration-base)]"
       :class="[
-        size === 'sm' ? 'px-4 py-2 text-[12.5px]' : 'px-5 py-[10px] text-[13.5px]',
+        size === 'sm' ? 'px-3 py-2 text-[13.5px] sm:px-4 sm:text-[14px]' : 'px-4 py-[10px] text-[15px] sm:px-5',
         optionValue(o) === modelValue ? 'bg-white text-green-900 shadow-[0_2px_8px_rgba(26,23,20,.12)]' : 'bg-transparent text-[var(--text-secondary)]'
       ]"
       @click="$emit('update:modelValue', optionValue(o))"

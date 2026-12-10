@@ -10,7 +10,7 @@ defineProps<EscrowNoticeProps>()
 
 <template>
   <div class="rounded-md border border-[var(--border-escrow)] bg-[var(--surface-escrow)] p-[13px] font-body">
-    <p class="m-0 font-mono text-[13.5px] font-bold text-[var(--text-money-locked)]">{{ amount }}</p>
-    <p class="mb-0 mt-[5px] text-[12.5px] leading-[1.5] text-clay-900"><slot /></p>
+    <p class="m-0 font-mono text-[15px] font-bold text-[var(--text-money-locked)]">{{ amount }}</p>
+    <p class="mb-0 mt-[5px] text-[14px] leading-[1.5] text-clay-900"><slot /></p>
   </div>
 </template>

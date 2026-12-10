@@ -11,7 +11,7 @@ interface PropertyCardProps {
   /** " / mois" ou " / nuit" */
   per: string
   rating?: string
-  /** Étiquette posée sur la photo, ex. "Courte durée" */
+  /** Étiquette posée sur la photo, ex. "Séjour" */
   badge?: string
   verified?: boolean
   favorite?: boolean
@@ -41,12 +41,12 @@ const emit = defineEmits<{ favorite: [] }>()
     <div class="p-[15px_17px_17px]">
       <div class="flex items-baseline justify-between gap-2.5">
         <p class="m-0 font-mono text-[17px] font-bold text-green-900">
-          {{ price }}<span class="font-body text-[12.5px] font-medium text-[var(--text-muted)]">{{ per }}</span>
+          {{ price }}<span class="font-body text-[14px] font-medium text-[var(--text-muted)]">{{ per }}</span>
         </p>
-        <span v-if="rating" class="text-[12.5px] font-bold">★ {{ rating }}</span>
+        <span v-if="rating" class="text-[14px] font-bold">★ {{ rating }}</span>
       </div>
-      <p class="mb-0 mt-[7px] text-[15px] font-bold tracking-[-.01em]">{{ title }}</p>
-      <p class="mb-0 mt-1 text-[13px] text-[var(--text-muted)]">{{ subtitle }}</p>
+      <p class="mb-0 mt-[7px] text-[16px] font-bold tracking-[-.01em]">{{ title }}</p>
+      <p class="mb-0 mt-1 text-[14px] text-[var(--text-muted)]">{{ subtitle }}</p>
       <div v-if="verified" class="mt-3">
         <CoreBadge tone="ok" bordered>✓ Propriétaire vérifié</CoreBadge>
       </div>

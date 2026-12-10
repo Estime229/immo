@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { visitBucket } from '~/utils/visits'
 import type { MobileTab } from '~/utils/mobileNav'
-import { navBadgeLabel, navKeyForPath, TENANT_TABS, tenantsBadgeCount, visibleNavGroups } from '~/utils/proNav'
+import { navBadgeLabel, navKeyForPath, proGroupOf, TENANT_TABS, tenantsBadgeCount, visibleProGroups } from '~/utils/proNav'
+import { groupBadge } from '~/utils/tenantNav'
 const route = useRoute()
 const currentUser = useAuthUser()
 const teamSwitch = useTeamSwitch()
@@ -25,7 +26,8 @@ const roleLabel = computed(() => {
 
 /** Interrupteur V1 : sans `proAdvanced`, Équipe, Mandats et Artisans sortent du menu (barre latérale et tiroir mobile). */
 const proAdvanced = useProAdvanced()
-const navGroups = computed(() => visibleNavGroups(NAV_GROUPS, proAdvanced.value))
+/** Menu à 5 pages (6 avec le drapeau) : voir PRO_GROUPS. Chaque page ouvre sa première rubrique, les autres sont des onglets. */
+const navGroups = computed(() => visibleProGroups(proAdvanced.value))
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => [...g.items])
 
 /**
@@ -112,6 +114,23 @@ function liveCount(key: string) {
 
 const drawerOpen = ref(false)
 
+const itemByKey = (key: string) => ALL_NAV_ITEMS.find(n => n.key === key)!
+const currentGroup = computed(() => proGroupOf(currentKey.value, proAdvanced.value))
+const groupTo = (g: { items: { key: string }[] }) => itemByKey(g.items[0]!.key).to
+
+/**
+ * Onglets de la page courante. « Locataires » y est déployée en ses trois vues (Demandes, Visites,
+ * Candidatures, avec leurs compteurs) : une seule rangée d'onglets, au lieu de celle du groupe
+ * suivie d'une seconde rangée propre à ces trois pages. Chaque vue garde son URL.
+ */
+const subTabs = computed(() => (currentGroup.value?.items ?? []).flatMap((i) => {
+  if (i.key === 'locataires') {
+    return TENANT_TABS.map(t => ({ key: t.key, label: t.label, to: t.to, active: route.path === t.to, badge: navBadgeLabel(tenantCounts.counts.value[t.key]), locked: false }))
+  }
+  const to = itemByKey(i.key).to
+  return [{ key: i.key, label: i.label, to, active: currentKey.value === i.key, badge: liveCount(i.key), locked: !identityVerified.value && LOCKED_NAV.has(i.key) }]
+}))
+
 watch(() => route.path, () => { drawerOpen.value = false })
 
 /** Barre d'onglets mobile — même principe que l'espace locataire (quatre raccourcis + « Menu »). */
@@ -134,11 +153,12 @@ const mobileTabs = computed<MobileTab[]>(() => {
 </script>
 
 <template>
-  <div class="grid min-h-screen grid-cols-1 bg-[var(--surface-page)] lg:grid-cols-[270px_1fr]">
+  <!-- Espace pro sans barre latérale (grand écran) : en-tête du site, titre, pages en bande, rubriques en onglets. Sous lg : inchangé (tiroir « Menu »). -->
+  <div class="min-h-screen bg-[var(--surface-page)] [--inbox-offset:290px]">
     <div v-if="drawerOpen" class="fixed inset-0 z-40 bg-black/50 lg:hidden" @click="drawerOpen = false" />
 
     <aside
-      class="fixed inset-y-0 left-0 z-50 h-screen w-[270px] border-r border-[var(--border-subtle)] bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0"
+      class="fixed inset-y-0 left-0 z-50 h-screen w-[270px] border-r border-[var(--border-subtle)] bg-white transition-transform duration-200 lg:hidden"
       :class="drawerOpen ? 'translate-x-0' : '-translate-x-full'"
     >
       <!-- Défilement interne sur ce div, séparé de l'<aside> sticky : un `position: sticky`
@@ -148,31 +168,31 @@ const mobileTabs = computed<MobileTab[]>(() => {
       <div class="flex h-full flex-col gap-1.5 overflow-y-auto p-3.5">
       <NuxtLink to="/" class="flex items-center gap-2.5 px-2 pb-3">
         <img src="/images/logo.png" alt="Bayo" class="h-[30px] w-[30px] rounded-sm" width="30" height="30">
-        <span class="font-display text-xl font-extrabold tracking-[-.025em] text-green-900">Bayo <span class="text-xs font-bold tracking-normal text-clay-500">Pro</span></span>
+        <span class="font-display text-xl font-extrabold tracking-[-.025em] text-green-900">Bayo <span class="text-[13px] font-bold tracking-normal text-clay-500">Pro</span></span>
       </NuxtLink>
 
       <div class="flex items-center gap-2.5 rounded-lg bg-[var(--surface-page)] p-2.5">
         <CoreAvatar :name="displayName" :avatar-url="currentUser?.avatar_url" :size="40" color="var(--color-green-700)" />
         <div class="min-w-0">
-          <p class="m-0 truncate text-sm font-bold">{{ displayName }}</p>
-          <p class="mb-0 mt-0.5 text-[11.5px] text-[var(--text-faint)]">{{ roleLabel }}</p>
+          <p class="m-0 truncate text-[15px] font-bold">{{ displayName }}</p>
+          <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">{{ roleLabel }}</p>
         </div>
       </div>
       <LayoutVerificationCard space="pro" />
 
-      <template v-for="g in navGroups" :key="g.header || 'main'">
-        <p v-if="g.header" class="mb-1 ml-2.5 mt-3.5 text-[10px] font-black uppercase tracking-[.07em] text-[var(--text-faint)]">{{ g.header }}</p>
+      <template v-for="g in navGroups" :key="g.key">
+        <p v-if="g.items.length > 1" class="mb-1 ml-2.5 mt-3.5 text-[13px] font-black uppercase tracking-[.07em] text-[var(--text-faint)]">{{ g.label }}</p>
         <NuxtLink
-          v-for="n in g.items"
-          :key="n.key"
-          :to="n.to"
-          class="flex w-full items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-[13.5px] font-semibold transition-all"
-          :class="currentKey === n.key ? 'bg-green-50 text-green-800' : 'bg-transparent text-[var(--text-secondary)] hover:bg-sand-50'"
+          v-for="i in g.items"
+          :key="i.key"
+          :to="itemByKey(i.key).to"
+          class="flex w-full items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-[15px] font-semibold transition-all"
+          :class="currentKey === i.key ? 'bg-green-50 text-green-800' : 'bg-transparent text-[var(--text-secondary)] hover:bg-sand-50'"
         >
-          <component :is="n.icon" class="h-[17px] w-[17px] flex-none" :stroke-width="1.9" aria-hidden="true" />
-          <span class="flex-1">{{ n.label }}</span>
-          <CoreLockIcon v-if="!identityVerified && LOCKED_NAV.has(n.key)" :size="12" class="text-[var(--text-faint)]" />
-          <span v-if="liveCount(n.key)" class="rounded-pill bg-clay-500 px-[7px] py-0.5 text-[10px] font-black text-white">{{ liveCount(n.key) }}</span>
+          <component :is="itemByKey(i.key).icon" class="h-[17px] w-[17px] flex-none" :stroke-width="1.9" aria-hidden="true" />
+          <span class="flex-1">{{ g.items.length > 1 ? itemByKey(i.key).label : g.label }}</span>
+          <CoreLockIcon v-if="!identityVerified && LOCKED_NAV.has(i.key)" :size="12" class="text-[var(--text-faint)]" />
+          <span v-if="liveCount(i.key)" class="rounded-pill bg-clay-500 px-[7px] py-0.5 text-[12px] font-black text-white">{{ liveCount(i.key) }}</span>
         </NuxtLink>
       </template>
       </div>
@@ -180,25 +200,62 @@ const mobileTabs = computed<MobileTab[]>(() => {
 
     <main class="min-w-0">
       <LayoutAppDownloadBanner />
-      <header class="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[rgba(250,248,244,.9)] px-4 backdrop-blur-[12px] sm:px-8">
+      <!-- Grand écran : l'en-tête du site. `contents` garde l'en-tête collant relatif à <main>. -->
+      <div class="hidden lg:contents"><LayoutSiteHeader /></div>
+
+      <div class="lg:mx-auto lg:max-w-[1240px] lg:px-[26px]">
+      <div class="hidden max-w-[460px] pt-6 lg:block"><LayoutVerificationCard space="pro" /></div>
+      <header class="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[rgba(250,248,244,.9)] px-4 backdrop-blur-[12px] sm:px-8 lg:static lg:h-auto lg:border-0 lg:bg-transparent lg:px-0 lg:pb-1 lg:pt-5 lg:backdrop-blur-none">
         <div class="flex min-w-0 items-center gap-3.5">
-          <h1 class="m-0 truncate font-display text-[19px] font-bold tracking-[-.025em] sm:text-[22px]">{{ pageTitle }}</h1>
+          <h1 class="m-0 truncate font-display text-[19px] font-bold tracking-[-.025em] sm:text-[22px] lg:text-title-1">{{ pageTitle }}</h1>
         </div>
         <div class="flex flex-none items-center gap-3">
           <LayoutTeamSwitcher />
           <LayoutNotificationBell />
-          <!-- La barre latérale est affichée à partir de lg : le ☰ du menu de compte y ferait doublon. -->
-          <LayoutAccountMenu :name="displayName" color="var(--color-green-700)" with-sidebar />
+          <!-- Grand écran : le menu du compte est celui de l'en-tête du site. -->
+          <LayoutAccountMenu class="lg:hidden" :name="displayName" color="var(--color-green-700)" />
         </div>
       </header>
 
-      <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:pb-[60px]">
-        <p v-if="teamSwitch.activeTeam.value" class="mb-5 mt-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-green-200 bg-green-50 px-4 py-2.5 text-[13px] text-green-900">
+      <!-- Grand écran : les pages de l'espace en une bande horizontale (remplace la barre latérale). -->
+      <nav class="hidden items-center gap-1 overflow-x-auto pb-2 pt-3 lg:flex" aria-label="Espace pro">
+        <NuxtLink
+          v-for="g in navGroups"
+          :key="g.key"
+          :to="groupTo(g)"
+          class="flex flex-none items-center gap-2 whitespace-nowrap rounded-pill px-4 py-2.5 text-[15px] font-bold transition-colors"
+          :class="currentGroup?.key === g.key ? 'bg-white text-green-800 shadow-card' : 'text-[var(--text-secondary)] hover:bg-sand-100'"
+          :aria-current="currentGroup?.key === g.key ? 'page' : undefined"
+        >
+          {{ g.label }}
+          <span v-if="groupBadge(g, liveCount)" class="rounded-pill bg-clay-500 px-1.5 py-px text-[12px] font-black text-white">{{ groupBadge(g, liveCount) }}</span>
+        </NuxtLink>
+      </nav>
+
+      <!-- Rubriques de la page (tous écrans) : onglets du groupe courant, quand il en a plusieurs. -->
+      <nav v-if="currentGroup && subTabs.length > 1" class="flex items-center gap-1 overflow-x-auto px-4 pt-3 sm:px-8 lg:px-0 lg:pt-1" :aria-label="currentGroup.label">
+        <NuxtLink
+          v-for="t in subTabs"
+          :key="t.key"
+          :to="t.to"
+          class="flex flex-none items-center gap-1.5 whitespace-nowrap rounded-pill px-3.5 py-2 text-[14px] font-bold transition-colors"
+          :class="t.active ? 'bg-green-700 text-white' : 'bg-sand-200 text-[var(--text-secondary)] hover:bg-sand-300'"
+          :aria-current="t.active ? 'page' : undefined"
+        >
+          {{ t.label }}
+          <CoreLockIcon v-if="t.locked" :size="11" />
+          <span v-if="t.badge" class="rounded-pill bg-clay-500 px-1.5 py-px text-[12px] font-black text-white">{{ t.badge }}</span>
+        </NuxtLink>
+      </nav>
+
+      <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px] lg:pt-5">
+        <p v-if="teamSwitch.activeTeam.value" class="mb-5 mt-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-green-200 bg-green-50 px-4 py-2.5 text-[14px] text-green-900">
           <span>Vous agissez pour l'équipe <strong>{{ teamSwitch.activeTeam.value.team.name }}</strong> : seuls les biens qui vous sont assignés apparaissent.</span>
           <button type="button" class="cursor-pointer font-bold text-green-700 underline underline-offset-2" :disabled="teamSwitch.switching.value" @click="teamSwitch.switchTo(null)">Revenir à mon espace</button>
         </p>
         <LayoutGuidePageHint />
         <slot />
+      </div>
       </div>
     </main>
 

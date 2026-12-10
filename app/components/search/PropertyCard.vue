@@ -104,18 +104,18 @@ function onTouchEnd(e: TouchEvent) {
       <CoreBadge v-if="statusLabel" tone="onPhoto" class="absolute bottom-2.5 left-2.5 !text-clay-700">{{ statusLabel }}</CoreBadge>
     </div>
     <div class="p-4">
-      <p class="m-0 truncate text-sm font-bold">{{ title }}</p>
-      <p class="mb-0 mt-1 flex items-center gap-1 truncate text-[12.5px] text-[var(--text-muted)]">
+      <p class="m-0 truncate text-[15px] font-bold">{{ title }}</p>
+      <p class="mb-0 mt-1 flex items-center gap-1 truncate text-[14px] text-[var(--text-muted)]">
         <MapPin class="h-3.5 w-3.5 flex-none" :stroke-width="1.9" />
         <span class="truncate">{{ place || 'Localisation non précisée' }}</span>
       </p>
-      <p class="mb-0 mt-1 flex items-center gap-1 text-xs text-[var(--text-faint)]">
+      <p class="mb-0 mt-1 flex items-center gap-1 text-[13px] text-[var(--text-faint)]">
         <BedDouble class="h-3.5 w-3.5 flex-none" :stroke-width="1.9" />
         {{ listing.bedrooms > 0 ? `${listing.bedrooms} chambre${listing.bedrooms > 1 ? 's' : ''}` : 'Studio' }}<span v-if="listing.surface"> · {{ listing.surface }} m²</span>
       </p>
       <div class="mt-2.5 flex items-baseline justify-between gap-2">
-        <p class="m-0 font-mono text-[16px] font-bold text-green-900">{{ formatFcfaShort(listing.price) }}<span v-if="priceSuffix" class="font-body text-[12px] font-semibold text-[var(--text-faint)]"> {{ priceSuffix }}</span></p>
-        <span v-if="photos.length > 1" class="font-mono text-[11px] font-semibold text-[var(--text-faint)]">{{ activeIndex + 1 }}/{{ photos.length }}</span>
+        <p class="m-0 font-mono text-[16px] font-bold text-green-900">{{ formatFcfaShort(listing.price) }}<span v-if="priceSuffix" class="font-body text-[13px] font-semibold text-[var(--text-faint)]">&nbsp;{{ priceSuffix }}</span></p>
+        <span v-if="photos.length > 1" class="font-mono text-[13px] font-semibold text-[var(--text-faint)]">{{ activeIndex + 1 }}/{{ photos.length }}</span>
       </div>
     </div>
   </div>

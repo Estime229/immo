@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
             <h2 class="m-0 font-display text-[21px] font-bold tracking-[-.025em]">{{ title }}</h2>
             <button
               type="button"
-              class="grid h-9 w-9 flex-none place-items-center rounded-pill bg-sand-200 text-sand-800 transition-colors hover:bg-sand-300"
+              class="grid h-11 w-11 flex-none place-items-center rounded-pill bg-sand-200 text-sand-800 transition-colors hover:bg-sand-300"
               aria-label="Fermer"
               @click="open = false"
             >

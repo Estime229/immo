@@ -46,18 +46,18 @@ async function confirm() {
 
 <template>
   <CoreModal :open="true" :title="mode === 'host' ? 'Annuler ce séjour' : 'Annuler mon séjour'" width="480px" :dirty="!!reason" @close="emit('close')">
-    <p v-if="mode === 'tenant'" class="mb-3 mt-0 rounded-md px-3.5 py-3 text-[13.5px] leading-[1.55]" :class="tenantRule === 'full' ? 'bg-ok-bg text-green-900' : 'bg-warn-bg text-warn-fg'">
+    <p v-if="mode === 'tenant'" class="mb-3 mt-0 rounded-md px-3.5 py-3 text-[15px] leading-[1.55]" :class="tenantRule === 'full' ? 'bg-ok-bg text-green-900' : 'bg-warn-bg text-warn-fg'">
       <template v-if="tenantRule === 'full'">L'arrivée est dans plus de 48 h : vous serez <strong>remboursé en totalité</strong> sur votre portefeuille Bayo.</template>
-      <template v-else>L'arrivée est dans moins de 48 h : <strong>la première nuit reste à l'hôte</strong>, le reste est remboursé sur votre portefeuille Bayo.</template>
+      <template v-else>L'arrivée est dans moins de 48 h : <strong>la première nuit revient au propriétaire</strong>, le reste est remboursé sur votre portefeuille Bayo.</template>
     </p>
-    <p v-else class="mb-3 mt-0 rounded-md bg-warn-bg px-3.5 py-3 text-[13.5px] leading-[1.55] text-warn-fg">
-      {{ guestName || 'Le voyageur' }} sera <strong>remboursé à 100 %</strong>. Le montant est repris sur votre portefeuille Bayo (et sur la retenue encore gardée par Bayo), puis les dates sont libérées.
+    <p v-else class="mb-3 mt-0 rounded-md bg-warn-bg px-3.5 py-3 text-[15px] leading-[1.55] text-warn-fg">
+      {{ guestName || 'Le locataire' }} sera <strong>remboursé à 100 %</strong>. Le montant est repris sur votre portefeuille Bayo (et sur le montant retenu par Bayo jusqu'au départ), puis les dates sont libérées.
     </p>
-    <label class="block text-[13px] font-bold">{{ mode === 'host' ? 'Motif (obligatoire)' : 'Motif (facultatif)' }}
-      <textarea v-model="reason" rows="3" maxlength="500" class="mt-1.5 w-full rounded-md border border-[var(--border-default)] bg-white px-3 py-2.5 text-[14px] font-normal outline-none focus:border-green-600" :placeholder="mode === 'host' ? 'Ex. : travaux imprévus' : 'Ex. : changement de programme'" />
+    <label class="block text-[14px] font-bold">{{ mode === 'host' ? 'Motif (obligatoire)' : 'Motif (facultatif)' }}
+      <textarea v-model="reason" rows="3" maxlength="500" class="mt-1.5 w-full rounded-md border border-[var(--border-default)] bg-white px-3 py-2.5 text-[16px] font-normal outline-none focus:border-green-600" :placeholder="mode === 'host' ? 'Ex. : travaux imprévus' : 'Ex. : changement de programme'" />
     </label>
-    <p v-if="mode === 'tenant'" class="mb-0 mt-2 text-xs text-[var(--text-faint)]">Après l'heure d'arrivée, un séjour ne peut plus être annulé : écrivez alors à l'hôte.</p>
-    <p v-if="error" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ error }}</p>
+    <p v-if="mode === 'tenant'" class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">Après l'heure d'arrivée, un séjour ne peut plus être annulé : écrivez alors au propriétaire.</p>
+    <p v-if="error" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ error }}</p>
     <template #footer>
       <div class="flex justify-end gap-2">
         <CoreButton tone="secondary" :disabled="busy" @click="emit('close')">Garder le séjour</CoreButton>

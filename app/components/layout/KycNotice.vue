@@ -16,11 +16,11 @@ const TONE = {
 
 <template>
   <div v-if="notice" class="mb-5 flex flex-col gap-3.5 rounded-xl border px-5 py-4 sm:flex-row sm:items-center" :class="TONE[notice.tone].box" role="status">
-    <span class="grid h-9 w-9 flex-none place-items-center rounded-pill text-[15px] font-black text-white" :class="TONE[notice.tone].dot">{{ TONE[notice.tone].icon }}</span>
+    <span class="grid h-9 w-9 flex-none place-items-center rounded-pill text-[16px] font-black text-white" :class="TONE[notice.tone].dot">{{ TONE[notice.tone].icon }}</span>
     <div class="min-w-0 flex-1">
-      <p class="m-0 text-[14.5px] font-bold" :class="TONE[notice.tone].ink">{{ notice.title }}</p>
-      <p class="mb-0 mt-0.5 text-[13.5px] leading-[1.5] text-[var(--text-secondary)]">{{ notice.text }}</p>
+      <p class="m-0 text-[16px] font-bold" :class="TONE[notice.tone].ink">{{ notice.title }}</p>
+      <p class="mb-0 mt-0.5 text-[15px] leading-[1.5] text-[var(--text-secondary)]">{{ notice.text }}</p>
     </div>
-    <NuxtLink :to="verificationLink(route.fullPath)" class="flex-none whitespace-nowrap rounded-md bg-[image:var(--action-primary)] px-5 py-2.5 text-center text-[13.5px] font-bold text-white shadow-action">{{ notice.cta }}</NuxtLink>
+    <NuxtLink :to="verificationLink(route.fullPath)" class="flex-none whitespace-nowrap rounded-md bg-[image:var(--action-primary)] px-5 py-2.5 text-center text-[15px] font-bold text-white shadow-action">{{ notice.cta }}</NuxtLink>
   </div>
 </template>

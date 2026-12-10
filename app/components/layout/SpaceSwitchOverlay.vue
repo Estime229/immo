@@ -16,9 +16,9 @@ const toPersonal = computed(() => target.value === 'Mon espace')
             <LayoutSpaceSwitchIcon :team="!toPersonal" />
             <span class="absolute -inset-1.5 animate-[im-spin_1s_linear_infinite] rounded-[22px] border-2 border-green-200 border-t-green-600" aria-hidden="true" />
           </span>
-          <p class="mb-0 mt-6 text-[12px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ activeTeam && toPersonal ? `Quitte ${activeTeam.team.name}` : 'Changement d’espace' }}</p>
+          <p class="mb-0 mt-6 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ activeTeam && toPersonal ? `Quitte ${activeTeam.team.name}` : 'Changement d’espace' }}</p>
           <p class="mb-0 mt-1.5 font-display text-[22px] font-bold tracking-[-.02em] text-[var(--text-primary)]">{{ toPersonal ? 'Retour à votre espace' : target }}</p>
-          <p class="mb-0 mt-2 text-[13.5px] text-[var(--text-muted)]">{{ toPersonal ? 'Vos biens et vos mandats se chargent…' : 'Les biens et les droits de votre poste se chargent…' }}</p>
+          <p class="mb-0 mt-2 text-[15px] text-[var(--text-muted)]">{{ toPersonal ? 'Vos biens et vos mandats se chargent…' : 'Les biens et les droits de votre poste se chargent…' }}</p>
         </div>
       </div>
     </Transition>

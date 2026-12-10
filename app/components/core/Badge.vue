@@ -22,7 +22,7 @@ const tone = computed(() => TONE[props.tone])
 
 <template>
   <span
-    class="inline-flex items-center gap-1.5 rounded-pill px-[11px] py-[5px] font-body text-label font-bold"
+    class="inline-flex items-center gap-1.5 rounded-pill px-[11px] py-[5px] font-body text-[13px] font-bold"
     :class="[tone.bg, tone.fg, bordered ? ['border', tone.border] : 'border-0']"
   ><slot /></span>
 </template>

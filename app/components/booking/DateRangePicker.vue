@@ -96,12 +96,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   <div class="relative">
     <div class="grid grid-cols-2 overflow-hidden rounded-md border border-[var(--border-default)]" data-testid="dates-trigger">
       <button type="button" class="border-r border-[var(--border-default)] px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--surface-page)]" @click="openPicker">
-        <span class="block text-[10.5px] font-black uppercase tracking-[.06em] text-[var(--text-primary)]">Arrivée</span>
-        <span class="mt-0.5 block text-[14px]" :class="checkIn ? 'text-[var(--text-primary)]' : 'text-[var(--text-faint)]'">{{ checkIn ? formatDayNumeric(checkIn) : 'Ajouter une date' }}</span>
+        <span class="block text-[13px] font-black uppercase tracking-[.06em] text-[var(--text-primary)]">Arrivée</span>
+        <span class="mt-0.5 block text-[15px]" :class="checkIn ? 'text-[var(--text-primary)]' : 'text-[var(--text-faint)]'">{{ checkIn ? formatDayNumeric(checkIn) : 'Ajouter une date' }}</span>
       </button>
       <button type="button" class="px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--surface-page)]" @click="openPicker">
-        <span class="block text-[10.5px] font-black uppercase tracking-[.06em] text-[var(--text-primary)]">Départ</span>
-        <span class="mt-0.5 block text-[14px]" :class="checkOut ? 'text-[var(--text-primary)]' : 'text-[var(--text-faint)]'">{{ checkOut ? formatDayNumeric(checkOut) : 'Ajouter une date' }}</span>
+        <span class="block text-[13px] font-black uppercase tracking-[.06em] text-[var(--text-primary)]">Départ</span>
+        <span class="mt-0.5 block text-[15px]" :class="checkOut ? 'text-[var(--text-primary)]' : 'text-[var(--text-faint)]'">{{ checkOut ? formatDayNumeric(checkOut) : 'Ajouter une date' }}</span>
       </button>
     </div>
 
@@ -116,32 +116,32 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p class="m-0 font-display text-[22px] font-bold tracking-[-.02em]">{{ summary.title }}</p>
-            <p class="mb-0 mt-1 text-[13.5px] text-[var(--text-muted)]">{{ summary.subtitle }}</p>
+            <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ summary.subtitle }}</p>
           </div>
           <div class="hidden grid-cols-2 rounded-xl border border-[var(--border-default)] md:grid">
             <div class="flex min-w-[170px] items-center gap-2 rounded-xl px-3.5 py-2" :class="!pickingEnd ? 'ring-2 ring-inset ring-sand-900' : ''">
               <div class="flex-1">
-                <p class="m-0 text-[10.5px] font-black uppercase tracking-[.06em]">Arrivée</p>
-                <p class="m-0 text-[14px]" :class="checkIn ? '' : 'text-[var(--text-faint)]'">{{ checkIn ? formatDayNumeric(checkIn) : 'JJ/MM/AAAA' }}</p>
+                <p class="m-0 text-[13px] font-black uppercase tracking-[.06em]">Arrivée</p>
+                <p class="m-0 text-[15px]" :class="checkIn ? '' : 'text-[var(--text-faint)]'">{{ checkIn ? formatDayNumeric(checkIn) : 'JJ/MM/AAAA' }}</p>
               </div>
-              <button v-if="checkIn" type="button" class="grid h-7 w-7 place-items-center rounded-pill text-[13px] hover:bg-sand-100" aria-label="Effacer l'arrivée" @click="clearAll"><X class="h-3.5 w-3.5" :stroke-width="2.2" /></button>
+              <button v-if="checkIn" type="button" class="grid h-11 w-11 place-items-center rounded-pill text-[14px] hover:bg-sand-100" aria-label="Effacer l'arrivée" @click="clearAll"><X class="h-3.5 w-3.5" :stroke-width="2.2" /></button>
             </div>
             <div class="flex min-w-[170px] items-center gap-2 rounded-xl px-3.5 py-2" :class="pickingEnd ? 'ring-2 ring-inset ring-sand-900' : ''">
               <div class="flex-1">
-                <p class="m-0 text-[10.5px] font-black uppercase tracking-[.06em]">Départ</p>
-                <p class="m-0 text-[14px]" :class="checkOut ? '' : 'text-[var(--text-faint)]'">{{ checkOut ? formatDayNumeric(checkOut) : 'JJ/MM/AAAA' }}</p>
+                <p class="m-0 text-[13px] font-black uppercase tracking-[.06em]">Départ</p>
+                <p class="m-0 text-[15px]" :class="checkOut ? '' : 'text-[var(--text-faint)]'">{{ checkOut ? formatDayNumeric(checkOut) : 'JJ/MM/AAAA' }}</p>
               </div>
-              <button v-if="checkOut" type="button" class="grid h-7 w-7 place-items-center rounded-pill text-[13px] hover:bg-sand-100" aria-label="Effacer le départ" @click="clearOut"><X class="h-3.5 w-3.5" :stroke-width="2.2" /></button>
+              <button v-if="checkOut" type="button" class="grid h-11 w-11 place-items-center rounded-pill text-[14px] hover:bg-sand-100" aria-label="Effacer le départ" @click="clearOut"><X class="h-3.5 w-3.5" :stroke-width="2.2" /></button>
             </div>
           </div>
         </div>
 
         <div class="relative mt-6 grid grid-cols-1 gap-10 md:grid-cols-2">
-          <button type="button" class="absolute left-0 top-0 grid h-8 w-8 place-items-center rounded-pill text-lg transition-colors hover:bg-sand-100 disabled:opacity-25" :disabled="!canPrev" aria-label="Mois précédent" @click="base = shiftMonth(base, -1)"><ChevronLeft class="h-5 w-5" :stroke-width="2" /></button>
-          <button type="button" class="absolute right-0 top-0 grid h-8 w-8 place-items-center rounded-pill text-lg transition-colors hover:bg-sand-100 disabled:opacity-25" :disabled="!canNext" aria-label="Mois suivant" @click="base = shiftMonth(base, 1)"><ChevronRight class="h-5 w-5" :stroke-width="2" /></button>
+          <button type="button" class="absolute left-0 top-0 grid h-11 w-11 place-items-center rounded-pill text-lg transition-colors hover:bg-sand-100 disabled:opacity-25" :disabled="!canPrev" aria-label="Mois précédent" @click="base = shiftMonth(base, -1)"><ChevronLeft class="h-5 w-5" :stroke-width="2" /></button>
+          <button type="button" class="absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-pill text-lg transition-colors hover:bg-sand-100 disabled:opacity-25" :disabled="!canNext" aria-label="Mois suivant" @click="base = shiftMonth(base, 1)"><ChevronRight class="h-5 w-5" :stroke-width="2" /></button>
           <div v-for="(m, i) in months" :key="`${m.ref.year}-${m.ref.month}`" :class="i === 1 ? 'hidden md:block' : ''">
-            <p class="m-0 text-center text-[15.5px] font-bold" data-testid="month-title">{{ m.title }}</p>
-            <div class="mt-4 grid grid-cols-7 text-center text-[11.5px] font-bold text-[var(--text-muted)]">
+            <p class="m-0 text-center text-[16px] font-bold" data-testid="month-title">{{ m.title }}</p>
+            <div class="mt-4 grid grid-cols-7 text-center text-[13px] font-bold text-[var(--text-muted)]">
               <span v-for="(d, k) in WEEKDAY_INITIALS" :key="k" class="py-1">{{ d }}</span>
             </div>
             <div v-for="(week, w) in m.weeks" :key="w" class="grid grid-cols-7">
@@ -149,7 +149,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 <button
                   v-if="iso"
                   type="button"
-                  class="mx-auto grid h-10 w-10 place-items-center rounded-pill text-[14px] transition-colors"
+                  class="mx-auto grid h-10 w-10 place-items-center rounded-pill text-[15px] transition-colors"
                   :class="dayClass(iso)"
                   :disabled="state(iso).disabled && !state(iso).start"
                   :aria-label="dayLabel(iso)"
@@ -165,10 +165,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         </div>
 
         <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
-          <p class="m-0 text-[12px] text-[var(--text-faint)]">Jours barrés : déjà pris ou passés.</p>
+          <p class="m-0 text-[13px] text-[var(--text-faint)]">Jours barrés : déjà pris ou passés.</p>
           <div class="flex items-center gap-4">
-            <button type="button" class="text-[14px] font-bold underline disabled:opacity-40" :disabled="!checkIn" @click="clearAll">Effacer les dates</button>
-            <button type="button" class="rounded-md bg-sand-900 px-5 py-2.5 text-[14px] font-bold text-white" @click="close">Fermer</button>
+            <button type="button" class="text-[15px] font-bold underline disabled:opacity-40" :disabled="!checkIn" @click="clearAll">Effacer les dates</button>
+            <button type="button" class="rounded-md bg-sand-900 px-5 py-2.5 text-[15px] font-bold text-white" @click="close">Fermer</button>
           </div>
         </div>
       </div>

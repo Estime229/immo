@@ -26,10 +26,10 @@ function optionLabel(o: string | SelectOption) {
 
 <template>
   <label class="block font-body">
-    <span v-if="label" class="mb-[7px] block text-[12.5px] font-bold">{{ label }}</span>
+    <span v-if="label" class="mb-[7px] block text-[14px] font-bold">{{ label }}</span>
     <select
       :value="modelValue"
-      class="h-[44px] rounded-sm border border-[var(--border-default)] bg-[var(--surface-input)] px-3 text-[13.5px] text-sand-900 outline-none"
+      class="h-12 rounded-sm border border-[var(--border-default)] bg-[var(--surface-input)] px-3 text-[16px] text-sand-900 outline-none"
       @change="$emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
     >
       <option v-if="placeholder" value="">{{ placeholder }}</option>

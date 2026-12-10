@@ -55,14 +55,14 @@ function dismiss() {
     </button>
     <img src="/images/logo.png" alt="" class="h-[52px] w-[52px] flex-none rounded-[13px] shadow-card" width="52" height="52">
     <div class="min-w-0 flex-1">
-      <p class="m-0 text-[15px] font-bold leading-[1.25] text-[var(--text-primary)]">Téléchargez l'application</p>
-      <p class="mb-0 mt-0.5 text-[12.5px] leading-[1.35] text-[var(--text-muted)]">{{ subtitle }}</p>
+      <p class="m-0 text-[16px] font-bold leading-[1.25] text-[var(--text-primary)]">Téléchargez l'application</p>
+      <p class="mb-0 mt-0.5 text-[14px] leading-[1.35] text-[var(--text-muted)]">{{ subtitle }}</p>
     </div>
     <a
       :href="storeUrl"
       target="_blank"
       rel="noopener"
-      class="flex-none whitespace-nowrap rounded-pill bg-green-600 px-4 py-2.5 text-[12.5px] font-black uppercase tracking-[.03em] text-white shadow-action transition-colors hover:bg-green-700"
+      class="flex-none whitespace-nowrap rounded-pill bg-green-600 px-4 py-2.5 text-[14px] font-black uppercase tracking-[.03em] text-white shadow-action transition-colors hover:bg-green-700"
     >
       <span class="hidden min-[400px]:inline">Utiliser l'application</span>
       <span class="min-[400px]:hidden">Ouvrir</span>

@@ -53,9 +53,9 @@ const QUICK_LINKS = [
         <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill" :class="kind === 'failure' ? 'bg-danger-bg text-danger-fg' : 'bg-green-50 text-green-700'">
           <component :is="copy.icon" class="h-5 w-5" :stroke-width="1.9" />
         </span>
-        <p class="mb-0 mt-4 font-mono text-xs font-bold text-[var(--text-faint)]">Erreur {{ code }}</p>
+        <p class="mb-0 mt-4 font-mono text-[13px] font-bold text-[var(--text-faint)]">Erreur {{ code }}</p>
         <h1 class="mb-0 mt-2 font-display text-[26px] font-bold leading-[1.15] tracking-[-.03em] sm:text-[30px]">{{ copy.title }}</h1>
-        <p class="mx-auto mb-0 mt-2.5 max-w-[420px] text-[13.5px] leading-[1.6] text-[var(--text-muted)]">{{ copy.text }}</p>
+        <p class="mx-auto mb-0 mt-2.5 max-w-[420px] text-[15px] leading-[1.6] text-[var(--text-muted)]">{{ copy.text }}</p>
 
         <!-- Introuvable : on cherche autre chose -->
         <template v-if="kind === 'missing'">
@@ -66,7 +66,7 @@ const QUICK_LINKS = [
                 v-model="query"
                 placeholder="Rechercher un logement"
                 aria-label="Rechercher un logement"
-                class="h-[42px] w-full rounded-pill border border-[var(--border-default)] bg-white pl-10 pr-4 text-[13px] font-semibold outline-none focus:border-green-600"
+                class="h-[42px] w-full rounded-pill border border-[var(--border-default)] bg-white pl-10 pr-4 text-[16px] font-semibold outline-none focus:border-green-600"
                 @keydown.enter="search"
               >
             </label>
@@ -77,7 +77,7 @@ const QUICK_LINKS = [
               v-for="l in QUICK_LINKS"
               :key="l.to"
               :to="l.to"
-              class="rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[13px] font-semibold text-sand-900 hover:border-green-600"
+              class="rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-semibold text-sand-900 hover:border-green-600"
             >{{ l.label }}</NuxtLink>
           </div>
         </template>
@@ -95,7 +95,7 @@ const QUICK_LINKS = [
         </div>
       </div>
 
-      <button v-if="kind !== 'missing'" type="button" class="mt-4.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-green-700" @click="clearError({ redirect: '/contact?sujet=Autre' })">
+      <button v-if="kind !== 'missing'" type="button" class="mt-4.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-green-700" @click="clearError({ redirect: '/contact?sujet=Autre' })">
         Le problème persiste ? Nous contacter<ArrowRight class="h-4 w-4" :stroke-width="1.9" />
       </button>
     </div>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeftRight, Lightbulb } from '@lucide/vue'
+import { ArrowLeftRight, CircleHelp } from '@lucide/vue'
 import type { UserRole } from '~/types/auth'
 import { roleHomePath, roleLabel } from '~/utils/roleRoutes'
 /**
- * Menu du compte des espaces connectés — pilule « ☰ + avatar », la même que l'en-tête public
- * (SiteHeader) : un avatar seul ne se lisait pas comme cliquable.
+ * Menu du compte des espaces connectés — pilule « Compte + avatar » : un avatar seul ne se lisait
+ * pas comme cliquable, et le mot dit ce que le bouton ouvre (changer d'espace, aide, déconnexion).
  */
 interface Props {
   name: string
@@ -21,8 +21,14 @@ interface Props {
 withDefaults(defineProps<Props>(), { color: 'var(--color-green-700)', withSidebar: false })
 
 const auth = useAuthApi()
-const guide = useGuideMode()
 const open = ref(false)
+
+/** Page Aide de l'espace courant (WhatsApp, fiches courtes, questions fréquentes). */
+const route = useRoute()
+const helpPath = computed(() => {
+  const space = route.path.split('/')[1]
+  return space === 'locataire' || space === 'pro' || space === 'artisan' ? `/${space}/guide` : '/faq'
+})
 
 /** Comptes à plusieurs rôles (locataire + propriétaire…) : GET /auth/roles n'est interrogé qu'à l'ouverture du menu. */
 const otherRoles = ref<UserRole[]>([])
@@ -67,50 +73,43 @@ async function handleLogout() {
 
 <template>
   <div class="relative">
+    <!-- Le mot « Compte » plutôt que trois traits : sur mobile, l'onglet « Menu » de la barre du bas
+         ouvre déjà les pages de l'espace, et deux boutons « menu » se confondaient. -->
     <button
       type="button"
-      class="relative flex items-center gap-[9px] rounded-pill border bg-white py-[5px] pl-[13px] pr-[6px] shadow-card transition-[box-shadow,border-color] duration-[var(--duration-base)] hover:shadow-raised"
+      class="relative flex min-h-11 items-center gap-2 rounded-pill border bg-white py-[5px] pl-[13px] pr-[6px] shadow-card transition-[box-shadow,border-color] duration-[var(--duration-base)] hover:shadow-raised"
       :class="[open ? 'border-green-600 shadow-raised' : 'border-[var(--border-default)]', withSidebar ? 'lg:gap-0 lg:py-[3px] lg:pl-[3px] lg:pr-[3px]' : '']"
       :aria-expanded="open"
-      aria-label="Mon compte"
       @click="toggle"
     >
-      <!-- Les trois traits se croisent en ✕ quand le menu est ouvert. -->
-      <span class="flex flex-col gap-[3px]" :class="withSidebar ? 'lg:hidden' : ''">
-        <span class="h-0.5 w-4 rounded-sm bg-sand-900 transition-transform duration-[var(--duration-base)] ease-[var(--ease-standard)]" :class="open ? 'translate-y-[5px] rotate-45' : ''" />
-        <span class="h-0.5 w-4 rounded-sm bg-sand-900 transition-[opacity,transform] duration-[var(--duration-base)]" :class="open ? 'scale-x-0 opacity-0' : ''" />
-        <span class="h-0.5 w-4 rounded-sm bg-sand-900 transition-transform duration-[var(--duration-base)] ease-[var(--ease-standard)]" :class="open ? '-translate-y-[5px] -rotate-45' : ''" />
-      </span>
+      <span class="text-[15px] font-bold text-sand-900" :class="withSidebar ? 'lg:hidden' : ''">Compte</span>
       <CoreAvatar :name="name" :avatar-url="auth.user.value?.avatar_url" :size="32" :color="color" />
     </button>
     <template v-if="open">
       <div class="fixed inset-0 z-40" @click="open = false" />
       <div class="absolute right-0 top-full z-50 mt-2 w-60 animate-[im-rise_.2s_ease_both] rounded-xl border border-[var(--border-subtle)] bg-white p-1.5 shadow-panel">
         <template v-if="otherRoles.length">
-          <p class="mb-1 mt-1 px-3.5 text-[11px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Basculer vers</p>
+          <p class="mb-1 mt-1 px-3.5 text-[13px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Basculer vers</p>
           <button
             v-for="r in otherRoles"
             :key="r"
             type="button"
-            class="flex w-full items-center gap-2.5 rounded-md px-3.5 py-2.5 text-left text-[13.5px] font-semibold hover:bg-sand-100 disabled:cursor-not-allowed disabled:opacity-50"
+            class="flex w-full items-center gap-2.5 rounded-md px-3.5 py-2.5 text-left text-[15px] font-semibold hover:bg-sand-100 disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="switchingRole"
             @click="pickRole(r)"
           >
             <ArrowLeftRight class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
             {{ switchingRole ? 'Changement…' : `Espace ${roleLabel(r)}` }}
           </button>
-          <p v-if="switchError" class="m-0 px-3.5 pb-1.5 text-xs font-semibold text-danger-fg">{{ switchError }}</p>
+          <p v-if="switchError" class="m-0 px-3.5 pb-1.5 text-[13px] font-semibold text-danger-fg">{{ switchError }}</p>
           <div class="my-1.5 h-px bg-sand-200" />
         </template>
-        <button type="button" role="switch" :aria-checked="guide.enabled.value" class="flex w-full items-center gap-2.5 rounded-md px-3.5 py-2.5 text-left text-[13.5px] font-semibold hover:bg-sand-100" @click="guide.toggle()">
-          <Lightbulb class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
-          <span class="flex-1">Mode guide</span>
-          <span class="relative h-5 w-9 flex-none rounded-pill transition-colors" :class="guide.enabled.value ? 'bg-green-700' : 'bg-sand-400'">
-            <span class="absolute top-0.5 h-4 w-4 rounded-pill bg-white shadow-hairline transition-all" :class="guide.enabled.value ? 'left-[18px]' : 'left-0.5'" />
-          </span>
-        </button>
+        <NuxtLink :to="helpPath" class="flex w-full items-center gap-2.5 rounded-md px-3.5 py-2.5 text-left text-[15px] font-semibold hover:bg-sand-100" @click="open = false">
+          <CircleHelp class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />
+          Aide
+        </NuxtLink>
         <div class="my-1.5 h-px bg-sand-200" />
-        <button type="button" class="block w-full rounded-md px-3.5 py-2.5 text-left text-[13.5px] font-bold text-danger-fg hover:bg-sand-100" @click="handleLogout">
+        <button type="button" class="block w-full rounded-md px-3.5 py-2.5 text-left text-[15px] font-bold text-danger-fg hover:bg-sand-100" @click="handleLogout">
           Se déconnecter
         </button>
       </div>

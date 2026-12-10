@@ -21,7 +21,7 @@ const TONE_COLOR = {
   <div
     class="flex justify-between font-mono"
     :class="[
-      total ? 'mt-[7px] border-t border-[var(--border-subtle)] pt-[11px] text-[15px] font-bold' : 'py-[6px] text-[13px] font-normal',
+      total ? 'mt-[7px] border-t border-[var(--border-subtle)] pt-[11px] text-[16px] font-bold' : 'py-[6px] text-[14px] font-normal',
       props.tone === 'default' ? (total ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]') : TONE_COLOR[props.tone]
     ]"
   >

@@ -6,6 +6,7 @@
  * sur un clic à côté. Remplace les coques recopiées dans chaque modale (`fixed inset-0 z-[90]…`).
  */
 import { X } from '@lucide/vue'
+import type { HelpTopic } from '~/utils/contact'
 
 const props = withDefaults(defineProps<{
   open: boolean
@@ -14,7 +15,9 @@ const props = withDefaults(defineProps<{
   width?: string
   /** Formulaire modifié : le voile ne ferme plus, seul ✕ ou Annuler le font. */
   dirty?: boolean
-}>(), { width: '520px', dirty: false })
+  /** Lien d'aide WhatsApp en bas du contenu (paiement…) : voir LayoutHelpWhatsApp. */
+  help?: HelpTopic
+}>(), { width: '520px', dirty: false, help: undefined })
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -55,7 +58,7 @@ onBeforeUnmount(() => {
           <button
             type="button"
             aria-label="Fermer"
-            class="grid h-9 w-9 flex-none cursor-pointer place-items-center rounded-pill bg-sand-100 text-[var(--text-secondary)] hover:bg-sand-200"
+            class="grid h-11 w-11 flex-none cursor-pointer place-items-center rounded-pill bg-sand-100 text-[var(--text-secondary)] hover:bg-sand-200"
             @click="emit('close')"
           >
             <X class="h-[18px] w-[18px]" />
@@ -63,6 +66,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="flex-1 overflow-y-auto px-6 pb-5 pt-2">
           <slot />
+          <LayoutHelpWhatsApp v-if="help" :topic="help" class="mt-4" />
         </div>
         <div v-if="$slots.footer" class="border-t border-[var(--border-subtle)] px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4">
           <slot name="footer" />

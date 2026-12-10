@@ -34,7 +34,7 @@ const TONE: Record<Tone, { box: string; fg: string }> = {
 <template>
   <div class="animate-[im-fade_.2s_ease_backwards] rounded-md border px-3.5 py-3 font-body" :class="TONE[tone].box" role="alertdialog" :aria-label="message">
     <div class="flex flex-wrap items-center gap-2.5">
-      <p class="m-0 min-w-[180px] flex-1 text-[13px] font-semibold leading-[1.45]" :class="TONE[tone].fg">{{ message }}</p>
+      <p class="m-0 min-w-[180px] flex-1 text-[14px] font-semibold leading-[1.45]" :class="TONE[tone].fg">{{ message }}</p>
       <div class="flex flex-none gap-2">
         <CoreButton size="sm" :tone="tone === 'danger' ? 'danger' : 'primary'" :disabled="disabled || loading" @click="emit('confirm')">{{ loading ? '…' : confirmLabel }}</CoreButton>
         <CoreButton size="sm" tone="secondary" :disabled="loading" @click="emit('cancel')">{{ cancelLabel }}</CoreButton>

@@ -117,9 +117,9 @@ const usingSaved = computed(() => !!saved.value && props.modelValue === saved.va
         @pointerleave="end"
         @pointercancel="end"
       />
-      <span v-if="!modelValue" class="pointer-events-none absolute inset-0 grid place-items-center text-[13px] text-[var(--text-faint)]">✎ Signez ici, au doigt ou à la souris</span>
+      <span v-if="!modelValue" class="pointer-events-none absolute inset-0 grid place-items-center text-[14px] text-[var(--text-faint)]">✎ Signez ici, au doigt ou à la souris</span>
     </div>
-    <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px]">
+    <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px]">
       <button v-if="modelValue" type="button" class="font-bold text-[var(--text-muted)] underline" @click="clear">Effacer</button>
       <button v-if="saved && !usingSaved" type="button" class="font-bold text-green-700 underline" @click="useSaved">Utiliser ma signature enregistrée</button>
       <label v-if="modelValue && !usingSaved" class="flex cursor-pointer items-center gap-1.5 text-[var(--text-muted)]">

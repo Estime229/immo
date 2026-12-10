@@ -38,14 +38,14 @@ async function save() {
 
 <template>
   <div class="rounded-2xl border border-[var(--border-subtle)] bg-white p-6">
-    <p class="m-0 text-[15px] font-bold">Nom affiché</p>
-    <p class="mb-4 mt-1.5 text-[13px] text-[var(--text-muted)]">C'est le nom que voient les autres utilisateurs et celui affiché dans votre espace.</p>
+    <p class="m-0 text-[16px] font-bold">Nom affiché</p>
+    <p class="mb-4 mt-1.5 text-[14px] text-[var(--text-muted)]">C'est le nom que voient les autres utilisateurs et celui affiché dans votre espace.</p>
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <FormsInput v-model="firstName" label="Prénom" placeholder="Sèdjro" />
       <FormsInput v-model="lastName" label="Nom" placeholder="Aholou" />
     </div>
-    <p v-if="error" class="mb-0 mt-3 text-[13px] font-semibold text-danger-fg">{{ error }}</p>
-    <p v-else-if="saved && !dirty" class="mb-0 mt-3 text-[13px] font-semibold text-ok-fg">Nom enregistré ✓</p>
+    <p v-if="error" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ error }}</p>
+    <p v-else-if="saved && !dirty" class="mb-0 mt-3 text-[14px] font-semibold text-ok-fg">Nom enregistré ✓</p>
     <CoreButton class="mt-4" :disabled="saving || !dirty" @click="save">{{ saving ? 'Enregistrement…' : 'Enregistrer le nom' }}</CoreButton>
   </div>
 </template>

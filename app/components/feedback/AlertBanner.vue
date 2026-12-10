@@ -19,13 +19,16 @@ const t = computed(() => TONE[props.tone])
 </script>
 
 <template>
-  <div class="flex items-center gap-[15px] rounded-lg border px-5 py-4 font-body" :class="[t.bg, t.border]">
-    <span class="h-[9px] w-[9px] flex-none rounded-pill" :class="t.dot" />
-    <p class="m-0 flex-1 text-[14.5px] font-semibold" :class="t.fg"><slot /></p>
+  <!-- Sur téléphone, le bouton passe sous le texte, pleine largeur : à côté, il réduisait le texte à une colonne de quatre ou cinq lignes. -->
+  <div class="flex flex-wrap items-center gap-x-[15px] gap-y-3 rounded-lg border px-5 py-4 font-body" :class="[t.bg, t.border]">
+    <p class="m-0 flex min-w-0 flex-1 basis-[240px] items-baseline gap-[15px] text-[16px] font-semibold" :class="t.fg">
+      <span class="h-[9px] w-[9px] flex-none -translate-y-px rounded-pill" :class="t.dot" aria-hidden="true" />
+      <span class="min-w-0"><slot /></span>
+    </p>
     <button
       v-if="actionLabel"
       type="button"
-      class="whitespace-nowrap rounded-pill px-[18px] py-[10px] font-body text-[13px] font-bold text-white"
+      class="min-h-11 w-full whitespace-nowrap rounded-pill px-[18px] py-[10px] font-body text-[15px] font-bold text-white sm:w-auto"
       :class="t.btn"
       @click="emit('action')"
     >{{ actionLabel }}</button>

@@ -28,7 +28,9 @@ const indicatorStyle = computed(() => ({
   opacity: activeIndex.value < 0 ? 0 : 1
 }))
 
-const TAB_CLASS = 'group relative z-[1] flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-[10.5px] font-bold leading-none tracking-[.01em] transition-colors duration-300'
+/* Libellés à 12 px (lisibilité) : à 360 px (Android courant), cinq onglets laissent ≈ 60 px de texte
+   chacun. Un libellé d'onglet tient donc en un mot court (« Location », « Solde », « Locataires »). */
+const TAB_CLASS = 'group relative z-[1] flex h-full w-full flex-col items-center justify-center gap-1 px-0.5 text-[12px] font-bold leading-none tracking-normal transition-colors duration-300'
 </script>
 
 <template>
@@ -54,7 +56,7 @@ const TAB_CLASS = 'group relative z-[1] flex h-full w-full flex-col items-center
           >
             <span class="relative transition-transform duration-200 ease-[var(--ease-standard)] group-active:scale-[.82]">
               <LayoutNavIcon :name="tab.icon" :size="23" />
-              <span v-if="tab.badge" class="absolute -right-3 -top-1.5 min-w-[18px] rounded-pill border-2 border-white bg-clay-500 px-1 text-center text-[9.5px] font-black leading-[14px] text-white">{{ tab.badge }}</span>
+              <span v-if="tab.badge" class="absolute -right-3 -top-1.5 min-w-[18px] rounded-pill border-2 border-white bg-clay-500 px-1 text-center text-[12px] font-black leading-[14px] text-white">{{ tab.badge }}</span>
             </span>
             <span class="max-w-full truncate">{{ tab.label }}</span>
           </component>

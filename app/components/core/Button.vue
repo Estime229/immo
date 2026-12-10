@@ -27,8 +27,8 @@ const TONE = {
 } as const
 
 const SIZE = {
-  sm: { text: 'text-[13px]', pad: 'px-4 py-[9px]', radius: 'rounded-pill' },
-  md: { text: 'text-[14px]', pad: 'px-5 py-3', radius: 'rounded-md' },
+  sm: { text: 'text-[14px]', pad: 'px-4 py-3', radius: 'rounded-pill' },
+  md: { text: 'text-[15px]', pad: 'px-5 py-3', radius: 'rounded-md' },
   lg: { text: 'text-[16px]', pad: 'px-7 py-4', radius: 'rounded-md' }
 } as const
 </script>

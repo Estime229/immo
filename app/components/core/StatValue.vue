@@ -23,13 +23,13 @@ const VALUE_COLOR = {
 <template>
   <div class="font-body">
     <p
-      class="m-0 text-label font-bold tracking-label uppercase"
+      class="m-0 text-[13px] font-bold tracking-label uppercase"
       :class="tone === 'onDark' ? 'text-white/[.58]' : 'text-[var(--text-faint)]'"
     >{{ label }}</p>
     <p class="mb-0 mt-[11px] font-mono text-[26px] font-bold tracking-[-.02em]" :class="VALUE_COLOR[props.tone]">{{ value }}</p>
     <p
       v-if="hint"
-      class="mb-0 mt-2 text-caption"
+      class="mb-0 mt-2 text-[14px]"
       :class="tone === 'onDark' ? 'text-white/[.75]' : 'text-[var(--text-muted)]'"
     >{{ hint }}</p>
   </div>

@@ -123,21 +123,21 @@ watch(() => props.cityName, centerOnCity)
   <div>
     <div class="relative isolate h-[300px] overflow-hidden rounded-md border border-[var(--border-default)]">
       <div ref="el" class="im-map-picker h-full w-full" />
-      <p v-if="!modelValue" class="pointer-events-none absolute left-1/2 top-3 z-[1000] m-0 -translate-x-1/2 whitespace-nowrap rounded-pill bg-white/[.94] px-3.5 py-2 text-[12.5px] font-bold text-[var(--text-secondary)] shadow-card">
+      <p v-if="!modelValue" class="pointer-events-none absolute left-1/2 top-3 z-[1000] m-0 -translate-x-1/2 whitespace-nowrap rounded-pill bg-white/[.94] px-3.5 py-2 text-[14px] font-bold text-[var(--text-secondary)] shadow-card">
         Cliquez sur le bâtiment pour le placer
       </p>
     </div>
     <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
-      <p v-if="modelValue" class="m-0 flex-1 text-[12.5px] text-[var(--text-muted)]">
+      <p v-if="modelValue" class="m-0 flex-1 text-[14px] text-[var(--text-muted)]">
         <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatCoords(modelValue) }}</span> · faites glisser le repère pour ajuster
       </p>
-      <p v-else class="m-0 flex-1 text-[12.5px] text-[var(--text-muted)]">Sans position, les locataires ne voient qu'une zone approximative autour de la ville.</p>
-      <button type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[12.5px] font-bold disabled:opacity-60" :disabled="locating" @click="useMyPosition">
+      <p v-else class="m-0 flex-1 text-[14px] text-[var(--text-muted)]">Sans position, les locataires ne voient qu'une zone approximative autour de la ville.</p>
+      <button type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[14px] font-bold disabled:opacity-60" :disabled="locating" @click="useMyPosition">
         <LocateFixed class="h-3.5 w-3.5" :stroke-width="2" />{{ locating ? 'Localisation…' : 'Utiliser ma position' }}
       </button>
-      <button v-if="modelValue && clearable" type="button" class="rounded-pill px-3 py-2 text-[12.5px] font-bold text-[var(--text-muted)] underline" @click="emit('update:modelValue', null)">Retirer</button>
+      <button v-if="modelValue && clearable" type="button" class="rounded-pill px-3 py-2 text-[14px] font-bold text-[var(--text-muted)] underline" @click="emit('update:modelValue', null)">Retirer</button>
     </div>
-    <p v-if="error" class="mb-0 mt-2 text-[12.5px] font-semibold text-danger-fg">{{ error }}</p>
+    <p v-if="error" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ error }}</p>
   </div>
 </template>
 

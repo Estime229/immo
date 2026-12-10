@@ -257,3 +257,14 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Pilule de recherche de l'en-tête (SiteHeader) : apparition douce quand le héros de l'accueil est dépassé. */
+.im-pill-enter-active,
+.im-pill-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.im-pill-enter-from,
+.im-pill-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}

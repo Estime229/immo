@@ -17,7 +17,7 @@ watch(() => route.path, () => { drawerOpen.value = false })
 /** Raccourcis mobiles : les trois files qui attendent le plus souvent une action, puis « Menu ». */
 const mobileTabs = computed<MobileTab[]>(() => [
   { key: 'apercu', label: 'Aperçu', icon: 'grid', to: '/admin', active: !drawerOpen.value && currentKey.value === 'apercu' },
-  { key: 'kyc', label: 'KYC', icon: 'user', to: '/admin/kyc', active: !drawerOpen.value && currentKey.value === 'kyc', badge: adminCountLabel(counts.value.kyc) },
+  { key: 'kyc', label: 'Identités', icon: 'user', to: '/admin/kyc', active: !drawerOpen.value && currentKey.value === 'kyc', badge: adminCountLabel(counts.value.kyc) },
   { key: 'biens', label: 'Annonces', icon: 'building', to: '/admin/biens', active: !drawerOpen.value && currentKey.value === 'biens' },
   { key: 'wallet', label: 'Retraits', icon: 'wallet', to: '/admin/wallet', active: !drawerOpen.value && currentKey.value === 'wallet', badge: adminCountLabel(counts.value.withdrawals) },
   { key: 'menu', label: 'Menu', icon: 'menu', active: drawerOpen.value || !['apercu', 'kyc', 'biens', 'wallet'].includes(currentKey.value) }

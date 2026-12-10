@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Camera, X } from '@lucide/vue'
 /**
  * Photos d'un élément d'état des lieux. Lecture seule : les photos serveur
  * (`count`, par index). Édition : photos serveur pas encore récupérées
@@ -66,21 +67,21 @@ function open(src: string | null | undefined) {
         <button v-if="srcs[`s${pi}`]" type="button" class="block h-full w-full" :aria-label="`Photo ${pi + 1}`" @click="open(srcs[`s${pi}`])">
           <img :src="srcs[`s${pi}`]" alt="" class="h-full w-full object-cover">
         </button>
-        <span v-else class="grid h-full w-full place-items-center text-[10.5px] text-[var(--text-faint)]">{{ failed[`s${pi}`] ? 'Indisponible' : '…' }}</span>
-        <button v-if="editable" type="button" class="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-pill bg-black/60 text-[11px] text-white" aria-label="Retirer la photo" @click="emit('removeExisting', pi)">✕</button>
+        <span v-else class="grid h-full w-full place-items-center text-[13px] text-[var(--text-faint)]">{{ failed[`s${pi}`] ? 'Indisponible' : '…' }}</span>
+        <button v-if="editable" type="button" class="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-pill bg-black/60 text-[13px] text-white" aria-label="Retirer la photo" @click="emit('removeExisting', pi)"><X class="h-3 w-3" :stroke-width="2.4" /></button>
       </div>
       <div v-for="u in urls ?? []" :key="u" class="relative h-16 w-16 overflow-hidden rounded-sm border border-[var(--border-default)] bg-sand-100">
         <button type="button" class="block h-full w-full" aria-label="Photo" @click="open(api.localPreview(u))">
           <img v-if="api.localPreview(u)" :src="api.localPreview(u) ?? undefined" alt="" class="h-full w-full object-cover">
         </button>
-        <button v-if="editable" type="button" class="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-pill bg-black/60 text-[11px] text-white" aria-label="Retirer la photo" @click="emit('removeUrl', u)">✕</button>
+        <button v-if="editable" type="button" class="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-pill bg-black/60 text-[13px] text-white" aria-label="Retirer la photo" @click="emit('removeUrl', u)"><X class="h-3 w-3" :stroke-width="2.4" /></button>
       </div>
-      <span v-if="uploading" class="grid h-16 w-16 place-items-center rounded-sm border border-dashed border-[var(--border-default)] text-[11px] text-[var(--text-faint)]">Envoi…</span>
+      <span v-if="uploading" class="grid h-16 w-16 place-items-center rounded-sm border border-dashed border-[var(--border-default)] text-[13px] text-[var(--text-faint)]">Envoi…</span>
       <template v-if="editable">
         <input ref="input" type="file" accept="image/*" capture="environment" multiple class="hidden" @change="onFiles">
-        <button type="button" class="h-16 rounded-sm border border-dashed border-[var(--border-default)] bg-white px-3 text-[12px] font-bold text-[var(--text-muted)] hover:border-green-600" @click="input?.click()">📷 Photo</button>
+        <button type="button" class="h-16 rounded-sm border border-dashed border-[var(--border-default)] bg-white px-3 text-[13px] font-bold text-[var(--text-muted)] hover:border-green-600" @click="input?.click()"><span class="inline-flex items-center gap-1.5"><Camera class="h-4 w-4" :stroke-width="1.9" />Photo</span></button>
       </template>
     </div>
-    <p v-if="error" class="mb-0 mt-1 text-[12px] font-semibold text-danger-fg">{{ error }}</p>
+    <p v-if="error" class="mb-0 mt-1 text-[13px] font-semibold text-danger-fg">{{ error }}</p>
   </div>
 </template>

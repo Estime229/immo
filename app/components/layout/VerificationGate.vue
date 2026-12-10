@@ -29,13 +29,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <CoreLockIcon :size="24" />
         </span>
         <p id="verification-gate-title" class="mb-0 mt-4 font-display text-[20px] font-bold tracking-[-.02em]">{{ copy.title }}</p>
-        <p class="mb-0 mt-2 text-[14px] leading-[1.55] text-[var(--text-secondary)]">{{ copy.text }}</p>
+        <p class="mb-0 mt-2 text-[15px] leading-[1.55] text-[var(--text-secondary)]">{{ copy.text }}</p>
         <NuxtLink
           :to="verificationLink(gate.redirect)"
-          class="mt-5.5 block rounded-md bg-[image:var(--action-primary)] px-5 py-3.5 text-[15px] font-bold text-white shadow-action"
+          class="mt-5.5 block rounded-md bg-[image:var(--action-primary)] px-5 py-3.5 text-[16px] font-bold text-white shadow-action"
           @click="closeGate"
         >{{ copy.cta }}</NuxtLink>
-        <button type="button" class="mt-2.5 w-full rounded-md px-5 py-3 text-[14px] font-bold text-[var(--text-muted)]" @click="closeGate">Plus tard</button>
+        <button type="button" class="mt-2.5 w-full rounded-md px-5 py-3 text-[15px] font-bold text-[var(--text-muted)]" @click="closeGate">Plus tard</button>
       </div>
     </div>
   </Teleport>

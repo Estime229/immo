@@ -20,8 +20,8 @@ const TRACK = 46
     @click="emit('update:modelValue', !modelValue)"
   >
     <span v-if="label || hint">
-      <span v-if="label" class="block text-sm font-bold">{{ label }}</span>
-      <span v-if="hint" class="mt-[3px] block text-[12.5px] text-[var(--text-muted)]">{{ hint }}</span>
+      <span v-if="label" class="block text-[15px] font-bold">{{ label }}</span>
+      <span v-if="hint" class="mt-[3px] block text-[14px] text-[var(--text-muted)]">{{ hint }}</span>
     </span>
     <span
       class="block h-[27px] w-[46px] flex-none rounded-pill p-[3px] transition-colors duration-[var(--duration-base)]"
