@@ -114,6 +114,16 @@ export interface WizardState {
   missingSides: IdSide[]
   docCount: number
   coordValid: boolean
+  /** Justificatifs facultatifs (locataire) : beaucoup louent sans bulletin de salaire — la pièce d'identité suffit. */
+  docsOptional?: boolean
+}
+
+/**
+ * Profils pour lesquels les justificatifs sont facultatifs (audit « utilisateur le moins instruit », #5).
+ * Le propriétaire (titre de propriété) et l'artisan (assurance) en gardent au moins un obligatoire.
+ */
+export function docsOptionalFor(role: KycRole): boolean {
+  return role === 'locataire'
 }
 
 /** Pourquoi « Suivant » est inactif (null : on peut continuer). */
@@ -124,17 +134,17 @@ export function blockReason(step: KycStep, s: WizardState): string | null {
       if (s.keepExistingCard && s.idCardOnFile) return null
       if (!s.idType) return 'Choisissez d\'abord le type de pièce.'
       return s.missingSides.length ? `Ajoutez encore : ${s.missingSides.map(x => SIDE_LABEL[x].title.toLowerCase()).join(' et ')}.` : null
-    case 'documents': return s.docCount > 0 ? null : 'Ajoutez au moins un document.'
+    case 'documents': return s.docCount > 0 || s.docsOptional ? null : 'Ajoutez au moins un document.'
     case 'coordonnees': return s.coordValid ? null : 'Complétez ou corrigez les champs signalés.'
     default: return null
   }
 }
 
 /** Étapes encore incomplètes pour le récapitulatif et l'introduction. */
-export function checklist(s: { idCardOnFile: boolean; docCount: number; nameSaved: boolean }) {
+export function checklist(s: { idCardOnFile: boolean; docCount: number; nameSaved: boolean; docsOptional?: boolean }) {
   return [
     { key: 'photos' as KycStep, label: "Pièce d'identité", done: s.idCardOnFile, detail: s.idCardOnFile ? 'Déposée' : 'À photographier' },
-    { key: 'documents' as KycStep, label: 'Justificatifs', done: s.docCount > 0, detail: s.docCount > 0 ? `${s.docCount} document${s.docCount > 1 ? 's' : ''} déposé${s.docCount > 1 ? 's' : ''}` : 'À ajouter' },
+    { key: 'documents' as KycStep, label: 'Justificatifs', done: s.docCount > 0, detail: s.docCount > 0 ? `${s.docCount} document${s.docCount > 1 ? 's' : ''} déposé${s.docCount > 1 ? 's' : ''}` : s.docsOptional ? 'Facultatif' : 'À ajouter' },
     { key: 'coordonnees' as KycStep, label: 'Coordonnées', done: s.nameSaved, detail: s.nameSaved ? 'Enregistrées' : 'À compléter' }
   ]
 }

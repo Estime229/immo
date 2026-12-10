@@ -26,10 +26,10 @@ export function bookingPhase(b: BookingLike, now: Date = new Date()): BookingPha
 export const PHASE_LABEL: Record<BookingPhase, string> = {
   hold: 'À payer',
   hold_expired: 'Délai de paiement dépassé',
-  upcoming: 'Confirmée',
+  upcoming: 'Confirmé',
   ongoing: 'Séjour en cours',
   past: 'Séjour terminé',
-  cancelled: 'Annulée ou expirée'
+  cancelled: 'Annulé ou expiré'
 }
 
 export const PHASE_TONE: Record<BookingPhase, 'ok' | 'warn' | 'danger' | 'neutral'> = {

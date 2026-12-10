@@ -130,12 +130,15 @@ describe('buildNextSteps', () => {
     const steps = buildNextSteps({ ...empty, leases: [lease({ status: 'pending_signature' })] })
     expect(steps).toHaveLength(1)
     expect(steps[0]!.cta).toBe('Signer')
+    // « Signer » ouvre la fenêtre de signature, pas seulement la page du bail.
+    expect(steps[0]!.to).toMatch(/[?&]sign=1$/)
   })
 
   it('propose de payer l\'entrée pour un bail signé mais pas encore actif (pas de doublon avec "actif")', () => {
     const steps = buildNextSteps({ ...empty, leases: [lease({ status: 'signed' })] })
     expect(steps).toHaveLength(1)
-    expect(steps[0]!.label).toContain("Payer l'entrée")
+    expect(steps[0]!.label).toContain("Payer la caution et l'avance")
+    expect(steps[0]!.to).toMatch(/#paiement-entree$/)
   })
 
   it('ne propose rien pour un bail déjà actif sans échéance proche', () => {
@@ -169,6 +172,7 @@ describe('buildNextSteps', () => {
     const steps = buildNextSteps({ ...empty, bookings: [booking] })
     expect(steps).toHaveLength(1)
     expect(steps[0]!.cta).toBe('Payer')
+    expect(steps[0]!.to).toBe('/locataire/reservations?booking=b1&pay=1')
   })
 
   it('signale une place de liste d\'attente disponible seulement si notified_at est posé', () => {

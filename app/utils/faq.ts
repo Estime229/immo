@@ -1,0 +1,36 @@
+/**
+ * Questions fréquentes (/faq). Réponses réécrites d'après le comportement réel de l'application :
+ * deux phrases au plus, des mots simples (règle tenue par tests/faq.test.ts). Les documents demandés
+ * suivent `ROLE_DOCS` et `docsOptionalFor` (utils/kycWizard.ts) ; le paiement suit useTenantPayFlow
+ * (le portefeuille sert d'abord, Mobile Money paie le reste).
+ */
+export interface FaqItem { question: string; answer: string }
+
+export const FAQ: Record<string, FaqItem[]> = {
+  Locataires: [
+    { question: 'Comment réserver un séjour ?', answer: "Choisissez vos dates sur l'annonce : le total s'affiche avant de payer. Vos dates sont gardées 15 minutes, le temps de payer par Mobile Money." },
+    { question: "Puis-je visiter avant de m'engager ?", answer: "Oui, pour une location : sur l'annonce, touchez « Demander une visite » et proposez une date. Le propriétaire confirme, propose un autre horaire ou refuse." },
+    { question: 'Comment candidater pour une location ?', answer: "Sur l'annonce, envoyez une candidature avec votre date d'arrivée : rien n'est payé à ce moment-là. Si le propriétaire vous retient, il prépare le bail." },
+    { question: 'Le propriétaire ne répond pas, que faire ?', answer: "Votre demande reste en attente tant qu'il n'a pas répondu. Vous pouvez l'annuler depuis « Mes visites » ou « Mes candidatures » et chercher un autre logement." },
+    { question: 'Comment sont vérifiés les propriétaires ?', answer: "Chaque propriétaire envoie une pièce d'identité et des justificatifs, examinés par l'équipe Bayo. Tant que son compte n'est pas validé, il ne peut pas publier." }
+  ],
+  'Propriétaires': [
+    { question: "Combien coûte la publication d'une annonce ?", answer: "Les tarifs pour les propriétaires ne sont pas encore publiés. Écrivez-nous pour les connaître avant de publier." },
+    { question: 'Comment suis-je payé ?', answer: "Le loyer payé par le locataire arrive sur votre solde Bayo. Vous le retirez ensuite vers votre numéro Mobile Money." },
+    { question: "Que se passe-t-il en cas d'impayé ?", answer: "Si le locataire a versé une avance, elle paie automatiquement l'échéance manquée. Sinon, l'échéance passe en impayé après un délai de grâce et vous la voyez dans vos locations." },
+    { question: 'Puis-je confier mes biens à une agence ?', answer: "Oui, avec un mandat : l'agent ne gère que les biens que vous choisissez. Vous gardez la vue sur vos loyers et pouvez arrêter le mandat à tout moment." }
+  ],
+  'Paiements et caution': [
+    { question: 'Comment payer le loyer ?', answer: "Appuyez sur « Payer » : le paiement se fait par Mobile Money (MTN ou Moov), sans recharger avant. L'argent déjà sur votre portefeuille sert en premier." },
+    { question: 'Le paiement ne se confirme pas, que faire ?', answer: "Ne payez pas une deuxième fois : l'application vérifie elle-même si l'argent est arrivé. Si rien ne bouge, touchez « Vérifier à nouveau » ou écrivez-nous sur WhatsApp." },
+    { question: "Qu'est-ce que la caution gardée par Bayo ?", answer: "Payée avec l'avance, la caution est gardée par Bayo pendant tout le bail : ni vous ni le propriétaire n'y touchez. Sa restitution en fin de bail ne se fait pas encore dans l'application : écrivez-nous." },
+    { question: 'La caution peut-elle dépasser trois mois de loyer ?', answer: "Non, la loi 2022-30 la limite à trois mois de loyer pour une location. Un bail ne peut aller au-delà qu'avec l'accord des deux parties." },
+    { question: 'Pourquoi une partie de mon solde est-elle « réservée au logement » ?', answer: "C'est la part qui paie le loyer, la caution et l'avance, ou un séjour. Un paiement Mobile Money y va directement, pas les autres rentrées." }
+  ],
+  'Sécurité et vérification': [
+    { question: 'Quels documents dois-je fournir pour être vérifié ?', answer: "Une pièce d'identité : carte d'identité ou CIP, passeport, permis de conduire ou carte de séjour. Un propriétaire ou un artisan ajoute un justificatif ; pour un locataire, c'est facultatif." },
+    { question: 'Je ne suis pas salarié, comment faire ?', answer: "Ce n'est pas un problème : pour un locataire, la pièce d'identité suffit. Vous pouvez ajouter une attestation ou un justificatif de domicile si vous en avez." },
+    { question: 'Le code de connexion arrive-t-il par SMS ?', answer: "Non, le code arrive par email. Vérifiez vos courriers indésirables, puis demandez un nouveau code si besoin." },
+    { question: 'Mon compte est suspendu, que faire ?', answer: "Vos données restent intactes. Écrivez-nous pour connaître le motif et régler la situation." }
+  ]
+}

@@ -22,7 +22,7 @@ export interface RetryWebhooksResult {
 /** Motifs de remboursement fréquents, proposés en puces (le motif reste modifiable et obligatoire). */
 export const REFUND_REASONS = [
   'Paiement en double',
-  'Réservation ou bail annulé',
+  'Séjour ou bail annulé',
   'Montant prélevé par erreur',
   'Litige tranché en faveur du payeur'
 ]

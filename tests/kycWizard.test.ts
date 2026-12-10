@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asStep, blockReason, checklist, coordErrors, ID_TYPES, idTypeOf, missingSides, nextStep, prevStep, progressIndex, ROLE_DOCS, stackLayout } from '../app/utils/kycWizard'
+import { asStep, blockReason, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, missingSides, nextStep, prevStep, progressIndex, ROLE_DOCS, stackLayout } from '../app/utils/kycWizard'
 
 const base = { idType: null, idCardOnFile: false, keepExistingCard: false, missingSides: [], docCount: 0, coordValid: true } as const
 
@@ -58,6 +58,13 @@ describe('justificatifs et coordonnées', () => {
     for (const docs of Object.values(ROLE_DOCS)) expect(docs.filter(d => d.recommended)).toHaveLength(1)
     expect(blockReason('documents', { ...base, docCount: 0 })).toContain('au moins un')
     expect(blockReason('documents', { ...base, docCount: 2 })).toBeNull()
+  })
+  it('justificatifs facultatifs pour un locataire seulement : la pièce d\'identité suffit', () => {
+    expect(docsOptionalFor('locataire')).toBe(true)
+    expect(docsOptionalFor('bailleur')).toBe(false)
+    expect(docsOptionalFor('artisan')).toBe(false)
+    expect(blockReason('documents', { ...base, docCount: 0, docsOptional: true })).toBeNull()
+    expect(checklist({ idCardOnFile: true, docCount: 0, nameSaved: true, docsOptional: true })[1]!.detail).toBe('Facultatif')
   })
   it('exige le nom (sauf déjà enregistré) et valide IFU / RCCM pour un bailleur', () => {
     const f = { fullName: '', company: '', ifu: '', rccm: '' }

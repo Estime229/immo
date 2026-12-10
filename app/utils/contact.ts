@@ -35,7 +35,29 @@ export function telHref(number: string): string {
   return `tel:${number.replace(/[^\d+]/g, '')}`
 }
 
-/** `https://wa.me/22997001212` — wa.me n'accepte que les chiffres, indicatif compris. */
-export function whatsappHref(number: string): string {
-  return `https://wa.me/${number.replace(/\D/g, '')}`
+/**
+ * `https://wa.me/22997001212` — wa.me n'accepte que les chiffres, indicatif compris. `text` pré-remplit
+ * le message (`?text=`) : la personne n'a plus qu'à appuyer sur « Envoyer ».
+ */
+export function whatsappHref(number: string, text?: string): string {
+  const base = `https://wa.me/${number.replace(/\D/g, '')}`
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base
+}
+
+/**
+ * Aide humaine aux moments où l'on bloque le plus (connexion, vérification d'identité, paiement) :
+ * un lien WhatsApp avec un message déjà écrit, pour qu'une personne peu à l'aise à l'écrit n'ait
+ * rien à rédiger. Le message reste générique : aucune donnée personnelle dans l'adresse.
+ */
+export type HelpTopic = 'connexion' | 'verification' | 'paiement' | 'question'
+
+export const HELP_MESSAGES: Record<HelpTopic, string> = {
+  connexion: 'Bonjour Bayo, j\'ai besoin d\'aide pour me connecter.',
+  verification: 'Bonjour Bayo, j\'ai besoin d\'aide pour vérifier mon identité.',
+  paiement: 'Bonjour Bayo, j\'ai besoin d\'aide pour un paiement.',
+  question: 'Bonjour Bayo, j\'ai une question.'
+}
+
+export function helpWhatsappHref(topic: HelpTopic): string {
+  return whatsappHref(IMMO_CONTACT.whatsapp, HELP_MESSAGES[topic])
 }

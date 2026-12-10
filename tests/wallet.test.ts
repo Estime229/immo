@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gatewayNeedsPhone, gatewaySupported, normalizeBeninPhone, pendingWithdrawal, spendableSavings, transactionStatusBadge, validateRecharge, validateWithdrawal, walletAmount, walletBreakdown, walletBreakdownLine, walletInconsistent, withdrawalMethodLabel } from '../app/utils/wallet'
+import { displayBeninPhone, gatewayNeedsPhone, gatewaySupported, normalizeBeninPhone, pendingWithdrawal, spendableSavings, transactionStatusBadge, validateRecharge, validateWithdrawal, walletAmount, walletBreakdown, walletBreakdownLine, walletInconsistent, withdrawalMethodLabel } from '../app/utils/wallet'
 import type { WithdrawalRequest } from '../app/types/wallet'
 
 const w = (over: Partial<WithdrawalRequest>): WithdrawalRequest => ({ id: 'w', amount: '1000.00', method: 'MTN_MOMO', phone_number: '+22997000000', status: 'processed', created_at: '2026-09-20T10:00:00Z', ...over })
@@ -44,7 +44,7 @@ describe('solde unique et sa répartition', () => {
   })
 
   it('formule la ligne sous le solde selon les parts', () => {
-    expect(walletBreakdownLine(walletBreakdown('135000', '95000'), fmt)).toBe('dont 95000 F réservés au logement (loyers et réservations) · 40000 F libres')
+    expect(walletBreakdownLine(walletBreakdown('135000', '95000'), fmt)).toBe('dont 95000 F réservés au logement (loyers et séjours) · 40000 F libres')
     expect(walletBreakdownLine(walletBreakdown('50000', '0'), fmt)).toMatch(/^aucune part réservée/)
     expect(walletBreakdownLine(walletBreakdown('50000', '50000'), fmt)).toMatch(/^entièrement réservés/)
     expect(walletBreakdownLine(walletBreakdown('0', '0'), fmt)).toBe('')
@@ -121,5 +121,17 @@ describe('recharge', () => {
     expect(validateRecharge({ amount: 5000, gateway: { type: 'GSM_MTN' }, phone: '' })).toContain('numéro')
     expect(validateRecharge({ amount: 5000, gateway: { type: 'GSM_MTN' }, phone: '66000001' })).toBeNull()
     expect(validateRecharge({ amount: 5000, gateway: null, phone: '' })).toContain('moyen')
+  })
+})
+
+describe('displayBeninPhone', () => {
+  it('groupe les chiffres par deux après +229', () => {
+    expect(displayBeninPhone('+2290197000000')).toBe('+229 01 97 00 00 00')
+    expect(displayBeninPhone('97000000')).toBe('+229 97 00 00 00')
+    expect(displayBeninPhone('+229 01 97 00 00 00')).toBe('+229 01 97 00 00 00')
+  })
+  it('laisse un numéro non reconnu tel quel', () => {
+    expect(displayBeninPhone('+33 6 12 34 56 78')).toBe('+33 6 12 34 56 78')
+    expect(displayBeninPhone(null)).toBe('')
   })
 })

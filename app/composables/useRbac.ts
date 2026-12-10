@@ -50,7 +50,7 @@ const KNOWN_PERMISSIONS: Record<string, { label: string; domain: PermissionDomai
   'manage:all': { label: "Tout l'espace admin", domain: 'total' },
   'manage:users': { label: 'Gérer les comptes', domain: 'comptes' },
   'view:users': { label: 'Consulter les comptes', domain: 'comptes' },
-  'manage:kyc': { label: 'Valider ou refuser les KYC', domain: 'verifications' },
+  'manage:kyc': { label: "Valider ou refuser les vérifications d'identité", domain: 'verifications' },
   'manage:kyb': { label: 'Valider ou refuser les KYB', domain: 'verifications' },
   'manage:properties': { label: 'Gérer les biens', domain: 'biens' },
   'view:properties': { label: 'Consulter les biens', domain: 'biens' },

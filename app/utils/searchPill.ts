@@ -45,7 +45,7 @@ export function draftFromQuery(query: Record<string, QueryValue>): SearchDraft {
   }
 }
 
-const MODE_LABEL: Record<SearchRentalMode, string> = { tous: '', nuit: 'À la nuit', mois: 'Au mois' }
+const MODE_LABEL: Record<SearchRentalMode, string> = { tous: '', nuit: 'Séjour', mois: 'Location' }
 
 function formatBudget(digits: string): string {
   return `≤ ${Number(digits).toLocaleString('fr-FR').replace(/ | /g, ' ')} F`
@@ -56,7 +56,7 @@ function formatBudget(digits: string): string {
  * on est sur `/recherche` — la pilule sert alors aussi de rappel des critères.
  */
 export function summarizeSearch(d: SearchDraft | null): { title: string; subtitle: string } {
-  const empty = { title: 'Où cherchez-vous ?', subtitle: 'Ville · Budget · À la nuit ou au mois' }
+  const empty = { title: 'Où cherchez-vous ?', subtitle: 'Ville · Budget · Séjour ou location' }
   if (!d) return empty
   const title = [d.city, d.q].filter(Boolean).join(' · ')
   const details = [d.budget ? formatBudget(d.budget) : '', MODE_LABEL[d.mode]].filter(Boolean)

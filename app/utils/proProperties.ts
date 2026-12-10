@@ -53,7 +53,7 @@ export const PROPERTY_STATUS_LABEL: Record<string, string> = {
 /** État d'un logement (badge de la fiche et des listes). */
 export const UNIT_STATUS_LABEL: Record<string, string> = {
   available: 'Libre',
-  occupied: 'Occupée',
+  occupied: 'Occupé',
   notice_given: 'Préavis en cours',
   maintenance: 'En maintenance',
   coming_soon: 'Bientôt disponible'

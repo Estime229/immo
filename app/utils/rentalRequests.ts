@@ -21,6 +21,38 @@ export function validateCandidature(f: { moveIn: string; message: string }, toda
 }
 
 /**
+ * Le message de candidature se compose en touchant des choix plutôt qu'en écrivant un texte
+ * (audit « utilisateur le moins instruit ») : l'API ne reçoit toujours qu'un message libre.
+ */
+export const CANDIDATURE_HOUSEHOLD = [
+  { id: 'seul', label: 'Seul(e)' },
+  { id: 'couple', label: 'En couple' },
+  { id: 'famille', label: 'En famille' },
+  { id: 'colocation', label: 'En colocation' }
+] as const
+export const CANDIDATURE_SITUATION = [
+  { id: 'salarie', label: 'Salarié(e)' },
+  { id: 'fonctionnaire', label: 'Fonctionnaire' },
+  { id: 'independant', label: 'À mon compte' },
+  { id: 'etudiant', label: 'Étudiant(e)' },
+  { id: 'retraite', label: 'Retraité(e)' }
+] as const
+export type CandidatureHousehold = typeof CANDIDATURE_HOUSEHOLD[number]['id']
+export type CandidatureSituation = typeof CANDIDATURE_SITUATION[number]['id']
+
+/** Lignes lisibles par le propriétaire, suivies du mot libre s'il y en a un. */
+export function composeCandidatureMessage(f: { household?: CandidatureHousehold | null; situation?: CandidatureSituation | null; note?: string }): string {
+  const lines: string[] = []
+  const household = CANDIDATURE_HOUSEHOLD.find(o => o.id === f.household)
+  const situation = CANDIDATURE_SITUATION.find(o => o.id === f.situation)
+  if (household) lines.push(`Je viendrai : ${household.label.toLowerCase()}.`)
+  if (situation) lines.push(`Ma situation : ${situation.label.toLowerCase()}.`)
+  const note = f.note?.trim()
+  if (note) lines.push(lines.length ? `\n${note}` : note)
+  return lines.join('\n')
+}
+
+/**
  * Ce que l'API prépare en acceptant (`AcceptRentalRequestHandler`) :
  * loyer = prix affiché, caution = `caution_months` (2 par défaut, plafond 3),
  * avance = `avance_months` (plafond 3). Le prépayé du logement est ignoré ici,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, isDayBlocked, quoteStay, rangeHitsBlock, stayLengthError, syncedBasePrice, validatePrice } from '../app/utils/stayPricing'
+import { addDays, isDayBlocked, quoteStay, rangeHitsBlock, stayLengthError, syncedBasePrice, unusedTiers, validatePrice } from '../app/utils/stayPricing'
 
 const tiers = [
   { billing_frequency: 'daily', price: '10000', is_available: true, min_periods: 1 },
@@ -76,5 +76,31 @@ describe('syncedBasePrice — prix de base aligné sur la grille', () => {
   it('ne touche à rien sans grille exploitable', () => {
     expect(syncedBasePrice([], 85000)).toBeNull()
     expect(syncedBasePrice([{ billing_frequency: 'annual', price: '900000', is_available: true }], 85000)).toBeNull()
+  })
+})
+
+describe('unusedTiers — tarifs qu\'aucun séjour n\'utilisera', () => {
+  const tier = (billing_frequency: string, price: number, extra: { is_available?: boolean; min_periods?: number } = {}) =>
+    ({ billing_frequency, price: String(price), is_available: extra.is_available ?? true, min_periods: extra.min_periods ?? 1 })
+
+  it('grille cohérente : rien à signaler', () => {
+    expect(unusedTiers(tiers)).toEqual([])
+  })
+  it('une semaine plus chère qu\'un mois sert encore de 7 à 29 nuits : pas signalée', () => {
+    expect(unusedTiers([tier('daily', 45000), tier('weekly', 250000), tier('monthly', 150000)])).toEqual([])
+  })
+  it('une semaine au prix de 7 nuits ou plus : jamais appliquée', () => {
+    expect(unusedTiers([tier('daily', 10000), tier('weekly', 70000)])).toEqual([{ frequency: 'weekly', reason: 'pricier_than_nights', nights: 7, nightsCost: 70000 }])
+  })
+  it('un mois toujours battu par la semaine : on nomme la semaine', () => {
+    expect(unusedTiers([tier('daily', 10000), tier('weekly', 20000), tier('monthly', 150000)])).toEqual([{ frequency: 'monthly', reason: 'beaten', beatenBy: 'weekly' }])
+  })
+  it('minimum au-delà du séjour maximum (minimum de périodes compris)', () => {
+    expect(unusedTiers(tiers, 20)).toEqual([{ frequency: 'monthly', reason: 'beyond_max_stay', minNights: 30, maxStay: 20 }])
+    expect(unusedTiers([tier('daily', 10000), tier('monthly', 150000, { min_periods: 2 })], 45)).toEqual([{ frequency: 'monthly', reason: 'beyond_max_stay', minNights: 60, maxStay: 45 }])
+  })
+  it('sans tarif à la nuit actif, ou tarif suspendu : rien à signaler', () => {
+    expect(unusedTiers([tier('daily', 10000, { is_available: false }), tier('weekly', 90000)])).toEqual([])
+    expect(unusedTiers([tier('daily', 10000), tier('weekly', 90000, { is_available: false })])).toEqual([])
   })
 })

@@ -15,7 +15,7 @@ export interface SignalKindConfig {
   path: string
   /** Libellé du lien retour (= entrée du menu). */
   section: string
-  /** « ce litige », « cette demande »… — accords des phrases d'interface. */
+  /** « ce litige », « ce signalement »… — accords des phrases d'interface. */
   this: string
   pronoun: 'Il' | 'Elle'
   one: string
@@ -46,15 +46,15 @@ export const SIGNAL_KINDS: Record<SignalKind, SignalKindConfig> = {
     types: MAINTENANCE_TYPES,
     path: '/admin/maintenance',
     section: 'Maintenance',
-    this: 'cette demande',
-    pronoun: 'Elle',
-    one: 'Demande',
-    next: 'Demande suivante',
-    resolved: 'Demande marquée résolue',
-    inQueue: 'des demandes en cours',
-    emptyAll: 'Aucune demande de maintenance pour l\'instant.',
-    emptyActive: 'Aucune demande de maintenance en cours : tout est traité.',
-    assignPlaceholder: 'Nom de l\'artisan ou du prestataire'
+    this: 'ce signalement',
+    pronoun: 'Il',
+    one: 'Signalement',
+    next: 'Signalement suivant',
+    resolved: 'Signalement marqué résolu',
+    inQueue: 'des signalements en cours',
+    emptyAll: 'Aucun signalement de maintenance pour l\'instant.',
+    emptyActive: 'Aucun signalement de maintenance en cours : tout est traité.',
+    assignPlaceholder: 'Nom de l\'artisan qui intervient'
   }
 }
 

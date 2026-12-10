@@ -62,9 +62,9 @@ export function walletBreakdown(balanceTotal: string | number | null | undefined
  */
 export function walletBreakdownLine(b: WalletBreakdown, fmt: (n: number) => string): string {
   if (b.total <= 0) return ''
-  if (b.reserved <= 0) return 'aucune part réservée au logement (loyers et réservations) pour l\'instant'
-  if (b.free <= 0) return 'entièrement réservés au logement (loyers et réservations)'
-  return `dont ${fmt(b.reserved)} réservés au logement (loyers et réservations) · ${fmt(b.free)} libres`
+  if (b.reserved <= 0) return 'aucune part réservée au logement (loyers et séjours) pour l\'instant'
+  if (b.free <= 0) return 'entièrement réservés au logement (loyers et séjours)'
+  return `dont ${fmt(b.reserved)} réservés au logement (loyers et séjours) · ${fmt(b.free)} libres`
 }
 
 /**
@@ -111,6 +111,13 @@ export function normalizeBeninPhone(raw: string): string | null {
   const digits = raw.replace(/[\s.\-()]/g, '')
   const m = /^(?:\+?229|00229)?(01\d{8}|\d{8})$/.exec(digits)
   return m ? `+229${m[1]}` : null
+}
+
+/** Numéro béninois lisible : « +229 01 97 00 00 00 ». Laissé tel quel s'il n'est pas reconnu. */
+export function displayBeninPhone(raw: string | null | undefined): string {
+  if (!raw) return ''
+  const n = normalizeBeninPhone(raw)
+  return n ? `+229 ${n.slice(4).replace(/(\d{2})(?=\d)/g, '$1 ')}` : raw
 }
 
 export const WITHDRAW_MIN = 500

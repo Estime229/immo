@@ -41,7 +41,7 @@ export const ADMIN_NAV: Array<{ header: string; items: AdminNavItem[] }> = [
   {
     header: 'Modération',
     items: [
-      { key: 'kyc', label: 'Vérifications KYC', to: '/admin/kyc', icon: ShieldCheck, permission: 'manage:kyc', count: 'kyc' },
+      { key: 'kyc', label: "Vérifications d'identité", to: '/admin/kyc', icon: ShieldCheck, permission: 'manage:kyc', count: 'kyc' },
       { key: 'biens', label: 'Biens & annonces', to: '/admin/biens', icon: Building2, permission: ['manage:properties', 'view:properties'] },
       { key: 'litiges', label: 'Litiges', to: '/admin/litiges', icon: Gavel, permission: 'manage:leases', count: 'disputes' },
       { key: 'maintenance', label: 'Maintenance', to: '/admin/maintenance', icon: Wrench, permission: 'manage:leases', count: 'maintenance' }
@@ -58,7 +58,7 @@ export const ADMIN_NAV: Array<{ header: string; items: AdminNavItem[] }> = [
   {
     header: 'Finance',
     items: [
-      { key: 'wallet', label: 'Retraits & wallets', to: '/admin/wallet', icon: Wallet, permission: 'manage:withdrawals', count: 'withdrawals' },
+      { key: 'wallet', label: 'Retraits & portefeuilles', to: '/admin/wallet', icon: Wallet, permission: 'manage:withdrawals', count: 'withdrawals' },
       { key: 'paiements', label: 'Paiements', to: '/admin/paiements', icon: CreditCard, permission: ['view:payments', 'manage:payments'] },
       { key: 'pdf', label: 'Documents & exports', to: '/admin/pdf', icon: FileText, permission: 'manage:settings' }
     ]

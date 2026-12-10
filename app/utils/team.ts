@@ -12,7 +12,7 @@ export const ENFORCED_PERMISSIONS: Record<string, string> = {
   'team:units:create': 'ajouter des logements à un bien',
   'team:properties:edit': 'modifier le bien et ses photos',
   'team:requests:handle': 'répondre aux demandes de logement',
-  'team:bookings:cancel': 'annuler un séjour payé et rembourser le voyageur'
+  'team:bookings:cancel': 'annuler un séjour payé et rembourser le locataire'
 }
 
 /** Registre groupé par catégorie, dans l'ordre de l'API. */

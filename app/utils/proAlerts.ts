@@ -31,12 +31,12 @@ function idOf(m: Record<string, unknown>, ...keys: string[]): string | null {
 const TYPE_RULES: Array<[RegExp, AlertTarget]> = [
   // Avant les baux : « rental_request » contient « rent ».
   [/candida|rental_request|application/, { to: '/pro/candidatures', label: 'Voir les candidatures' }],
-  [/overdue|unpaid|impay|invoice|rent|lease|bail|notice|preavis/, { to: '/pro/baux', label: 'Voir les baux' }],
+  [/overdue|unpaid|impay|invoice|rent|lease|bail|notice|preavis/, { to: '/pro/baux', label: 'Voir les locations' }],
   [/signal|incident|maintenance|repair/, { to: '/pro/signalements', label: 'Voir les signalements' }],
-  [/withdraw|retrait|payout|wallet|transaction/, { to: '/pro/wallet', label: 'Ouvrir le wallet' }],
+  [/withdraw|retrait|payout|wallet|transaction/, { to: '/pro/wallet', label: 'Ouvrir le portefeuille' }],
   [/kyc|verif|identit/, { to: verificationLink('/pro'), label: 'Vérifier mon identité' }],
   [/inventor|edl|etat_des_lieux/, { to: '/pro/edl', label: 'Voir les états des lieux' }],
-  [/booking|reservation|stay/, { to: '/pro/reservations', label: 'Voir les réservations' }],
+  [/booking|reservation|stay/, { to: '/pro/reservations', label: 'Voir les séjours' }],
   [/visit/, { to: '/pro/visites', label: 'Voir les visites' }],
   [/housing_request|demand/, { to: '/pro/demandes', label: 'Voir les demandes' }],
   [/mandat/, { to: '/pro/mandats', label: 'Voir les mandats' }],
@@ -46,8 +46,8 @@ const TYPE_RULES: Array<[RegExp, AlertTarget]> = [
 
 /** Repli quand ni les métadonnées ni le type ne disent rien : l'écran le plus probable selon la gravité. */
 const SEVERITY_FALLBACK: Record<string, AlertTarget> = {
-  danger: { to: '/pro/baux', label: 'Voir les baux' },
-  warn: { to: '/pro/baux', label: 'Voir les baux' },
+  danger: { to: '/pro/baux', label: 'Voir les locations' },
+  warn: { to: '/pro/baux', label: 'Voir les locations' },
   info: { to: '/pro/demandes', label: 'Voir les demandes' }
 }
 
@@ -58,9 +58,9 @@ export function alertTarget(a: AlertLike): AlertTarget {
   if (lease) return { to: `/pro/baux/${lease}`, label: 'Voir le bail' }
   const signal = idOf(m, 'signal_id', 'signalId')
   if (signal) return { to: `/pro/signalements?signal=${signal}`, label: 'Voir le signalement' }
-  if (idOf(m, 'withdrawal_id', 'withdrawalId', 'transaction_id', 'transactionId')) return { to: '/pro/wallet', label: 'Ouvrir le wallet' }
+  if (idOf(m, 'withdrawal_id', 'withdrawalId', 'transaction_id', 'transactionId')) return { to: '/pro/wallet', label: 'Ouvrir le portefeuille' }
   const booking = idOf(m, 'booking_id', 'bookingId')
-  if (booking) return { to: `/pro/reservations?booking=${booking}`, label: 'Voir la réservation' }
+  if (booking) return { to: `/pro/reservations?booking=${booking}`, label: 'Voir le séjour' }
   const inventory = idOf(m, 'inventory_id', 'inventoryId')
   if (inventory) return { to: `/pro/edl?inventory=${inventory}`, label: "Voir l'état des lieux" }
   const visit = idOf(m, 'visit_id', 'visitId')

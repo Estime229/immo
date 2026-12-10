@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptancePreview, CANDIDATURE_LABEL, CANDIDATURE_TONE, conflictingLease, draftLeaseFor, groupByUnit, latestRequestFor, leaseStartIfAccepted, validateCandidature, visitOf } from '../app/utils/rentalRequests'
+import { acceptancePreview, CANDIDATURE_LABEL, CANDIDATURE_TONE, composeCandidatureMessage, conflictingLease, draftLeaseFor, groupByUnit, latestRequestFor, leaseStartIfAccepted, validateCandidature, visitOf } from '../app/utils/rentalRequests'
 import type { RentalRequestSummary, VisitSummary } from '../app/types/tenant'
 
 const unit = { id: 'u1', name: 'F2', price: '50000.00', caution_months: 2, avance_months: 1, prepaye_months: 1 }
@@ -82,5 +82,19 @@ describe('regroupements', () => {
     const v = (id: string, status: string, tenant = 't1', unitId = 'u1') => ({ id, status, tenant_id: tenant, unit_id: unitId }) as unknown as VisitSummary
     expect(visitOf([v('p', 'pending'), v('c', 'completed'), v('x', 'completed', 't2')], 't1', 'u1')?.id).toBe('c')
     expect(visitOf([v('r', 'rejected')], 't1', 'u1')).toBeNull()
+  })
+})
+
+describe('composeCandidatureMessage — candidature en choix à toucher', () => {
+  it('rien de choisi : message vide (le champ reste facultatif côté API)', () => {
+    expect(composeCandidatureMessage({})).toBe('')
+    expect(composeCandidatureMessage({ note: '   ' })).toBe('')
+  })
+  it('choix seuls, puis choix et mot libre séparés par une ligne vide', () => {
+    expect(composeCandidatureMessage({ household: 'couple', situation: 'salarie' })).toBe('Je viendrai : en couple.\nMa situation : salarié(e).')
+    expect(composeCandidatureMessage({ situation: 'independant', note: ' Disponible pour une visite samedi. ' })).toBe('Ma situation : à mon compte.\n\nDisponible pour une visite samedi.')
+  })
+  it('mot libre seul : repris tel quel', () => {
+    expect(composeCandidatureMessage({ note: 'Bonjour' })).toBe('Bonjour')
   })
 })

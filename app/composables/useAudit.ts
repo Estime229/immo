@@ -53,8 +53,8 @@ export interface AuditTypeFilter {
 }
 
 export const AUDIT_TYPE_FILTERS: AuditTypeFilter[] = [
-  { key: 'kyc-valide', label: 'Validations KYC', group: "Décisions d'admin", action: 'VERIFY_KYC' },
-  { key: 'kyc-refuse', label: 'Refus KYC', group: "Décisions d'admin", action: 'REJECT_KYC' },
+  { key: 'kyc-valide', label: 'Identités validées', group: "Décisions d'admin", action: 'VERIFY_KYC' },
+  { key: 'kyc-refuse', label: 'Identités refusées', group: "Décisions d'admin", action: 'REJECT_KYC' },
   { key: 'kyb-valide', label: 'Validations KYB', group: "Décisions d'admin", action: 'VERIFY_KYB' },
   { key: 'kyb-refuse', label: 'Refus KYB', group: "Décisions d'admin", action: 'REJECT_KYB' },
   { key: 'comptes-crees', label: 'Créations de compte', group: 'Comptes', entityType: 'UserModel', action: 'CREATE' },
@@ -64,15 +64,15 @@ export const AUDIT_TYPE_FILTERS: AuditTypeFilter[] = [
   { key: 'biens', label: 'Biens', group: 'Biens et locations', entityType: 'PropertyModel' },
   { key: 'logements', label: 'Logements', group: 'Biens et locations', entityType: 'UnitModel' },
   { key: 'baux', label: 'Baux', group: 'Biens et locations', entityType: 'lease' },
-  { key: 'factures', label: 'Factures', group: 'Biens et locations', entityType: 'invoice' },
+  { key: 'factures', label: 'Échéances', group: 'Biens et locations', entityType: 'invoice' },
   { key: 'etats-des-lieux', label: 'États des lieux', group: 'Biens et locations', entityType: 'inventory' },
   { key: 'visites', label: 'Visites', group: 'Biens et locations', entityType: 'visit' },
-  { key: 'reservations', label: 'Réservations', group: 'Biens et locations', entityType: 'booking' },
-  { key: 'demandes-location', label: 'Demandes de location', group: 'Biens et locations', entityType: 'rental_request' },
+  { key: 'reservations', label: 'Séjours', group: 'Biens et locations', entityType: 'booking' },
+  { key: 'demandes-location', label: 'Candidatures', group: 'Biens et locations', entityType: 'rental_request' },
   { key: 'demandes-logement', label: 'Demandes de logement', group: 'Biens et locations', entityType: 'housing_request' },
   { key: 'paiements', label: 'Paiements initiés', group: 'Argent', entityType: 'payment_checkout' },
   { key: 'reconciliations', label: 'Réconciliations de paiement', group: 'Argent', entityType: 'payment_reconciliation' },
-  { key: 'wallet', label: 'Mouvements de wallet', group: 'Argent', entityType: 'wallet_transaction' },
+  { key: 'wallet', label: 'Mouvements de portefeuille', group: 'Argent', entityType: 'wallet_transaction' },
   { key: 'fichiers', label: 'Fichiers envoyés', group: 'Fichiers', entityType: 'file' }
 ]
 
@@ -151,16 +151,16 @@ const ENTITIES: Record<string, [string, string]> = {
   UnitModel: ['Logement', 'un logement'],
   file: ['Fichier', 'un fichier'],
   lease: ['Bail', 'un bail'],
-  invoice: ['Facture', 'une facture'],
+  invoice: ['Échéance', 'une échéance'],
   inventory: ['État des lieux', 'un état des lieux'],
   visit: ['Visite', 'une visite'],
-  booking: ['Réservation', 'une réservation'],
-  rental_request: ['Demande de location', 'une demande de location'],
+  booking: ['Séjour', 'un séjour'],
+  rental_request: ['Candidature', 'une candidature'],
   housing_request: ['Demande de logement', 'une demande de logement'],
-  housing_request_response: ['Réponse à une demande', 'une réponse à une demande de logement'],
+  housing_request_response: ['Réponse à une demande de logement', 'une réponse à une demande de logement'],
   payment_checkout: ['Paiement', 'un paiement'],
   payment_reconciliation: ['Réconciliation', 'une réconciliation de paiement'],
-  wallet_transaction: ['Mouvement de wallet', 'un mouvement de wallet']
+  wallet_transaction: ['Mouvement de portefeuille', 'un mouvement de portefeuille']
 }
 
 export function auditEntityLabel(entityType: string): string {
@@ -186,10 +186,10 @@ const FIELD_LABELS: Record<string, string> = {
   preferred_currency: 'Devise',
   avatar_url: 'Photo de profil',
   admin_level: 'Niveau admin',
-  kyc_status: 'Statut KYC',
-  kyc_reviewed_at: 'KYC examiné le',
-  kyc_submitted_at: 'KYC déposé le',
-  kyc_rejection_reason: 'Motif du refus KYC',
+  kyc_status: "Statut du dossier d'identité",
+  kyc_reviewed_at: "Dossier d'identité examiné le",
+  kyc_submitted_at: "Dossier d'identité déposé le",
+  kyc_rejection_reason: "Motif du refus du dossier d'identité",
   full_name_enc: 'Nom légal',
   signature_data: 'Signature',
   name: 'Nom',
@@ -208,7 +208,7 @@ const FIELD_LABELS: Record<string, string> = {
   suspended_reason: 'Motif de suspension',
   amount: 'Montant',
   due_date: 'Échéance',
-  next_billing_date: 'Prochaine facturation',
+  next_billing_date: 'Prochaine échéance',
   paymentMethod: 'Moyen de paiement',
   reason: 'Motif',
   url: 'Adresse du fichier',
@@ -289,7 +289,7 @@ export function auditActor(e: Pick<AuditLogEntry, 'user' | 'user_id' | 'source'>
   }
   if (e.user_id) return { kind: 'user', label: `Compte ${e.user_id.slice(0, 8)}`, userId: e.user_id }
   if (e.source === 'cron') return { kind: 'system', label: 'Tâche planifiée', userId: null }
-  if (e.source === 'webhook') return { kind: 'system', label: 'Prestataire de paiement', userId: null }
+  if (e.source === 'webhook') return { kind: 'system', label: 'Passerelle de paiement', userId: null }
   return { kind: 'unknown', label: 'Acteur non identifié', userId: null }
 }
 
@@ -328,9 +328,9 @@ export function auditTarget(e: AuditLogEntry): AuditTarget {
 export interface AuditSummary {
   actor: AuditActor
   target: AuditTarget
-  /** Phrase verbale à placer après le nom de l'acteur (« a validé le dossier KYC »). */
+  /** Phrase verbale à placer après le nom de l'acteur (« a validé le dossier d'identité »). */
   verb: string
-  /** Même fait sans acteur (« Dossier KYC validé ») — utilisé quand l'acteur est inconnu ou que l'API fournit déjà un constat. */
+  /** Même fait sans acteur (« Dossier d'identité validé ») — utilisé quand l'acteur est inconnu ou que l'API fournit déjà un constat. */
   statement: string
   reason: string | null
 }
@@ -373,8 +373,8 @@ function describePhrase(e: AuditLogEntry, self: boolean): { verb: string; statem
   const t = e.entity_type
   const a = e.action
 
-  if (a === 'VERIFY_KYC') return phrase('a validé le dossier KYC', 'Dossier KYC validé')
-  if (a === 'REJECT_KYC') return phrase('a refusé le dossier KYC', 'Dossier KYC refusé')
+  if (a === 'VERIFY_KYC') return phrase("a validé le dossier d'identité", "Dossier d'identité validé")
+  if (a === 'REJECT_KYC') return phrase("a refusé le dossier d'identité", "Dossier d'identité refusé")
   if (a === 'VERIFY_KYB') return phrase("a validé l'activité professionnelle (KYB)", 'Activité professionnelle (KYB) validée')
   if (a === 'REJECT_KYB') return phrase("a refusé l'activité professionnelle (KYB)", 'Activité professionnelle (KYB) refusée')
 
@@ -405,7 +405,7 @@ function describePhrase(e: AuditLogEntry, self: boolean): { verb: string; statem
     if (a === 'CREATE') return phrase('a créé un profil', 'Profil créé')
     if (keys.includes('kyc_status')) {
       const change = `${formatAuditValue('kyc_status', before.kyc_status)} → ${formatAuditValue('kyc_status', after.kyc_status)}`
-      return phrase(`a changé le statut KYC (${change})`, `Statut KYC : ${change}`)
+      return phrase(`a changé le statut du dossier d'identité (${change})`, `Statut du dossier d'identité : ${change}`)
     }
     if (keys.includes('signature_data')) return phrase(`a enregistré ${self ? 'sa' : 'une'} signature`, 'Signature enregistrée')
     if (keys.includes('full_name_enc')) return phrase(`a mis à jour ${self ? 'son' : 'le'} nom légal`, 'Nom légal mis à jour')

@@ -55,6 +55,59 @@ export function quoteStay(nights: number, pricing: Pick<UnitPricing, 'billing_fr
   return best
 }
 
+type PricingTier = Pick<UnitPricing, 'billing_frequency' | 'price' | 'is_available' | 'min_periods'>
+
+/** Pourquoi aucun séjour ne profitera d'un tarif actif de la grille. */
+export type UnusedTier =
+  | { frequency: string; reason: 'pricier_than_nights'; nights: number; nightsCost: number }
+  | { frequency: string; reason: 'beyond_max_stay'; minNights: number; maxStay: number }
+  | { frequency: string; reason: 'beaten'; beatenBy: string }
+
+/**
+ * Tarifs actifs que `quoteStay` (donc l'API) n'applique à aucun séjour : plus chers que les nuits
+ * qu'ils remplacent, minimum au-delà du séjour maximum, ou toujours battus par un autre tarif.
+ * Un tarif plus cher qu'un tarif plus long sert encore entre les deux durées : il n'est pas signalé.
+ * Sans tarif à la nuit actif, aucun séjour ne se réserve : rien à signaler.
+ */
+export function unusedTiers(pricing: PricingTier[], maxStay?: number | null): UnusedTier[] {
+  const active = pricing.filter(p => p.is_available)
+  const daily = active.find(p => p.billing_frequency === 'daily')
+  if (!daily) return []
+  const dailyPrice = Number(daily.price)
+  const unused: UnusedTier[] = []
+  for (const tier of active) {
+    const period = PERIOD_NIGHTS[tier.billing_frequency]
+    if (tier.billing_frequency === 'daily' || !period) continue
+    const minNights = period * (tier.min_periods || 1)
+    if (maxStay && minNights > maxStay) {
+      unused.push({ frequency: tier.billing_frequency, reason: 'beyond_max_stay', minNights, maxStay })
+      continue
+    }
+    if (Number(tier.price) >= period * dailyPrice) {
+      unused.push({ frequency: tier.billing_frequency, reason: 'pricier_than_nights', nights: period, nightsCost: period * dailyPrice })
+      continue
+    }
+    const others = pricing.filter(p => p !== tier)
+    const last = maxStay ?? minNights + 730
+    let used = false
+    for (let n = minNights; n <= last && !used; n++) {
+      used = quoteStay(n, pricing)!.total < quoteStay(n, others)!.total
+    }
+    if (used) continue
+    // Le tarif qui gagne à la durée minimum de celui-ci : c'est lui qu'on nomme au propriétaire.
+    let beatenBy = 'daily'
+    let best = minNights * dailyPrice
+    for (const other of active) {
+      const p = PERIOD_NIGHTS[other.billing_frequency]
+      if (other === tier || other.billing_frequency === 'daily' || !p || minNights < p * (other.min_periods || 1)) continue
+      const total = Math.floor(minNights / p) * Number(other.price) + (minNights % p) * dailyPrice
+      if (total < best) { best = total; beatenBy = other.billing_frequency }
+    }
+    unused.push({ frequency: tier.billing_frequency, reason: 'beaten', beatenBy })
+  }
+  return unused
+}
+
 /** Mêmes messages que l'API (`Séjour minimum : 2 nuit(s).`), mais avant l'envoi. */
 export function stayLengthError(nights: number, minDays: number | null | undefined, maxDays: number | null | undefined): string | null {
   if (minDays && nights < minDays) return `Séjour minimum : ${minDays} nuit${minDays > 1 ? 's' : ''}.`

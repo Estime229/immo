@@ -7,13 +7,13 @@
  */
 export const TRANSACTION_TYPE_LABELS: Record<string, string> = {
   rent: 'Loyer',
-  saving: 'Épargne / recharge',
+  saving: 'Recharge',
   commission: 'Commission',
   withdrawal: 'Retrait',
   service_fee: 'Frais de service',
-  lease_entry_payment: "Paiement d'entrée (bail)",
-  short_stay_booking_payment: 'Réservation courte durée',
-  short_stay_booking_refund: 'Remboursement de réservation',
+  lease_entry_payment: 'Caution et avance',
+  short_stay_booking_payment: 'Séjour',
+  short_stay_booking_refund: 'Remboursement de séjour',
   artisan_intervention_payment: "Intervention d'artisan"
 }
 

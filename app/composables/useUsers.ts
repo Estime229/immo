@@ -208,11 +208,11 @@ interface KycSubject {
  */
 export function userKycBadge(user: KycSubject): { label: string; tone: BadgeTone } | null {
   if (user.role === 'admin' || !user.profile) return null
-  if (user.profile.kyc_status === 'verified') return { label: 'KYC vérifié', tone: 'success' }
-  if (user.profile.kyc_status === 'rejected') return { label: 'KYC refusé', tone: 'danger' }
+  if (user.profile.kyc_status === 'verified') return { label: 'Identité vérifiée', tone: 'success' }
+  if (user.profile.kyc_status === 'rejected') return { label: 'Identité refusée', tone: 'danger' }
   return user.profile.kyc_submitted_at || user.has_id_card
-    ? { label: 'KYC à vérifier', tone: 'warning' }
-    : { label: 'KYC non déposé', tone: 'neutral' }
+    ? { label: 'Identité à vérifier', tone: 'warning' }
+    : { label: 'Pièce non déposée', tone: 'neutral' }
 }
 
 /** Un dossier KYC existe (dossier soumis ou pièce déposée) : le lien vers /admin/kyc/<id> a quelque chose à montrer. */
@@ -238,8 +238,8 @@ export const TRANSACTION_STATUS: Record<string, { label: string; tone: BadgeTone
 }
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  wallet_auto_debit: 'Prélèvement sur le wallet',
-  wallet: 'Wallet',
+  wallet_auto_debit: 'Prélèvement sur le portefeuille',
+  wallet: 'Portefeuille',
   mtn_momo: 'MTN MoMo',
   moov_money: 'Moov Money',
   bank_transfer: 'Virement bancaire',

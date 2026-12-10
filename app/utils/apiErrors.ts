@@ -68,7 +68,7 @@ export const FIELD_RULE_MESSAGES: Record<string, string> = {
   'agency_rccm.matches': 'RCCM invalide. Format béninois, par ex. RB/COT/25 A 1234.',
   'caution_months.max': 'La caution ne peut pas dépasser 3 mois (loi 2022-30).',
   'avance_months.max': "L'avance ne peut pas dépasser 3 mois (loi 2022-30).",
-  'prepaye_months.max': 'Le prépayé ne peut pas dépasser 3 mois (loi 2022-30).',
+  'prepaye_months.max': 'Les loyers payés d\'avance ne peuvent pas dépasser 3 mois (loi 2022-30).',
   'first_name.isNotEmpty': 'Renseignez votre prénom.',
   'last_name.isNotEmpty': 'Renseignez votre nom.',
   // Lot 55 : recharge, messagerie, signalements.
@@ -112,7 +112,7 @@ const BACKEND_MESSAGE_FIXES: Record<string, string> = {
   'Inventory not found': 'État des lieux introuvable : il a peut-être été supprimé.',
   'Not authorized': "Cet état des lieux ne vous concerne pas : seuls le locataire et le propriétaire y ont accès.",
   'Lease not found': 'Bail introuvable.',
-  'Booking not found': 'Réservation introuvable.',
+  'Booking not found': 'Séjour introuvable.',
   'Unit not found': 'Logement introuvable.',
   'Validation failed (uuid is expected)': 'Lien invalide : l\'identifiant est incorrect.',
   // Wallet et paiements (Lot 55) : messages sans accents ou bruts de la passerelle.
@@ -174,7 +174,12 @@ const DEPOSIT_ACK_BANNER =
   "Ce montant dépasse le plafond de caution fixé par la Loi 2022-30 (3 mois de loyer). " +
   "Vous pouvez continuer si les deux parties acceptent explicitement ce dépassement."
 
-const TIRELIRE_MARKER = 'tirelire'
+/**
+ * Solde insuffisant : depuis le 05/10/2026, l'API renvoie une 400 dont le message commence par
+ * « Solde insuffisant : » (ex. « Solde insuffisant : 20 000 FCFA disponibles pour 75 000 FCFA à
+ * payer. »). L'ancien repère, le mot « tirelire », n'apparaît plus dans aucun message.
+ */
+const INSUFFICIENT_BALANCE = /^solde insuffisant\b/i
 
 export interface MapApiErrorOptions {
   /** true si l'appel a eu lieu dans un contexte d'équipe (bascule via switch-context). */
@@ -228,13 +233,12 @@ export function mapApiError(
     }
   }
 
-  if (message?.toLowerCase().includes(TIRELIRE_MARKER)) {
+  if (message && INSUFFICIENT_BALANCE.test(message.trim())) {
     return {
       kind: 'insufficient_balance',
       fieldErrors: {},
-      // Le message de l'API garde ses montants, mais l'interface ne parle plus de « tirelire » :
-      // le wallet affiche « part réservée au logement » (même notion, côté API balance_savings).
-      bannerMessage: message.replace(/tirelire/gi, 'part réservée au logement')
+      // Le message de l'API donne déjà les montants, dans le vocabulaire du portefeuille : affiché tel quel.
+      bannerMessage: message
     }
   }
 

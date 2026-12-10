@@ -1,6 +1,7 @@
 import { invoiceView, sortInvoices } from './leases'
 import { bookingPhase } from './bookings'
 import type { BookingSummary, HousingRequestSummary, LeaseInvoice, LeaseSummary, NotificationItem, SignalSummary, WaitlistEntry } from '../types/tenant'
+import { bookingPayLink, leaseEntryLink, leaseSignLink } from './tenantLinks'
 
 /** Une échéance et son bail : de quoi ouvrir le paiement (`/locataire/bail?lease=…&pay=…`). */
 export interface LeaseInvoiceInfo {
@@ -113,17 +114,17 @@ export function buildNextSteps(input: {
         label: `Signer votre bail — ${unitName}`,
         hint: lease.property?.name ?? '',
         cta: 'Signer',
-        to: `/locataire/bail?lease=${lease.id}`,
+        to: leaseSignLink(lease.id),
         kind: 'sign'
       })
     } else if (lease.status === 'signed') {
       // La double signature ne rend pas le bail actif : seul le paiement d'entrée le fait (voir IL2).
       steps.push({
         key: `lease-entry-${lease.id}`,
-        label: `Payer l'entrée dans les lieux — ${unitName}`,
+        label: `Payer la caution et l'avance — ${unitName}`,
         hint: lease.property?.name ?? '',
         cta: 'Payer',
-        to: `/locataire/bail?lease=${lease.id}`,
+        to: leaseEntryLink(lease.id),
         kind: 'pay'
       })
     } else if (lease.status === 'active') {
@@ -151,10 +152,10 @@ export function buildNextSteps(input: {
     if (phase === 'hold') {
       steps.push({
         key: `booking-pay-${booking.id}`,
-        label: `Payer votre réservation — ${place}`,
+        label: `Payer votre séjour — ${place}`,
         hint: dates,
         cta: 'Payer',
-        to: `/locataire/reservations?booking=${booking.id}`,
+        to: bookingPayLink(booking.id),
         kind: 'pay'
       })
     } else if (phase === 'ongoing') {
@@ -197,7 +198,7 @@ export function buildNextSteps(input: {
     if (hr.status === 'open' && hr.response_count > 0) {
       steps.push({
         key: `hr-${hr.id}`,
-        label: `${hr.response_count} réponse${hr.response_count > 1 ? 's' : ''} reçue${hr.response_count > 1 ? 's' : ''} à votre recherche`,
+        label: `${hr.response_count} réponse${hr.response_count > 1 ? 's' : ''} reçue${hr.response_count > 1 ? 's' : ''} à votre demande de logement`,
         hint: hr.description,
         cta: 'Voir',
         to: `/locataire/demandes?request=${hr.id}`,

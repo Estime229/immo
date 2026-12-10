@@ -41,11 +41,11 @@ describe('summarizeSearch', () => {
   it('résume la recherche en cours', () => {
     const s = summarizeSearch({ q: '', city: 'Cotonou', budget: '150000', mode: 'mois' })
     expect(s.title).toBe('Cotonou')
-    expect(s.subtitle).toBe('≤ 150 000 F · Au mois')
+    expect(s.subtitle).toBe('≤ 150 000 F · Location')
   })
 
   it('reste lisible avec seulement un mode ou un texte libre', () => {
-    expect(summarizeSearch({ q: '', city: '', budget: '', mode: 'nuit' })).toEqual({ title: 'Tous les logements', subtitle: 'À la nuit' })
+    expect(summarizeSearch({ q: '', city: '', budget: '', mode: 'nuit' })).toEqual({ title: 'Tous les logements', subtitle: 'Séjour' })
     expect(summarizeSearch({ q: 'studio', city: '', budget: '', mode: 'tous' })).toEqual({ title: 'studio', subtitle: 'Tous les budgets' })
   })
 })

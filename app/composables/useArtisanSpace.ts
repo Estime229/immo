@@ -1,21 +1,21 @@
 import type { ArtisanRequestSummary } from '~/types/artisan'
-import { BookOpen, Hammer, Handshake, LayoutGrid, ListChecks, MessageSquare, Receipt, Star, UserRound } from '@lucide/vue'
+import { CircleHelp, Hammer, Handshake, LayoutGrid, ListChecks, MessageSquare, Receipt, Star, UserRound } from '@lucide/vue'
 
 export const ARTISAN_NAV_ITEMS = [
   { key: 'apercu', to: '/artisan', icon: LayoutGrid, label: 'Aperçu', count: '' },
-  { key: 'missions', to: '/artisan/missions', icon: Hammer, label: 'Mes missions', count: '' },
+  { key: 'missions', to: '/artisan/missions', icon: Hammer, label: 'Mes interventions', count: '' },
   { key: 'planning', to: '/artisan/planning', icon: ListChecks, label: 'À faire', count: '' },
   { key: 'facturation', to: '/artisan/facturation', icon: Receipt, label: 'Facturation', count: '' },
   { key: 'messages', to: '/artisan/messages', icon: MessageSquare, label: 'Messages', count: '' },
-  { key: 'partenaires', to: '/artisan/partenaires', icon: Handshake, label: 'Agences partenaires', count: '' },
+  { key: 'partenaires', to: '/artisan/partenaires', icon: Handshake, label: 'Partenaires', count: '' },
   { key: 'historique', to: '/artisan/historique', icon: Star, label: 'Avis', count: '' },
   { key: 'profil', to: '/artisan/profil', icon: UserRound, label: 'Profil', count: '' },
-  { key: 'guide', to: '/artisan/guide', icon: BookOpen, label: 'Guide', count: '' }
+  { key: 'guide', to: '/artisan/guide', icon: CircleHelp, label: 'Aide', count: '' }
 ] as const
 
 export const ARTISAN_PAGE_TITLES: Record<string, string> = {
-  apercu: 'Aperçu', missions: 'Mes missions', planning: 'À faire', facturation: 'Facturation',
-  partenaires: 'Agences partenaires', historique: 'Avis reçus', profil: 'Profil', guide: 'Guide', messages: 'Messages'
+  apercu: 'Aperçu', missions: 'Mes interventions', planning: 'À faire', facturation: 'Facturation',
+  partenaires: 'Partenaires', historique: 'Avis reçus', profil: 'Profil', guide: 'Aide', messages: 'Messages'
 }
 
 /* ---- Modales ---- */

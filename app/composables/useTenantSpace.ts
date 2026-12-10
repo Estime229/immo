@@ -1,5 +1,5 @@
 import {
-  BookOpen,
+  CircleHelp,
   CalendarClock,
   CalendarDays,
   ClipboardCheck,
@@ -7,6 +7,7 @@ import {
   Heart,
   KeyRound,
   LayoutGrid,
+  ListChecks,
   Megaphone,
   MessageSquare,
   TriangleAlert,
@@ -26,26 +27,22 @@ import { Building2, Droplets, Ellipsis, PaintRoller, Refrigerator, Users, Volume
  * notifications au Lot 9 (`LayoutNotificationBell.vue`, compteur réel).
  */
 export const NAV_ITEMS = [
-  { key: 'dash', to: '/locataire', icon: LayoutGrid, group: '', label: 'Tableau de bord', count: '' },
-  { key: 'bail', to: '/locataire/bail', icon: KeyRound, group: 'Mon logement', label: 'Mon bail', count: '' },
-  { key: 'reservations', to: '/locataire/reservations', icon: CalendarDays, group: 'Mon logement', label: 'Mes réservations', count: '' },
-  { key: 'edl', to: '/locataire/edl', icon: ClipboardCheck, group: 'Mon logement', label: 'État des lieux', count: '' },
-  { key: 'signalements', to: '/locataire/signalements', icon: TriangleAlert, group: 'Mon logement', label: 'Signalements', count: '' },
-  { key: 'demandes', to: '/locataire/demandes', icon: Megaphone, group: 'Ma recherche', label: 'Mes demandes', count: '' },
-  { key: 'visites', to: '/locataire/visites', icon: CalendarClock, group: 'Ma recherche', label: 'Mes visites', count: '' },
-  { key: 'candidatures', to: '/locataire/candidatures', icon: FileText, group: 'Ma recherche', label: 'Mes candidatures', count: '' },
-  { key: 'favoris', to: '/locataire/favoris', icon: Heart, group: 'Ma recherche', label: 'Favoris', count: '' },
-  { key: 'wallet', to: '/locataire/wallet', icon: Wallet, group: 'Compte', label: 'Wallet', count: '' },
-  { key: 'messages', to: '/locataire/messages', icon: MessageSquare, group: 'Compte', label: 'Messages', count: '' },
-  { key: 'profil', to: '/locataire/profil', icon: UserRound, group: 'Compte', label: 'Profil', count: '' },
-  { key: 'guide', to: '/locataire/guide', icon: BookOpen, group: 'Compte', label: 'Guide', count: '' }
+  { key: 'dash', to: '/locataire', icon: LayoutGrid, label: 'Tableau de bord', count: '' },
+  { key: 'bail', to: '/locataire/bail', icon: KeyRound, label: 'Ma location', count: '' },
+  { key: 'demarches', to: '/locataire/demarches', icon: ListChecks, label: 'Mes démarches', count: '' },
+  { key: 'reservations', to: '/locataire/reservations', icon: CalendarDays, label: 'Mes séjours', count: '' },
+  { key: 'edl', to: '/locataire/edl', icon: ClipboardCheck, label: 'État des lieux', count: '' },
+  { key: 'signalements', to: '/locataire/signalements', icon: TriangleAlert, label: 'Signalements', count: '' },
+  { key: 'demandes', to: '/locataire/demandes', icon: Megaphone, label: 'Mes demandes', count: '' },
+  { key: 'visites', to: '/locataire/visites', icon: CalendarClock, label: 'Mes visites', count: '' },
+  { key: 'candidatures', to: '/locataire/candidatures', icon: FileText, label: 'Mes candidatures', count: '' },
+  // Une seule page Favoris pour tout le site (audit Airbnb F3) : `/locataire/favoris` y redirige.
+  { key: 'favoris', to: '/favoris', icon: Heart, label: 'Favoris', count: '' },
+  { key: 'wallet', to: '/locataire/wallet', icon: Wallet, label: 'Portefeuille', count: '' },
+  { key: 'messages', to: '/locataire/messages', icon: MessageSquare, label: 'Messages', count: '' },
+  { key: 'profil', to: '/locataire/profil', icon: UserRound, label: 'Profil', count: '' },
+  { key: 'guide', to: '/locataire/guide', icon: CircleHelp, label: 'Aide', count: '' }
 ] as const
-
-/** Menu groupé par usage : ce qui concerne le logement occupé, la recherche d'un logement, puis le compte. */
-export const NAV_SECTIONS = ['', 'Mon logement', 'Ma recherche', 'Compte'].map(header => ({
-  header,
-  items: NAV_ITEMS.filter(n => n.group === header)
-}))
 
 /** Laquelle des modales secondaires du bail est ouverte ('' = aucune). */
 export function useLeaseModal() {

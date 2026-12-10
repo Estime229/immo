@@ -59,11 +59,16 @@ describe('mapApiError', () => {
     expect(mapped.bannerMessage).toContain('Loi 2022-30')
   })
 
-  it('reconnaît un message de solde insuffisant mentionnant la tirelire et le reformule avec le vocabulaire du wallet', () => {
-    const payload = { statusCode: 409, message: 'Solde de votre tirelire insuffisant pour ce paiement.' }
-    const mapped = mapApiError(payload, 409)
+  it('reconnaît le solde insuffisant de l\'API (400, message « Solde insuffisant : … ») et le laisse passer tel quel', () => {
+    const payload = { statusCode: 400, message: 'Solde insuffisant : 20 000 FCFA disponibles pour 75 000 FCFA à payer.' }
+    const mapped = mapApiError(payload, 400)
     expect(mapped.kind).toBe('insufficient_balance')
-    expect(mapped.bannerMessage).toBe('Solde de votre part réservée au logement insuffisant pour ce paiement.')
+    expect(mapped.bannerMessage).toBe(payload.message)
+  })
+
+  it('ne confond pas une autre erreur qui cite le solde avec un solde insuffisant', () => {
+    const mapped = mapApiError({ statusCode: 400, message: 'Le solde doit être ramené à zéro avant la suppression.' }, 400)
+    expect(mapped.kind).not.toBe('insufficient_balance')
   })
 
   it('401 est neutre : c\'est l\'appelant (fetcher authentifié) qui décide de rafraîchir', () => {

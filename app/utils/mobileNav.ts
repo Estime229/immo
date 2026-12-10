@@ -3,6 +3,9 @@
  * bannière « Téléchargez l'application » — isolée ici pour être testée sans
  * monter de composant (voir tests/mobileNav.test.ts).
  */
+import type { UserRole } from '~/types/auth'
+import { accountLinks } from '~/utils/accountMenu'
+import { roleHomePath } from '~/utils/roleRoutes'
 
 export type NavIconName =
   | 'search' | 'heart' | 'plus' | 'message' | 'user' | 'menu' | 'grid'
@@ -71,4 +74,42 @@ function pathMatches(path: string, prefix: string) {
 export function isTabActive(path: string, tab: TabMatch, rootPaths: readonly string[] = ['/', '/pro', '/locataire', '/artisan']): boolean {
   const own = rootPaths.includes(tab.to) ? path === tab.to : pathMatches(path, tab.to)
   return own || (tab.alsoActiveOn ?? []).some(p => pathMatches(path, p))
+}
+
+/** Messagerie de chaque rôle. L'admin n'en a pas : l'onglet disparaît plutôt que de mener nulle part. */
+const MESSAGES_PATHS: Partial<Record<UserRole, string>> = {
+  tenant: '/locataire/messages',
+  landlord: '/pro/messages',
+  agent: '/pro/messages',
+  agency: '/pro/messages',
+  artisan: '/artisan/messages'
+}
+
+/**
+ * Onglets du site public sur mobile (audit Airbnb D7), sur le modèle Explorer · Favoris · Voyages ·
+ * Messages · Profil. Connecté, le dernier onglet est « Compte » et mène au profil du rôle actif
+ * (avant : « Mon espace », vers le tableau de bord) ; le tableau de bord garde son onglet, « Espace »,
+ * à la place de « Publier », qui reste dans le menu du compte et le pied de page. Non connecté :
+ * « Publier » et « Connexion ». `loginTo` ramène à la page courante après la connexion.
+ */
+export function publicTabs(path: string, role: UserRole | null, opts: { loginTo: string; unread?: string }): MobileTab[] {
+  const tabs: MobileTab[] = [
+    { key: 'explorer', label: 'Explorer', icon: 'search', to: '/', active: isTabActive(path, { to: '/', alsoActiveOn: ['/recherche', '/biens', '/vitrine'] }) },
+    { key: 'favoris', label: 'Favoris', icon: 'heart', to: '/favoris', active: isTabActive(path, { to: '/favoris' }) }
+  ]
+  if (!role) {
+    tabs.push(
+      { key: 'publier', label: 'Publier', icon: 'plus', to: '/louer', active: isTabActive(path, { to: '/louer' }) },
+      { key: 'messages', label: 'Messages', icon: 'message', to: opts.loginTo, active: false },
+      { key: 'connexion', label: 'Connexion', icon: 'user', to: opts.loginTo, active: false }
+    )
+    return tabs
+  }
+  // Un mot court : « Mon espace » était coupé à 360 px (« Mon esp… »), largeur d'un Android courant.
+  tabs.push({ key: 'espace', label: 'Espace', icon: 'grid', to: roleHomePath(role), active: false })
+  const messages = MESSAGES_PATHS[role]
+  if (messages) tabs.push({ key: 'messages', label: 'Messages', icon: 'message', to: messages, active: false, badge: opts.unread || undefined })
+  const profile = accountLinks(role).find(l => l.key === 'profil')?.to
+  if (profile) tabs.push({ key: 'compte', label: 'Compte', icon: 'user', to: profile, active: false })
+  return tabs
 }

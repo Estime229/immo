@@ -42,11 +42,11 @@ const KNOWN_SETTINGS: Record<string, SettingMeta> = {
     confirm: { value: 'true', message: "Activer le mode maintenance ? Les utilisateurs ne pourront plus accéder à Bayo jusqu'à ce qu'il soit désactivé.", label: 'Activer' }
   },
   ai_search_daily_quota: { group: 'plateforme', label: 'Recherche assistée par IA', help: 'Nombre maximum de recherches par jour et par adresse IP.', unit: 'par jour', integer: true, min: 0 },
-  kyc_auto_approve_tenant: { group: 'comptes', label: 'Validation automatique du KYC des locataires', help: "Les dossiers d'identité des locataires sont validés sans examen par un admin." },
+  kyc_auto_approve_tenant: { group: 'comptes', label: "Validation automatique de l'identité des locataires", help: "Les dossiers d'identité des locataires sont validés sans examen par un admin." },
   days_before_inactive: { group: 'comptes', label: "Restriction d'un compte inactif", help: 'Un compte resté sans activité pendant ce délai est restreint.', unit: 'jours', integer: true, min: 1 },
   days_before_hard_delete: { group: 'comptes', label: 'Effacement définitif après suppression', help: "Délai entre la suppression d'un compte et l'effacement de ses données.", unit: 'jours', integer: true, min: 0 },
   tax_rate_percent: { group: 'argent', label: 'Taxe par défaut', help: 'TVA ou taxe plateforme appliquée par défaut.', unit: '%', min: 0, max: 100 },
-  invoice_grace_period_days: { group: 'argent', label: 'Délai de grâce après échéance', help: 'Une facture non réglée passe en impayé une fois ce délai écoulé.', unit: 'jours', integer: true, min: 0 },
+  invoice_grace_period_days: { group: 'argent', label: 'Délai de grâce après échéance', help: 'Une échéance non réglée passe en impayé une fois ce délai écoulé.', unit: 'jours', integer: true, min: 0 },
   bailiff_dossier_fee: { group: 'argent', label: "Frais d'un dossier de recouvrement", help: "Facturés à la génération d'un dossier de recouvrement.", unit: 'FCFA', integer: true, min: 0 },
   enable_email: { group: 'notifications', label: 'E-mail', help: 'Envoi des notifications par e-mail.' },
   enable_sms: { group: 'notifications', label: 'SMS', help: 'Envoi des notifications par SMS.' },

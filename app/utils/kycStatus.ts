@@ -99,7 +99,7 @@ export function deriveVerificationNotice(stage: VerificationStage, space: Verifi
     title: 'Compte non vérifié',
     text: blocked
       ? `Déposez votre pièce d'identité pour faire vérifier votre compte. Sans vérification, vous ne pouvez pas ${blocked}.`
-      : "Déposez votre pièce d'identité : un profil vérifié rassure les clients qui vous confient une intervention.",
+      : "Déposez votre pièce d'identité : un profil vérifié rassure les propriétaires qui vous confient une intervention.",
     cta: 'Vérifier mon compte'
   }
 }

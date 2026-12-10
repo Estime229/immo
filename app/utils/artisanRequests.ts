@@ -89,6 +89,20 @@ export function paymentSplit(price: number, retentionPct: number): { immediate: 
   return { immediate: price - retained, retained }
 }
 
+/**
+ * Rôle de la personne à l'origine d'une intervention, sans article : le lexique n'écrit jamais
+ * « demandeur ». Agent et agence agissent pour le compte d'un propriétaire : même règle que
+ * l'API (`requester-role-label.helper.ts`), locataire pour `tenant`, propriétaire sinon.
+ */
+export function requesterRoleNoun(role: string | null | undefined): 'locataire' | 'propriétaire' {
+  return role === 'tenant' ? 'locataire' : 'propriétaire'
+}
+
+/** Même rôle, en libellé (« Propriétaire », « Locataire ») sous un nom ou en tête de ligne. */
+export function requesterRoleLabel(role: string | null | undefined): 'Locataire' | 'Propriétaire' {
+  return requesterRoleNoun(role) === 'locataire' ? 'Locataire' : 'Propriétaire'
+}
+
 /** Répartition d'une proposition de sortie de litige : ce que récupère le demandeur, le reste va à l'artisan. */
 export function disputeSplit(retained: number, refund: number): { requester: number; artisan: number } {
   const r = Math.max(0, Math.min(retained, refund))

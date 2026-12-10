@@ -4,7 +4,7 @@ import { transactionTypeLabel } from '../app/utils/transactionLabels'
 describe('transactionTypeLabel', () => {
   it('couvre les cinq types déclarés dans le schéma Swagger', () => {
     expect(transactionTypeLabel('rent')).toBe('Loyer')
-    expect(transactionTypeLabel('saving')).toBe('Épargne / recharge')
+    expect(transactionTypeLabel('saving')).toBe('Recharge')
     expect(transactionTypeLabel('commission')).toBe('Commission')
     expect(transactionTypeLabel('withdrawal')).toBe('Retrait')
     expect(transactionTypeLabel('service_fee')).toBe('Frais de service')

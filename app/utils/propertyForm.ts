@@ -26,9 +26,9 @@ export function validateMonths(label: string, value: string): string | null {
 export type RentalChoice = 'mois' | 'nuit' | 'les_deux'
 
 export const RENTAL_CHOICES: { key: RentalChoice; label: string; hint: string }[] = [
-  { key: 'mois', label: 'Au mois', hint: 'Location longue durée avec bail' },
-  { key: 'nuit', label: 'À la nuit', hint: 'Séjours courts, souvent meublé' },
-  { key: 'les_deux', label: 'Les deux', hint: 'Au mois et à la nuit' }
+  { key: 'mois', label: 'Location', hint: 'Au mois, avec un bail' },
+  { key: 'nuit', label: 'Séjour', hint: 'À la nuit, souvent meublé' },
+  { key: 'les_deux', label: 'Les deux', hint: 'Location et séjour' }
 ]
 
 export interface PricingRow {
@@ -112,8 +112,8 @@ export function deleteBlocker(units: { unit_status: string }[]): string | null {
   const busy = units.filter(u => u.unit_status === 'occupied' || u.unit_status === 'notice_given').length
   if (!busy) return null
   return busy > 1
-    ? `${busy} unités sont occupées ou en préavis : terminez d'abord les baux concernés.`
-    : "Une unité est occupée ou en préavis : terminez d'abord le bail concerné."
+    ? `${busy} logements sont occupés ou en préavis : terminez d'abord les baux concernés.`
+    : "Un logement est occupé ou en préavis : terminez d'abord le bail concerné."
 }
 
 /** Caractéristiques du bâtiment acceptées par l'API (`PROPERTY_CHARS`, les autres clés sont ignorées). */
@@ -150,3 +150,14 @@ export const NOISE_LEVELS: { code: string; label: string }[] = [
   { code: 'medium', label: 'Bruit modéré' },
   { code: 'high', label: 'Bruit fort' }
 ]
+
+/**
+ * Noms par défaut d'une annonce créée en version courte (audit « utilisateur le moins instruit », #9) :
+ * l'API exige un nom pour le bien et pour le logement, mais personne n'a à les inventer pour publier.
+ * Ils restent modifiables dans « Ajouter des détails » ou plus tard depuis la fiche du bien.
+ */
+export function defaultListingNames(f: { unitType?: string | null; neighborhood?: string | null; city?: string | null }) {
+  const type = f.unitType?.trim() || 'Logement'
+  const place = f.neighborhood?.trim() || f.city?.trim() || ''
+  return { property: place ? `${type} à ${place}` : type, unit: type }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deleteBlocker, imagesPayload, rentalChoiceOf, rentalSetup, validateMonths, validateRentalPrices } from '../app/utils/propertyForm'
+import { defaultListingNames, deleteBlocker, imagesPayload, rentalChoiceOf, rentalSetup, validateMonths, validateRentalPrices } from '../app/utils/propertyForm'
 import { classifyRental } from '../app/utils/rentalMode'
 import { mapApiError } from '../app/utils/apiErrors'
 import type { UnitPricing } from '../app/types/property'
@@ -84,7 +84,7 @@ describe('imagesPayload — seul moyen de retirer/réordonner une photo', () => 
 describe('deleteBlocker — l\'API supprime même un bien occupé (constaté en live)', () => {
   it('bloque tant qu\'un logement est occupé ou en préavis', () => {
     expect(deleteBlocker([{ unit_status: 'occupied' }])).toMatch(/bail/)
-    expect(deleteBlocker([{ unit_status: 'notice_given' }, { unit_status: 'occupied' }])).toMatch(/2 unités/)
+    expect(deleteBlocker([{ unit_status: 'notice_given' }, { unit_status: 'occupied' }])).toMatch(/2 logements/)
     expect(deleteBlocker([{ unit_status: 'available' }, { unit_status: 'maintenance' }])).toBeNull()
   })
 })
@@ -92,5 +92,15 @@ describe('deleteBlocker — l\'API supprime même un bien occupé (constaté en 
 describe('KYC_REQUIRED', () => {
   it('le 403 de création d\'un bien explique la vérification au lieu de « pas les droits »', () => {
     expect(mapApiError({ statusCode: 403, message: 'error.KYC_REQUIRED' }, 403).bannerMessage).toMatch(/identité doit être vérifiée/)
+  })
+})
+
+describe('defaultListingNames — publier sans inventer de nom', () => {
+  it('type du logement et lieu (quartier, sinon ville)', () => {
+    expect(defaultListingNames({ unitType: 'Appartement', neighborhood: 'Fidjrossè', city: 'Cotonou' })).toEqual({ property: 'Appartement à Fidjrossè', unit: 'Appartement' })
+    expect(defaultListingNames({ unitType: 'Studio', city: 'Porto-Novo' })).toEqual({ property: 'Studio à Porto-Novo', unit: 'Studio' })
+  })
+  it('sans type ni lieu : « Logement »', () => {
+    expect(defaultListingNames({})).toEqual({ property: 'Logement', unit: 'Logement' })
   })
 })

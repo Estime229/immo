@@ -15,13 +15,16 @@ export function computeRatingBars(reviews: ArtisanReview[]): RatingBar[] {
   })
 }
 
-/** `reviewer` absent sur la réponse de création d'avis (l'appelant en est l'auteur) — jamais crashé, replié sur "Client". */
+/** Auteur sans nom : rôle inconnu (l'avis ne le porte pas), et le lexique n'écrit plus « client ». */
+const REVIEWER_FALLBACK = 'Utilisateur Bayo'
+
+/** `reviewer` absent sur la réponse de création d'avis (l'appelant en est l'auteur) — jamais crashé, replié sur « Utilisateur Bayo ». */
 export function reviewerName(review: ArtisanReview): string {
-  if (!review.reviewer) return 'Client'
-  return `${review.reviewer.first_name ?? ''} ${review.reviewer.last_name ?? ''}`.trim() || 'Client'
+  if (!review.reviewer) return REVIEWER_FALLBACK
+  return `${review.reviewer.first_name ?? ''} ${review.reviewer.last_name ?? ''}`.trim() || REVIEWER_FALLBACK
 }
 
 export function reviewerInitials(review: ArtisanReview): string {
   const name = reviewerName(review)
-  return name === 'Client' ? 'C' : name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase()
+  return name === REVIEWER_FALLBACK ? 'U' : name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase()
 }

@@ -49,7 +49,7 @@ export type ManualTransactionType = 'rent' | 'saving' | 'commission' | 'withdraw
 
 /** Types acceptés par le crédit manuel (POST /wallet/transaction), dans l'ordre du formulaire. */
 export const MANUAL_CREDIT_TYPES: Array<{ value: ManualTransactionType; label: string }> = [
-  { value: 'saving', label: 'Épargne / recharge' },
+  { value: 'saving', label: 'Recharge' },
   { value: 'rent', label: 'Loyer' },
   { value: 'commission', label: 'Commission' },
   { value: 'service_fee', label: 'Frais de service' },
@@ -60,7 +60,7 @@ export const MANUAL_CREDIT_TYPES: Array<{ value: ManualTransactionType; label: s
 export const WITHDRAWAL_REJECT_REASONS = [
   'Numéro Mobile Money incorrect ou inactif',
   "Le numéro n'est pas au nom du titulaire du compte",
-  "Vérification d'identité (KYC) à compléter avant tout retrait",
+  "Vérification d'identité à compléter avant tout retrait",
   'Opération inhabituelle : vérification en cours, contactez le support'
 ]
 

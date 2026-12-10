@@ -96,3 +96,76 @@ export function navBadgeLabel(n: number | undefined): string {
   if (!n || n <= 0) return ''
   return n > 99 ? '99+' : String(n)
 }
+
+/**
+ * Les rubriques du menu pro regroupées en pages, comme l'espace locataire (voir utils/tenantNav.ts) :
+ * un groupe est une entrée de menu, ses rubriques deviennent des onglets en haut de la page. Les
+ * routes ne changent pas. « Équipe et partenaires » (`advanced`) n'apparaît qu'avec le drapeau
+ * `proAdvanced` : 5 pages en V1, 6 ensuite.
+ */
+export interface ProGroupItem {
+  key: string
+  label: string
+  advanced?: boolean
+}
+
+export interface ProGroup {
+  key: 'apercu' | 'biens' | 'activite' | 'reseau' | 'messages' | 'compte'
+  label: string
+  items: ProGroupItem[]
+}
+
+export const PRO_GROUPS: ProGroup[] = [
+  { key: 'apercu', label: 'Aperçu', items: [{ key: 'apercu', label: 'Aperçu' }] },
+  {
+    key: 'biens',
+    label: 'Biens',
+    items: [
+      { key: 'biens', label: 'Mes biens' },
+      { key: 'tarifs', label: 'Tarifs et disponibilité' },
+      { key: 'documents', label: 'Documents' }
+    ]
+  },
+  {
+    key: 'activite',
+    label: 'Activité locative',
+    items: [
+      { key: 'locataires', label: 'Locataires' },
+      { key: 'reservations', label: 'Séjours' },
+      { key: 'baux', label: 'Locations' },
+      { key: 'edl', label: 'États des lieux' },
+      { key: 'signalements', label: 'Signalements' }
+    ]
+  },
+  {
+    key: 'reseau',
+    label: 'Équipe et partenaires',
+    items: [
+      { key: 'equipe', label: 'Équipe', advanced: true },
+      { key: 'mandats', label: 'Mandats', advanced: true },
+      { key: 'artisans', label: 'Artisans', advanced: true }
+    ]
+  },
+  { key: 'messages', label: 'Messages', items: [{ key: 'messages', label: 'Messages' }] },
+  {
+    key: 'compte',
+    label: 'Compte',
+    items: [
+      { key: 'wallet', label: 'Portefeuille' },
+      { key: 'profil', label: 'Profil' },
+      { key: 'guide', label: 'Aide' }
+    ]
+  }
+]
+
+/** Groupes affichés : sans le drapeau, les rubriques avancées disparaissent, et un groupe vidé avec elles. */
+export function visibleProGroups(advanced: boolean): ProGroup[] {
+  return PRO_GROUPS
+    .map(g => ({ ...g, items: g.items.filter(i => advanced || !i.advanced) }))
+    .filter(g => g.items.length > 0)
+}
+
+/** Groupe (affiché) d'une rubrique ; `undefined` si elle est masquée (ex. `/pro/equipe` ouverte par son URL en V1) ou inconnue. */
+export function proGroupOf(itemKey: string, advanced: boolean): ProGroup | undefined {
+  return visibleProGroups(advanced).find(g => g.items.some(i => i.key === itemKey))
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectMobilePlatform, isTabActive, pickStoreUrl, platformSubtitle } from '../app/utils/mobileNav'
+import { detectMobilePlatform, isTabActive, pickStoreUrl, platformSubtitle, publicTabs } from '../app/utils/mobileNav'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; SM-A546B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
@@ -66,5 +66,33 @@ describe('isTabActive', () => {
     expect(isTabActive('/', explorer)).toBe(true)
     expect(isTabActive('/biens/42', explorer)).toBe(true)
     expect(isTabActive('/favoris', explorer)).toBe(false)
+  })
+})
+
+describe('publicTabs', () => {
+  const opts = { loginTo: '/connexion?redirect=%2Frecherche' }
+  it('visiteur : Publier et Connexion, la messagerie demande de se connecter', () => {
+    const tabs = publicTabs('/recherche', null, opts)
+    expect(tabs.map(t => t.label)).toEqual(['Explorer', 'Favoris', 'Publier', 'Messages', 'Connexion'])
+    expect(tabs.find(t => t.key === 'messages')?.to).toBe(opts.loginTo)
+    expect(tabs[0]!.active).toBe(true)
+  })
+  it('locataire : « Compte » mène au profil, « Espace » au tableau de bord', () => {
+    const tabs = publicTabs('/', 'tenant', { ...opts, unread: '3' })
+    expect(tabs.map(t => t.label)).toEqual(['Explorer', 'Favoris', 'Espace', 'Messages', 'Compte'])
+    expect(tabs.find(t => t.key === 'compte')?.to).toBe('/locataire/profil')
+    expect(tabs.find(t => t.key === 'espace')?.to).toBe('/locataire')
+    expect(tabs.find(t => t.key === 'messages')?.badge).toBe('3')
+  })
+  it('propriétaire et artisan : le profil de leur espace', () => {
+    expect(publicTabs('/', 'landlord', opts).find(t => t.key === 'compte')?.to).toBe('/pro/profil')
+    expect(publicTabs('/', 'agency', opts).find(t => t.key === 'espace')?.to).toBe('/pro')
+    expect(publicTabs('/', 'artisan', opts).find(t => t.key === 'compte')?.to).toBe('/artisan/profil')
+  })
+  it('admin : ni messagerie ni compte, seulement son espace', () => {
+    expect(publicTabs('/', 'admin', opts).map(t => t.key)).toEqual(['explorer', 'favoris', 'espace'])
+  })
+  it('pas de pastille vide', () => {
+    expect(publicTabs('/', 'tenant', { ...opts, unread: '' }).find(t => t.key === 'messages')?.badge).toBeUndefined()
   })
 })

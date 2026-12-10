@@ -111,7 +111,8 @@ export function awaitingMySignature(inv: Pick<InventoryDetail, 'status' | 'tenan
  */
 const BASE_ITEMS = ['Murs', 'Sol', 'Plafond', 'Porte', 'Fenêtres', 'Prises et interrupteurs', 'Éclairage']
 export const ROOM_PRESETS: { name: string; items: string[] }[] = [
-  { name: 'Séjour', items: BASE_ITEMS },
+  // « Salon » et non « Séjour » : « séjour » désigne désormais la location à la nuit (LEXIQUE.md).
+  { name: 'Salon', items: BASE_ITEMS },
   { name: 'Chambre', items: [...BASE_ITEMS, 'Placard'] },
   { name: 'Cuisine', items: [...BASE_ITEMS, 'Évier et robinetterie', 'Plan de travail', 'Placards'] },
   { name: "Salle d'eau", items: ['Murs', 'Sol', 'Porte', 'Douche ou baignoire', 'Lavabo et robinetterie', 'Éclairage'] },

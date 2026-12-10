@@ -1,14 +1,17 @@
 import type { HousingRequestCriteria } from '../types/tenant'
 
-/** Même enum que les tarifs (`LeaseBillingFrequency`). */
+/**
+ * Même enum que les tarifs (`LeaseBillingFrequency`). Une demande ne porte en pratique que `daily`
+ * ou `monthly` (voir REQUEST_RENTAL_CHOICES) : ils s'affichent sous le nom de l'offre (LEXIQUE.md).
+ */
 export const REQUEST_FREQUENCY_LABEL: Record<string, string> = {
-  daily: 'À la nuit', weekly: 'À la semaine', monthly: 'Au mois', quarterly: 'Au trimestre', semi_annual: 'Au semestre', annual: "À l'année"
+  daily: 'Séjour', weekly: 'À la semaine', monthly: 'Location', quarterly: 'Au trimestre', semi_annual: 'Au semestre', annual: "À l'année"
 }
 
 /** Choix proposés au locataire — la ville et la fréquence sont les deux seuls filtres des propriétaires. */
 export const REQUEST_RENTAL_CHOICES = [
-  { value: 'monthly', label: 'Au mois' },
-  { value: 'daily', label: 'À la nuit' },
+  { value: 'monthly', label: 'Location' },
+  { value: 'daily', label: 'Séjour' },
   { value: '', label: 'Peu importe' }
 ] as const
 

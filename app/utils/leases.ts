@@ -37,11 +37,11 @@ export function leasePhase(l: LeaseLike): LeasePhase {
 export const LEASE_PHASE_LABEL: Record<LeasePhase, string> = {
   draft: 'Brouillon',
   awaiting_tenant: 'Attend la signature du locataire',
-  awaiting_entry: 'Signé — entrée non payée',
+  awaiting_entry: 'Signé — caution et avance à payer',
   active: 'Actif',
   notice: 'Préavis donné',
   terminated: 'Terminé',
-  cancelled_unpaid: 'Annulé (entrée impayée)',
+  cancelled_unpaid: 'Annulé (caution et avance impayées)',
   inconsistent: 'Statut incohérent'
 }
 
@@ -49,7 +49,7 @@ export const LEASE_PHASE_LABEL: Record<LeasePhase, string> = {
 export const TENANT_LEASE_PHASE_LABEL: Record<LeasePhase, string> = {
   draft: 'En préparation',
   awaiting_tenant: 'À signer',
-  awaiting_entry: 'Entrée à payer',
+  awaiting_entry: 'Caution et avance à payer',
   active: 'Actif',
   notice: 'Préavis donné',
   terminated: 'Terminé',
@@ -68,7 +68,7 @@ export const LEASE_PHASE_TONE: Record<LeasePhase, 'ok' | 'warn' | 'danger' | 'ne
   inconsistent: 'danger'
 }
 
-export const LEASE_STEPS = ['Préparation', 'Signatures', "Paiement d'entrée", 'Bail actif', 'Fin de bail']
+export const LEASE_STEPS = ['Préparation', 'Signatures', 'Caution et avance', 'Bail actif', 'Fin de bail']
 
 /** Étape courante (1-indexée, comme `FeedbackStepper`). */
 export function leaseStepIndex(phase: LeasePhase): number {
