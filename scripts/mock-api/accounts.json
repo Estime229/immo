@@ -1,0 +1,102 @@
+{
+  "otp_code": "000000",
+  "accounts": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "email": "locataire.test@bayo.test",
+      "first_name": "Awa",
+      "last_name": "Locataire",
+      "roles": [
+        "tenant"
+      ],
+      "active_role": "tenant",
+      "is_verified": true,
+      "note": "Locataire vérifié — bail actif, loyer de 90 000 F à payer, 30 000 F sur le portefeuille (paiement direct Mobile Money)",
+      "wallet": {
+        "total": 30000,
+        "savings": 30000
+      },
+      "leases": [
+        {
+          "status": "active",
+          "rent": 90000,
+          "unit": "Appartement F3"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "email": "proprietaire.test@bayo.test",
+      "first_name": "Koffi",
+      "last_name": "Proprietaire",
+      "roles": [
+        "landlord",
+        "tenant"
+      ],
+      "active_role": "landlord",
+      "is_verified": true,
+      "note": "Propriétaire vérifié, avec aussi le rôle locataire — teste la bascule d'espace ; 120 000 F de loyers sur le portefeuille, de quoi payer une intervention",
+      "wallet": {
+        "total": 120000,
+        "savings": 0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "email": "artisan.test@bayo.test",
+      "first_name": "Sèna",
+      "last_name": "Artisan",
+      "roles": [
+        "artisan"
+      ],
+      "active_role": "artisan",
+      "is_verified": false,
+      "note": "Artisan NON vérifié — affiche la carte « Compte non vérifié » ; 36 000 F reçus pour le chauffe-eau en cours (4 000 F retenus jusqu'à la fin de la garantie)",
+      "wallet": {
+        "total": 36000,
+        "savings": 0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "email": "nouveau.test@bayo.test",
+      "first_name": "Yao",
+      "last_name": "Nouveau",
+      "roles": [
+        "tenant"
+      ],
+      "active_role": "tenant",
+      "is_verified": false,
+      "note": "Locataire non vérifié — bail signé, caution et avance à payer, portefeuille vide",
+      "wallet": {
+        "total": 0,
+        "savings": 0
+      },
+      "leases": [
+        {
+          "status": "signed",
+          "rent": 60000,
+          "unit": "Studio Akpakpa"
+        },
+        {
+          "status": "pending_signature",
+          "rent": 75000,
+          "unit": "Chambre salon Cadjèhoun"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "email": "inscription.test@bayo.test",
+      "first_name": "",
+      "last_name": "",
+      "roles": [
+        "tenant"
+      ],
+      "active_role": "tenant",
+      "is_verified": false,
+      "profile_complete": false,
+      "note": "Compte tout neuf, profil à compléter — affiche l'étape « Créer votre compte » après le code"
+    }
+  ]
+}
