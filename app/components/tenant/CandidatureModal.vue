@@ -132,7 +132,7 @@ const title = computed(() => (notVerified.value ? "Vérifiez votre identité d'a
       <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
       <p class="mb-0 mt-4 text-base font-bold">{{ unit.name }}</p>
       <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
-        Votre candidature apparaît dans les candidatures du propriétaire. Suivez sa réponse dans « Mes candidatures ».
+        Votre candidature apparaît dans les candidatures du propriétaire. Suivez sa réponse dans «&nbsp;Mes candidatures&nbsp;».
       </p>
     </div>
 

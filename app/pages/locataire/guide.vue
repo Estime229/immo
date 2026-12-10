@@ -13,7 +13,7 @@ const ALL_CARDS = [
   {
     icon: Smartphone,
     title: 'Payer le loyer ou un séjour',
-    text: "Appuyez sur « Payer » : le paiement se fait par Mobile Money (MTN ou Moov), sans recharger avant. L'argent déjà sur votre portefeuille sert en premier.",
+    text: "Appuyez sur «\u00a0Payer\u00a0» : le paiement se fait par Mobile Money (MTN ou Moov), sans recharger avant. L'argent déjà sur votre portefeuille sert en premier.",
     link: { label: 'Ma location', to: '/locataire/bail' }
   },
   {

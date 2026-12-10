@@ -95,7 +95,7 @@ function toggle(question: string) {
     </div>
     <div v-else class="mt-5.5 rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-5 py-10 text-center">
       <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><SearchX class="h-5 w-5" :stroke-width="1.9" /></span>
-      <p class="mb-0 mt-3 text-[16px] font-bold">Aucune question ne correspond à « {{ query.trim() }} »</p>
+      <p class="mb-0 mt-3 text-[16px] font-bold">Aucune question ne correspond à «&nbsp;{{ query.trim() }}&nbsp;»</p>
       <p class="mb-0 mt-1.5 text-[15px] text-[var(--text-muted)]">Essayez un autre mot, ou posez-nous directement la question.</p>
       <button type="button" class="mt-3.5 text-[14px] font-bold text-green-700" @click="query = ''">Effacer la recherche</button>
     </div>

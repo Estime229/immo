@@ -148,7 +148,7 @@ const notSubmittedText = computed(() => {
 })
 
 const emptyText = computed(() => {
-  if (q.value) return status.value === 'pending' ? `Aucun dossier déposé ne correspond à « ${q.value} ».` : `Aucun dossier ne correspond à « ${q.value} ».`
+  if (q.value) return status.value === 'pending' ? `Aucun dossier déposé ne correspond à «\u00a0${q.value}\u00a0».` : `Aucun dossier ne correspond à «\u00a0${q.value}\u00a0».`
   if (status.value === 'pending') return 'Aucun dossier en attente : la file est à jour.'
   if (status.value === 'verified') return 'Aucun dossier vérifié pour l\'instant.'
   return 'Aucun dossier refusé.'

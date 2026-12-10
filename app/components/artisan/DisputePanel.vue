@@ -143,7 +143,7 @@ function formatLong(iso: string) {
     <!-- Litige -->
     <div v-else-if="disputed" class="rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-[14px] text-danger-fg-deep">
       <p class="m-0 inline-flex items-center gap-1.5 font-bold text-danger-fg"><Scale class="h-4 w-4 flex-none" :stroke-width="1.9" aria-hidden="true" />Litige ouvert le {{ disputedOn }}</p>
-      <p v-if="request.dispute_reason" class="mb-0 mt-1 [overflow-wrap:anywhere]">« {{ request.dispute_reason }} »</p>
+      <p v-if="request.dispute_reason" class="mb-0 mt-1 [overflow-wrap:anywhere]">«&nbsp;{{ request.dispute_reason }}&nbsp;»</p>
       <p class="mb-0 mt-1.5 text-[14px] leading-[1.55]"><span class="font-mono font-bold">{{ formatFcfa(retained) }}</span> sont gelés. Mettez-vous d'accord sur leur partage : la proposition acceptée par l'autre partie clôt la demande.</p>
 
       <p v-if="resolutionsState === 'loading'" class="mb-0 mt-2.5 text-[14px]">Chargement des propositions…</p>

@@ -200,7 +200,7 @@ async function submit() {
           failed.push(row.billing_frequency === 'daily' ? 'à la nuit' : 'au mois')
         }
       }
-      if (failed.length) pricingNote.value = `Le tarif ${failed.join(' et ')} n'a pas pu être enregistré : ajoutez-le depuis « Tarifs et disponibilités ».`
+      if (failed.length) pricingNote.value = `Le tarif ${failed.join(' et ')} n'a pas pu être enregistré : ajoutez-le depuis «\u00a0Tarifs et disponibilités\u00a0».`
     }
     step.value = 'done'
   } catch (e) {
@@ -263,7 +263,7 @@ function close() {
         <FormsSelect v-model="meterType" label="Compteur" placeholder="Non précisé" :options="toOptions(meterOptions)" class="[&_select]:w-full" />
         <FormsSelect v-model="toiletType" label="Toilettes" placeholder="Non précisé" :options="toOptions(toiletOptions)" class="[&_select]:w-full" />
       </div>
-      <p class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">Un logement « Occupé » disparaît de la recherche ; « En maintenance » et « Bientôt disponible » y restent visibles.</p>
+      <p class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">Un logement «&nbsp;Occupé&nbsp;» disparaît de la recherche ; «&nbsp;En maintenance&nbsp;» et «&nbsp;Bientôt disponible&nbsp;» y restent visibles.</p>
 
       <div v-if="featureOptions.length" class="mt-4">
         <p class="mb-2 mt-0 text-[14px] font-bold">Équipements</p>

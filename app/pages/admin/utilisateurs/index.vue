@@ -119,8 +119,8 @@ onMounted(load)
 const pages = computed(() => pageCount(total.value, PAGE_SIZE))
 
 const noResultText = computed(() => {
-  if (q.value && (status.value || role.value)) return `Aucun compte ne correspond à « ${q.value} » avec ces filtres.`
-  if (q.value) return `Aucun compte ne correspond à « ${q.value} ».`
+  if (q.value && (status.value || role.value)) return `Aucun compte ne correspond à «\u00a0${q.value}\u00a0» avec ces filtres.`
+  if (q.value) return `Aucun compte ne correspond à «\u00a0${q.value}\u00a0».`
   return 'Aucun compte ne correspond à ces filtres.'
 })
 
@@ -294,7 +294,7 @@ async function submitCreation() {
       <template v-else>
         <p class="mb-3 mt-0 text-[13px] text-[var(--text-muted)]">
           <span class="font-mono font-bold text-[var(--text-primary)]">{{ total.toLocaleString('fr-FR') }}</span>
-          compte{{ total > 1 ? 's' : '' }}<template v-if="q"> pour « {{ q }} »</template>
+          compte{{ total > 1 ? 's' : '' }}<template v-if="q"> pour «&nbsp;{{ q }}&nbsp;»</template>
         </p>
 
         <div class="flex flex-col gap-2.5 transition-opacity" :class="refreshing ? 'opacity-60' : ''">

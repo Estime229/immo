@@ -59,7 +59,7 @@ describe('mapApiError', () => {
     expect(mapped.bannerMessage).toContain('Loi 2022-30')
   })
 
-  it('reconnaît le solde insuffisant de l\'API (400, message « Solde insuffisant : … ») et le laisse passer tel quel', () => {
+  it('reconnaît le solde insuffisant de l\'API (400, message «\u00a0Solde insuffisant : …\u00a0») et le laisse passer tel quel', () => {
     const payload = { statusCode: 400, message: 'Solde insuffisant : 20 000 FCFA disponibles pour 75 000 FCFA à payer.' }
     const mapped = mapApiError(payload, 400)
     expect(mapped.kind).toBe('insufficient_balance')

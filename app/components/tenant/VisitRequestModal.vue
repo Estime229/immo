@@ -62,8 +62,8 @@ async function submit() {
       }
       uncertain.value = true
       errorMessage.value = mine
-        ? "Le serveur a répondu par une erreur et la demande n'apparaît pas dans vos visites. Vérifiez dans « Mes visites » avant de réessayer."
-        : 'Le serveur a répondu par une erreur : la demande a peut-être été enregistrée. Vérifiez dans « Mes visites » avant de réessayer.'
+        ? "Le serveur a répondu par une erreur et la demande n'apparaît pas dans vos visites. Vérifiez dans «\u00a0Mes visites\u00a0» avant de réessayer."
+        : 'Le serveur a répondu par une erreur : la demande a peut-être été enregistrée. Vérifiez dans «\u00a0Mes visites\u00a0» avant de réessayer.'
       return
     }
     duplicate.value = status === 400 && /déjà une demande de visite/.test((e as ApiRequestError).mapped.bannerMessage ?? '')
@@ -122,7 +122,7 @@ const title = computed(() => (notVerified.value ? "Vérifiez votre identité d'a
     <div v-else class="py-1 text-center">
       <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
       <p class="mb-0 mt-4 text-base font-bold">{{ chosenLabel }}</p>
-      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">Visite demandée pour {{ unitName }}. Le propriétaire reçoit une notification ; sa réponse vous sera notifiée et apparaîtra dans « Mes visites ».</p>
+      <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">Visite demandée pour {{ unitName }}. Le propriétaire reçoit une notification ; sa réponse vous sera notifiée et apparaîtra dans «&nbsp;Mes visites&nbsp;».</p>
     </div>
 
     <template #footer>

@@ -61,13 +61,13 @@ describe('cancelUnpaidState — 72 h après la signature du locataire (règle AP
     expect(cancelUnpaidState(signed, new Date('2026-09-27T12:00:00Z'))).toEqual({ allowed: false, hoursLeft: 70 })
     expect(cancelUnpaidState(signed, new Date('2026-09-30T10:00:01Z'))).toEqual({ allowed: true, hoursLeft: 0 })
   })
-  it('sans objet hors de la phase « entrée non payée »', () => {
+  it('sans objet hors de la phase «\u00a0entrée non payée\u00a0»', () => {
     expect(cancelUnpaidState({ status: 'active' })).toBeNull()
     expect(cancelUnpaidState({ ...signed, entry_paid_at: '2026-09-27T11:00:00Z' })).toBeNull()
   })
 })
 
-describe('invoiceView — statuts réels (pas de « late »)', () => {
+describe('invoiceView — statuts réels (pas de «\u00a0late\u00a0»)', () => {
   const now = new Date('2026-09-27T12:00:00')
   it('libellés et factures payables', () => {
     expect(invoiceView({ status: 'paid', due_date: '2026-09-01' }, now)).toMatchObject({ label: 'Payé', payable: false })

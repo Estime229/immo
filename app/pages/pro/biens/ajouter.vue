@@ -309,8 +309,8 @@ async function submitUnit() {
   if (failed.length) {
     const tariffMsg = `le tarif ${failed.join(' et ')} n'a pas pu être enregistré`
     pricingWarning.value = pricingWarning.value
-      ? `Le logement est créé, mais ${tariffMsg}, et les équipements n'ont pas pu être enregistrés non plus. Ajoutez-les depuis « Tarifs et disponibilités » et la fiche du bien.`
-      : `Le logement est créé, mais ${tariffMsg}. Ajoutez-le depuis « Tarifs et disponibilités ».`
+      ? `Le logement est créé, mais ${tariffMsg}, et les équipements n'ont pas pu être enregistrés non plus. Ajoutez-les depuis «\u00a0Tarifs et disponibilités\u00a0» et la fiche du bien.`
+      : `Le logement est créé, mais ${tariffMsg}. Ajoutez-le depuis «\u00a0Tarifs et disponibilités\u00a0».`
     return
   }
   if (pricingWarning.value) return

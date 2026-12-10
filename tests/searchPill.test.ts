@@ -10,7 +10,7 @@ describe('digitsOnly', () => {
 })
 
 describe('buildSearchQuery', () => {
-  it('omet les critères vides et le mode « tous »', () => {
+  it('omet les critères vides et le mode «\u00a0tous\u00a0»', () => {
     expect(buildSearchQuery({ q: '  ', city: '', budget: '', mode: 'tous' })).toEqual({})
   })
 

@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { addZone, budgetPayload, budgetValue, NOT_SET, rowAction, secretPayload, secretValue, sectionFromTab, VERIFICATION_ACTION, zonesValue } from '../app/utils/accountSettings'
 
 describe('rowAction', () => {
-  it('propose « Modifier » quand la valeur existe, « Ajouter » sinon', () => {
+  it('propose «\u00a0Modifier\u00a0» quand la valeur existe, «\u00a0Ajouter\u00a0» sinon', () => {
     expect(rowAction(true)).toBe('Modifier')
     expect(rowAction(false)).toBe('Ajouter')
   })
 })
 
 describe('secretValue', () => {
-  it('ne réaffiche jamais le masque, seulement « Renseigné »', () => {
+  it('ne réaffiche jamais le masque, seulement «\u00a0Renseigné\u00a0»', () => {
     expect(secretValue('********')).toBe('Renseigné')
     expect(secretValue(null)).toBe(NOT_SET)
     expect(secretValue('')).toBe(NOT_SET)
@@ -31,7 +31,7 @@ describe('zonesValue', () => {
     expect(zonesValue(['A', 'B', 'C', 'D'])).toBe('A, B, C et 1 autre')
     expect(zonesValue(['A', 'B', 'C', 'D', 'E'])).toBe('A, B, C et 2 autres')
   })
-  it('dit « Non renseigné » sans zone', () => {
+  it('dit «\u00a0Non renseigné\u00a0» sans zone', () => {
     expect(zonesValue(null)).toBe(NOT_SET)
     expect(zonesValue(['  '])).toBe(NOT_SET)
   })

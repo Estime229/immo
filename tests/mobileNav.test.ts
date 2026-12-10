@@ -77,7 +77,7 @@ describe('publicTabs', () => {
     expect(tabs.find(t => t.key === 'messages')?.to).toBe(opts.loginTo)
     expect(tabs[0]!.active).toBe(true)
   })
-  it('locataire : « Compte » mène au profil, « Espace » au tableau de bord', () => {
+  it('locataire : «\u00a0Compte\u00a0» mène au profil, «\u00a0Espace\u00a0» au tableau de bord', () => {
     const tabs = publicTabs('/', 'tenant', { ...opts, unread: '3' })
     expect(tabs.map(t => t.label)).toEqual(['Explorer', 'Favoris', 'Espace', 'Messages', 'Compte'])
     expect(tabs.find(t => t.key === 'compte')?.to).toBe('/locataire/profil')

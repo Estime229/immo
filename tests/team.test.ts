@@ -30,7 +30,7 @@ describe('registre des permissions', () => {
 })
 
 describe('invitation', () => {
-  it('contrôles avant envoi (l\'API répond « Données invalides » sans préciser)', () => {
+  it('contrôles avant envoi (l\'API répond «\u00a0Données invalides\u00a0» sans préciser)', () => {
     expect(validateInvite(ok, team)).toBeNull()
     expect(validateInvite({ ...ok, email: 'pas-un-email' }, team)).toMatch(/e-mail/)
     expect(validateInvite({ ...ok, preset: '' }, team)).toMatch(/poste/)

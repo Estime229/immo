@@ -179,7 +179,7 @@ function criteriaLine(r: HousingRequestOpenItem) {
             <span class="flex-none text-[13px] text-[var(--text-faint)]">{{ daysAgoLabel(r.created_at) }}</span>
           </div>
           <p v-if="criteriaLine(r)" class="mb-0 mt-3 text-[14px] font-semibold text-[var(--text-secondary)]">{{ criteriaLine(r) }}</p>
-          <p class="mb-0 mt-1.5 line-clamp-3 flex-1 text-[15px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ r.description }} »</p>
+          <p class="mb-0 mt-1.5 line-clamp-3 flex-1 text-[15px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">«&nbsp;{{ r.description }}&nbsp;»</p>
           <div class="mt-3.5 flex w-full items-center justify-between gap-2 border-t border-sand-200 pt-3">
             <CoreBadge v-if="answered[r.id]" tone="ok"><Check class="h-3.5 w-3.5" :stroke-width="2.2" />Déjà proposé</CoreBadge>
             <CoreBadge v-else tone="neutral">Demande ouverte</CoreBadge>

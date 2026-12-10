@@ -20,7 +20,7 @@ const card = computed(() => {
     default: return {
       title: 'Compte non vérifié',
       text: props.space === 'artisan'
-        ? 'Faites vérifier votre identité pour afficher le badge « Vérifié ».'
+        ? 'Faites vérifier votre identité pour afficher le badge «\u00a0Vérifié\u00a0».'
         : 'Les actions marquées d\'un cadenas s\'ouvrent une fois votre identité vérifiée.',
       cta: 'Vérifier mon compte',
       box: 'border-warn-border bg-warn-bg',

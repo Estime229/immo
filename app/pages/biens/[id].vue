@@ -966,7 +966,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
               <template v-if="bookingDone && heldBooking">
                 <div v-if="bookingConfirmed" class="mt-4 rounded-md border border-ok-border bg-ok-bg p-4 text-green-900">
                   <p class="m-0 flex items-center gap-2 text-[15px] font-bold"><CircleCheck class="h-[18px] w-[18px] text-ok-fg" :stroke-width="2" />Séjour confirmé</p>
-                  <p class="mb-0 mt-1.5 text-[14px] leading-[1.5]">Du {{ shortDay(heldBooking.check_in) }} au {{ shortDay(heldBooking.check_out) }}. Vos dates sont bloquées ; le séjour et son reçu sont dans « Mes séjours ».</p>
+                  <p class="mb-0 mt-1.5 text-[14px] leading-[1.5]">Du {{ shortDay(heldBooking.check_in) }} au {{ shortDay(heldBooking.check_out) }}. Vos dates sont bloquées ; le séjour et son reçu sont dans «&nbsp;Mes séjours&nbsp;».</p>
                   <NuxtLink to="/locataire/reservations" class="mt-3 inline-flex items-center gap-1 text-[14px] font-bold text-green-700">Mes séjours <ArrowRight class="h-3.5 w-3.5" :stroke-width="2" /></NuxtLink>
                 </div>
                 <div v-else-if="hold?.expired" class="mt-4 rounded-md border border-warn-border bg-warn-bg p-4 text-warn-fg-deep">

@@ -305,7 +305,7 @@ function fullDate(iso: string) {
                       <NuxtLink v-if="s.target.to" :to="s.target.to" class="font-bold text-green-700 [overflow-wrap:anywhere]">{{ s.target.label }}</NuxtLink>
                       <span v-else class="[overflow-wrap:anywhere]">{{ s.target.label }}</span>
                     </template>
-                    <span v-if="s.reason" class="text-[var(--text-secondary)]">Motif : « {{ s.reason }} »</span>
+                    <span v-if="s.reason" class="text-[var(--text-secondary)]">Motif : «&nbsp;{{ s.reason }}&nbsp;»</span>
                     <AdminBadge v-if="e.source === 'cron'" tone="neutral">Automatique</AdminBadge>
                     <AdminBadge v-else-if="e.source === 'webhook'" tone="info">Webhook</AdminBadge>
                   </p>

@@ -177,7 +177,7 @@ async function addPricing() {
   try {
     await pricingApi.createPricing(selectedUnitId.value, { billing_frequency: newFreq.value, price: Number(newPrice.value.replace(/\s/g, '')), min_periods: Number(newMin.value) })
     showAdd.value = false
-    pricingFlash.value = `Tarif « ${freqLabel(newFreq.value).toLowerCase()} » ajouté.`
+    pricingFlash.value = `Tarif «\u00a0${freqLabel(newFreq.value).toLowerCase()}\u00a0» ajouté.`
     await loadPricing()
     await syncBase()
   } catch (e) {
@@ -204,7 +204,7 @@ async function saveEdit(p: UnitPricing) {
   try {
     await pricingApi.updatePricing(selectedUnitId.value, p.id, { price: Number(editPrice.value.replace(/\s/g, '')), min_periods: Number(editMin.value) })
     editingId.value = null
-    pricingFlash.value = `Tarif « ${freqLabel(p.billing_frequency).toLowerCase()} » mis à jour.`
+    pricingFlash.value = `Tarif «\u00a0${freqLabel(p.billing_frequency).toLowerCase()}\u00a0» mis à jour.`
     await loadPricing()
     await syncBase()
   } catch (e) {
@@ -224,7 +224,7 @@ function askToggle(p: UnitPricing) {
 function suspendMessage(p: UnitPricing) {
   return p.billing_frequency === 'daily'
     ? 'Suspendre le tarif à la nuit ? Ce logement ne pourra plus être réservé en séjour jusqu\'à sa réactivation.'
-    : `Suspendre le tarif « ${freqLabel(p.billing_frequency).toLowerCase()} » ? Il ne s'appliquera plus aux séjours, jusqu'à sa réactivation.`
+    : `Suspendre le tarif «\u00a0${freqLabel(p.billing_frequency).toLowerCase()}\u00a0» ? Il ne s'appliquera plus aux séjours, jusqu'à sa réactivation.`
 }
 async function toggleAvailable(p: UnitPricing) {
   pricingBusy.value = p.id
@@ -233,7 +233,7 @@ async function toggleAvailable(p: UnitPricing) {
   try {
     await pricingApi.updatePricing(selectedUnitId.value, p.id, { is_available: !p.is_available })
     confirmSuspendId.value = null
-    pricingFlash.value = p.is_available ? `Tarif « ${freqLabel(p.billing_frequency).toLowerCase()} » suspendu.` : `Tarif « ${freqLabel(p.billing_frequency).toLowerCase()} » réactivé.`
+    pricingFlash.value = p.is_available ? `Tarif «\u00a0${freqLabel(p.billing_frequency).toLowerCase()}\u00a0» suspendu.` : `Tarif «\u00a0${freqLabel(p.billing_frequency).toLowerCase()}\u00a0» réactivé.`
     await loadPricing()
     await syncBase()
   } catch (e) {
@@ -250,7 +250,7 @@ async function removePricing(p: UnitPricing) {
   try {
     await pricingApi.removePricing(selectedUnitId.value, p.id)
     confirmRemoveId.value = null
-    pricingFlash.value = `Tarif « ${freqLabel(p.billing_frequency).toLowerCase()} » retiré.`
+    pricingFlash.value = `Tarif «\u00a0${freqLabel(p.billing_frequency).toLowerCase()}\u00a0» retiré.`
     await loadPricing()
     await syncBase()
   } catch (e) {
@@ -560,7 +560,7 @@ function sameBlock(a: AvailabilityBlock | null, b: AvailabilityBlock) {
             <!-- Conseil et liste dans un même v-else : avant, le v-else de la liste se rattachait au v-if
                  du conseil, et la liste ne s'affichait jamais dès qu'un tarif existait. -->
             <LayoutGuideHint id="tarifs-suspendre" class="mb-2">
-              « Suspendre » met le tarif en pause, « Retirer » le supprime.<template v-if="hasDaily"> Sans tarif à la nuit actif, le logement n'est plus proposé en séjour.</template>
+              «&nbsp;Suspendre&nbsp;» met le tarif en pause, «&nbsp;Retirer&nbsp;» le supprime.<template v-if="hasDaily"> Sans tarif à la nuit actif, le logement n'est plus proposé en séjour.</template>
             </LayoutGuideHint>
             <div v-for="p in sortedPricing" :key="p.id" class="border-b border-sand-200 py-3 last:border-b-0">
               <div v-if="editingId !== p.id" class="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -607,7 +607,7 @@ function sameBlock(a: AvailabilityBlock | null, b: AvailabilityBlock) {
                 v-if="confirmRemoveId === p.id"
                 class="mt-2.5"
                 tone="danger"
-                :message="`Retirer le tarif « ${freqLabel(p.billing_frequency).toLowerCase()} » ?${p.billing_frequency === 'daily' ? ' Le logement ne pourra plus être réservé en séjour.' : ''}`"
+                :message="`Retirer le tarif «\u00a0${freqLabel(p.billing_frequency).toLowerCase()}\u00a0» ?${p.billing_frequency === 'daily' ? ' Le logement ne pourra plus être réservé en séjour.' : ''}`"
                 confirm-label="Retirer"
                 :loading="pricingBusy === p.id"
                 @confirm="removePricing(p)"
@@ -646,7 +646,7 @@ function sameBlock(a: AvailabilityBlock | null, b: AvailabilityBlock) {
                 <div class="min-w-0 flex-1 basis-[200px]">
                   <p class="m-0 text-[15px] font-bold">{{ waitlistName(w) }}</p>
                   <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">Inscrit le <span class="font-mono">{{ fmtDay(w.created_at) }}</span></p>
-                  <p v-if="w.message" class="mb-0 mt-1 text-[14px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ w.message }} »</p>
+                  <p v-if="w.message" class="mb-0 mt-1 text-[14px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">«&nbsp;{{ w.message }}&nbsp;»</p>
                 </div>
                 <div class="flex gap-1">
                   <CoreButton size="sm" tone="secondary" class="inline-flex items-center gap-1.5" @click="contactWaitlistTenant(w)"><MessageSquare class="h-3.5 w-3.5" :stroke-width="1.9" />Écrire</CoreButton>

@@ -320,8 +320,8 @@ async function saveAndQuit() {
 const WHY: Record<UserRole, string> = {
   // Retraits : non bloqués par l'API (retrait d'un compte non vérifié → contrôle du solde, constaté le 2026-09-28).
   locataire: 'Sans vérification, vous pouvez parcourir les annonces et réserver un séjour, mais pas demander de visite ni candidater à un logement.',
-  bailleur: 'Sans vérification, vous ne pouvez ni publier ou modifier un bien, ni demander un artisan. Les locataires voient le badge « Vérifié » sur vos annonces.',
-  artisan: 'Sans vérification, vos certifications n\'apparaissent pas sur votre vitrine, et les propriétaires ne voient pas le badge « Vérifié ».'
+  bailleur: 'Sans vérification, vous ne pouvez ni publier ou modifier un bien, ni demander un artisan. Les locataires voient le badge «\u00a0Vérifié\u00a0» sur vos annonces.',
+  artisan: 'Sans vérification, vos certifications n\'apparaissent pas sur votre vitrine, et les propriétaires ne voient pas le badge «\u00a0Vérifié\u00a0».'
 }
 const DOCS_SUBTITLE: Record<UserRole, string> = {
   locataire: 'Ils rassurent les propriétaires sur votre capacité à payer le loyer.',
@@ -335,7 +335,7 @@ const DOCS_SUBTITLE: Record<UserRole, string> = {
 const DONE_TEXT: Record<UserRole, string> = {
   locataire: 'L\'équipe Bayo examine votre dossier. La demande de visite et la candidature à un logement s\'ouvriront dès sa validation ; en attendant, vous pouvez parcourir les annonces et réserver un séjour.',
   bailleur: 'L\'équipe Bayo examine votre dossier. Dès sa validation, vous pourrez publier et modifier vos biens, et demander un artisan.',
-  artisan: 'L\'équipe Bayo examine votre dossier. Une fois validées, vos certifications s\'afficheront sur votre vitrine avec le badge « Vérifié ».'
+  artisan: 'L\'équipe Bayo examine votre dossier. Une fois validées, vos certifications s\'afficheront sur votre vitrine avec le badge «\u00a0Vérifié\u00a0».'
 }
 const DONE_CTA: Record<UserRole, string> = { locataire: 'Aller à mon espace locataire', bailleur: 'Aller à mon espace pro', artisan: 'Aller à mon espace artisan' }
 const NEXT_STEPS: Record<UserRole, string[]> = {
@@ -512,7 +512,7 @@ const segment = computed(() => progressIndex(step.value))
         <!-- ===== Justificatifs ===== -->
         <template v-else-if="step === 'documents'">
           <h1 class="m-0 font-display text-[28px] font-bold leading-[1.15] tracking-[-.03em] sm:text-[32px]">Ajoutez vos justificatifs</h1>
-          <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">{{ DOCS_SUBTITLE[role] }} {{ docsOptional ? 'Facultatif : vous pouvez passer cette étape et en ajouter plus tard.' : 'Au moins un document ; celui marqué « Recommandé » accélère la validation.' }}</p>
+          <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">{{ DOCS_SUBTITLE[role] }} {{ docsOptional ? 'Facultatif : vous pouvez passer cette étape et en ajouter plus tard.' : 'Au moins un document ; celui marqué «\u00a0Recommandé\u00a0» accélère la validation.' }}</p>
           <FeedbackAlertBanner v-if="docsState === 'error'" tone="danger" class="mt-4">
             Impossible de charger vos documents.
             <button type="button" class="ml-2 font-bold underline" @click="loadDocs">Réessayer</button>

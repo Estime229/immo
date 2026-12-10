@@ -347,7 +347,7 @@ onMounted(loadGateways)
           </div>
 
           <p v-else-if="lookupState === 'notfound'" class="mb-0 mt-3.5 rounded-md border border-dashed border-[var(--border-default)] px-3.5 py-3 text-[13px] leading-[1.55] text-[var(--text-muted)]">
-            Aucune transaction trouvée pour « <span class="font-mono">{{ lookedUp }}</span> ». L'API ne cherche pour l'instant que dans le portefeuille du compte connecté : pour la transaction d'un autre compte, passez par
+            Aucune transaction trouvée pour «&nbsp;<span class="font-mono">{{ lookedUp }}</span>&nbsp;». L'API ne cherche pour l'instant que dans le portefeuille du compte connecté : pour la transaction d'un autre compte, passez par
             <NuxtLink to="/admin/wallet" class="font-bold text-green-700 underline">l'historique des transactions</NuxtLink>.
           </p>
           <p v-else-if="lookupState === 'error'" class="mb-0 mt-2.5 text-[13px] font-semibold text-danger-fg">{{ lookupError }}</p>

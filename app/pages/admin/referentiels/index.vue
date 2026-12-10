@@ -133,7 +133,7 @@ function statusDot(r: ReferenceItem) {
 }
 
 const refForm = reactive({ open: false, editing: null as ReferenceItem | null, fr: '', en: '', code: '', codeTouched: false, error: '', busy: false })
-const refFormTitle = computed(() => (refForm.editing ? `Modifier « ${refLabel(refForm.editing)} »` : `Ajouter ${currentList.value.singular}`))
+const refFormTitle = computed(() => (refForm.editing ? `Modifier «\u00a0${refLabel(refForm.editing)}\u00a0»` : `Ajouter ${currentList.value.singular}`))
 watch(() => refForm.fr, fr => {
   if (!refForm.editing && !refForm.codeTouched) refForm.code = referenceCodeFrom(fr)
 })
@@ -178,7 +178,7 @@ async function submitRef() {
     else await createReference({ type: list.type, code, labels: { fr, en } })
     refForm.open = false
     await loadList(list.type)
-    flash.value = editingId ? `« ${fr} » mis à jour.` : `« ${fr} » ajouté à la liste « ${list.label} ».`
+    flash.value = editingId ? `«\u00a0${fr}\u00a0» mis à jour.` : `«\u00a0${fr}\u00a0» ajouté à la liste «\u00a0${list.label}\u00a0».`
   } catch (e) {
     refForm.error = errorMessage(e, editingId ? "La modification n'a pas pu être enregistrée." : "L'ajout a échoué.")
   } finally {
@@ -200,12 +200,12 @@ async function setRefActive(r: ReferenceItem, active: boolean) {
     const after = (refs.value[type] ?? []).find(x => x.id === r.id)
     const nowActive = !!after && after.is_active !== false
     if (nowActive !== active) {
-      actionError.value = { key, message: `L'API a répondu sans ${active ? 'réactiver' : 'désactiver'} « ${refLabel(r)} ».` }
+      actionError.value = { key, message: `L'API a répondu sans ${active ? 'réactiver' : 'désactiver'} «\u00a0${refLabel(r)}\u00a0».` }
       return
     }
     flash.value = active
-      ? `« ${refLabel(r)} » est de nouveau proposé dans les formulaires.`
-      : `« ${refLabel(r)} » est désactivé : il n'est plus proposé dans les formulaires.`
+      ? `«\u00a0${refLabel(r)}\u00a0» est de nouveau proposé dans les formulaires.`
+      : `«\u00a0${refLabel(r)}\u00a0» est désactivé : il n'est plus proposé dans les formulaires.`
   } catch (e) {
     actionError.value = { key, message: errorMessage(e, active ? 'La réactivation a échoué.' : 'La désactivation a échoué.') }
   } finally {
@@ -289,14 +289,14 @@ async function submitPlace() {
       await loadLieux()
       placeForm.open = false
       if (created?.id) await setQuery({ ville: created.id })
-      flash.value = `Ville « ${name} » ajoutée : ajoutez-lui maintenant ses quartiers.`
+      flash.value = `Ville «\u00a0${name}\u00a0» ajoutée : ajoutez-lui maintenant ses quartiers.`
     } else {
       const cityId = placeForm.parentId
       await createNeighborhood(name, cityId)
       await loadLieux()
       placeForm.open = false
       if (cityId !== selectedCity.value?.id) await setQuery({ ville: cityId })
-      flash.value = `Quartier « ${name} » ajouté à ${cities.value.find(c => c.id === cityId)?.name ?? 'la ville'}.`
+      flash.value = `Quartier «\u00a0${name}\u00a0» ajouté à ${cities.value.find(c => c.id === cityId)?.name ?? 'la ville'}.`
     }
   } catch (e) {
     placeForm.error = errorMessage(e, "L'ajout a échoué.")
@@ -313,7 +313,7 @@ async function removeNeighborhood(n: Neighborhood) {
     await deleteNeighborhood(n.id)
     confirming.value = null
     await loadLieux()
-    flash.value = `Quartier « ${n.name} » supprimé.`
+    flash.value = `Quartier «\u00a0${n.name}\u00a0» supprimé.`
   } catch (e) {
     actionError.value = { key, message: errorMessage(e, 'La suppression a échoué.') }
   } finally {
@@ -484,7 +484,7 @@ watch(famille, loadFamily)
         <template v-else>
           <p v-if="hasSystemItems" class="mb-1 mt-4 flex items-start gap-2 rounded-md bg-sand-100 px-3.5 py-2.5 text-[12.5px] leading-[1.5] text-[var(--text-secondary)]">
             <Lock class="mt-0.5 h-3.5 w-3.5 flex-none" :stroke-width="2.2" />
-            Les éléments « Système » sont utilisés par l'application : leurs libellés se corrigent, mais ils ne se désactivent pas.
+            Les éléments «&nbsp;Système&nbsp;» sont utilisés par l'application : leurs libellés se corrigent, mais ils ne se désactivent pas.
           </p>
 
           <p v-if="!activeItems.length" class="mb-0 mt-4 rounded-md border border-dashed border-[var(--border-default)] px-4 py-8 text-center text-[13.5px] text-[var(--text-muted)]">
@@ -513,7 +513,7 @@ watch(famille, loadFamily)
               v-if="confirming === `ref:${r.id}`"
               class="mt-2.5"
               tone="danger"
-              :message="`Désactiver « ${refLabel(r)} » ? Il ne sera plus proposé dans les formulaires ; les fiches qui l'utilisent déjà le gardent.`"
+              :message="`Désactiver «\u00a0${refLabel(r)}\u00a0» ? Il ne sera plus proposé dans les formulaires ; les fiches qui l'utilisent déjà le gardent.`"
               confirm-label="Désactiver"
               :loading="busyKey === `ref:${r.id}`"
               @confirm="setRefActive(r, false)"
@@ -595,7 +595,7 @@ watch(famille, loadFamily)
               Aucun quartier à {{ selectedCity.name }} : ajoutez le premier pour que les propriétaires puissent situer leurs biens.
             </p>
             <p v-else-if="!filteredNeighborhoods.length" class="mb-0 mt-4 rounded-md border border-dashed border-[var(--border-default)] px-4 py-8 text-center text-[13.5px] text-[var(--text-muted)]">
-              Aucun quartier ne correspond à « {{ quartierSearch }} ».
+              Aucun quartier ne correspond à «&nbsp;{{ quartierSearch }}&nbsp;».
             </p>
 
             <div class="mt-2">
@@ -611,7 +611,7 @@ watch(famille, loadFamily)
                   v-if="confirming === `quartier:${n.id}`"
                   class="mt-2.5"
                   tone="danger"
-                  :message="`Supprimer le quartier « ${n.name} » ? Il ne sera plus proposé dans les formulaires ni dans la recherche.`"
+                  :message="`Supprimer le quartier «\u00a0${n.name}\u00a0» ? Il ne sera plus proposé dans les formulaires ni dans la recherche.`"
                   confirm-label="Supprimer"
                   :loading="busyKey === `quartier:${n.id}`"
                   @confirm="removeNeighborhood(n)"

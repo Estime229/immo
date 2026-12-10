@@ -32,7 +32,7 @@ describe('formats', () => {
     expect(nightsBetween('2026-10-16', '2026-10-18')).toBe(2)
   })
 
-  it('écrit « 1er » pour le premier jour du mois', () => {
+  it('écrit «\u00a01er\u00a0» pour le premier jour du mois', () => {
     expect(formatDayShort('2026-11-01')).toBe('1er nov. 2026')
     expect(formatDayLong('2026-11-01')).toBe('dimanche 1er novembre 2026')
     expect(formatDayNumeric('2026-11-01')).toBe('01/11/2026')

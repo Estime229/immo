@@ -232,8 +232,8 @@ async function decide(action: 'approve' | 'reject') {
   confirming.value = null
   reason.value = ''
   const done = action === 'approve'
-    ? `Identité de ${displayName.value} validée : le dossier passe en « Vérifié ».`
-    : `Dossier de ${displayName.value} refusé. Motif enregistré : « ${motive} ».`
+    ? `Identité de ${displayName.value} validée : le dossier passe en «\u00a0Vérifié\u00a0».`
+    : `Dossier de ${displayName.value} refusé. Motif enregistré : «\u00a0${motive}\u00a0».`
 
   // L'entreprise de ce compte attend aussi une décision : on reste sur la fiche.
   if (kybAwaiting.value) {
@@ -296,8 +296,8 @@ async function decideKyb(action: 'approve' | 'reject') {
     confirming.value = null
     kybReason.value = ''
     kybFlash.value = action === 'approve'
-      ? `Entreprise${k.company ? ` « ${k.company} »` : ''} approuvée.`
-      : `Vérification de l'entreprise refusée. Motif enregistré : « ${motive} ».`
+      ? `Entreprise${k.company ? ` «\u00a0${k.company}\u00a0»` : ''} approuvée.`
+      : `Vérification de l'entreprise refusée. Motif enregistré : «\u00a0${motive}\u00a0».`
     await reload()
   } catch (e) {
     kybError.value = (e instanceof Error && e.message) || 'La décision n\'a pas été enregistrée. Réessayez.'
@@ -402,7 +402,7 @@ async function decideKyb(action: 'approve' | 'reject') {
             </div>
           </dl>
           <p v-if="previousRejection" class="mb-0 mt-4 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[13px] text-warn-fg-deep [overflow-wrap:anywhere]">
-            <strong>Refus précédent :</strong> « {{ previousRejection }} »
+            <strong>Refus précédent :</strong> «&nbsp;{{ previousRejection }}&nbsp;»
           </p>
         </section>
 
@@ -448,7 +448,7 @@ async function decideKyb(action: 'approve' | 'reject') {
 
           <p v-if="kyb.reviewed_at" class="mb-0 mt-3.5 text-xs text-[var(--text-faint)]">Revue le {{ formatDay(kyb.reviewed_at) }}</p>
           <p v-if="kyb.rejection_reason" class="mb-0 mt-2.5 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[13px] text-warn-fg-deep [overflow-wrap:anywhere]">
-            <strong>{{ kyb.status === 'rejected' ? 'Motif du refus' : 'Refus précédent' }} :</strong> « {{ kyb.rejection_reason }} »
+            <strong>{{ kyb.status === 'rejected' ? 'Motif du refus' : 'Refus précédent' }} :</strong> «&nbsp;{{ kyb.rejection_reason }}&nbsp;»
           </p>
           <p v-if="kybFlash" class="mb-0 mt-3.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[13px] font-semibold text-green-900">{{ kybFlash }}</p>
 
@@ -516,7 +516,7 @@ async function decideKyb(action: 'approve' | 'reject') {
             </AdminInlineConfirm>
             <AdminInlineConfirm
               v-else-if="confirming === 'approve'"
-              message="Aucune pièce d'identité n'a été déposée. Valider quand même ? Le dossier passera en « Vérifié » sans document."
+              message="Aucune pièce d'identité n'a été déposée. Valider quand même ? Le dossier passera en «&nbsp;Vérifié&nbsp;» sans document."
               confirm-label="Valider quand même"
               cancel-label="Annuler"
               :loading="busy === 'kyc'"
@@ -541,7 +541,7 @@ async function decideKyb(action: 'approve' | 'reject') {
           <template v-else>
             <p class="m-0 text-[13.5px] text-[var(--text-secondary)]">Dossier refusé<template v-if="user.profile?.kyc_reviewed_at"> le {{ formatDay(user.profile.kyc_reviewed_at) }}</template>.</p>
             <p v-if="user.profile?.kyc_rejection_reason" class="mb-0 mt-2.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[13px] text-danger-fg-deep [overflow-wrap:anywhere]">
-              <strong>Motif :</strong> « {{ user.profile.kyc_rejection_reason }} »
+              <strong>Motif :</strong> «&nbsp;{{ user.profile.kyc_rejection_reason }}&nbsp;»
             </p>
           </template>
         </div>

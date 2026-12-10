@@ -81,7 +81,7 @@ export const FIELD_RULE_MESSAGES: Record<string, string> = {
 
 const BUSINESS_CODE_MESSAGES: Record<string, string> = {
   IFU_ALREADY_EXISTS: 'Cet IFU est déjà utilisé par un autre compte. Vérifiez le numéro ou contactez le support.',
-  'error.KYC_REQUIRED': "Votre identité doit être vérifiée par Bayo pour cette action (publier un bien, demander une visite…). Déposez vos pièces depuis « Vérifier mon compte » : la validation prend généralement moins de 24 h.",
+  'error.KYC_REQUIRED': "Votre identité doit être vérifiée par Bayo pour cette action (publier un bien, demander une visite…). Déposez vos pièces depuis «\u00a0Vérifier mon compte\u00a0» : la validation prend généralement moins de 24 h.",
   RCCM_ALREADY_EXISTS: 'Ce RCCM est déjà utilisé par un autre compte. Vérifiez le numéro ou contactez le support.',
   CPI_ALREADY_EXISTS: 'Cette carte professionnelle (CPI) est déjà utilisée par un autre compte.'
 }
@@ -96,7 +96,7 @@ const GENERIC_FORBIDDEN = /^(forbidden( resource)?|acc[eè]s r[eé]serv[eé]|acc
 
 const BACKEND_MESSAGE_FIXES: Record<string, string> = {
   'La date de visite doit etre dans le futur.': 'La date de visite doit être dans le futur.',
-  'Vous avez deja une visite en attente pour ce logement.': 'Vous avez déjà une demande de visite en attente pour ce logement : attendez la réponse du propriétaire, ou annulez-la depuis « Mes visites ».',
+  'Vous avez deja une visite en attente pour ce logement.': 'Vous avez déjà une demande de visite en attente pour ce logement : attendez la réponse du propriétaire, ou annulez-la depuis «\u00a0Mes visites\u00a0».',
   'Seule une visite en attente peut etre confirmee.': 'Cette visite n\'est plus en attente : elle a sans doute déjà été traitée. Rechargez la page.',
   'Seule une visite en attente peut etre refusee.': 'Cette visite n\'est plus en attente : elle a sans doute déjà été traitée. Rechargez la page.',
   'Cette visite ne peut plus etre annulee.': 'Cette visite ne peut plus être annulée.',

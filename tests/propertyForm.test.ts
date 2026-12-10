@@ -9,17 +9,17 @@ function asPricing(rows: { billing_frequency: string; price: number }[]): UnitPr
 }
 
 describe('rentalSetup — ce que crée l\'assistant, relu par la classification de l\'accueil/recherche', () => {
-  it('au mois : prix de base = loyer, aucune grille → classé « au mois » à ce loyer', () => {
+  it('au mois : prix de base = loyer, aucune grille → classé «\u00a0au mois\u00a0» à ce loyer', () => {
     const s = rentalSetup('mois', 85000, null)
     expect(s).toMatchObject({ price: 85000, min_duration_days: 30, pricing: [] })
     expect(classifyRental(asPricing(s.pricing), s.price)).toEqual({ nightly: null, monthly: 85000 })
   })
-  it('à la nuit : tarif journalier créé → classé « à la nuit », jamais « au mois »', () => {
+  it('à la nuit : tarif journalier créé → classé «\u00a0à la nuit\u00a0», jamais «\u00a0au mois\u00a0»', () => {
     const s = rentalSetup('nuit', null, 15000)
     expect(s).toMatchObject({ price: 15000, min_duration_days: 1, characteristics: { billing_type: 'daily' } })
     expect(classifyRental(asPricing(s.pricing), s.price)).toEqual({ nightly: 15000, monthly: null })
   })
-  it('les deux : tarif mensuel explicite, sinon le journalier ferait perdre le « au mois »', () => {
+  it('les deux : tarif mensuel explicite, sinon le journalier ferait perdre le «\u00a0au mois\u00a0»', () => {
     const s = rentalSetup('les_deux', 85000, 15000)
     expect(s.pricing.map(p => p.billing_frequency)).toEqual(['monthly', 'daily'])
     expect(classifyRental(asPricing(s.pricing), s.price)).toEqual({ nightly: 15000, monthly: 85000 })
@@ -45,7 +45,7 @@ describe('rentalChoiceOf', () => {
   })
 })
 
-describe('validateMonths — plafond légal, sans « dérogation » que l\'API refuse', () => {
+describe('validateMonths — plafond légal, sans «\u00a0dérogation\u00a0» que l\'API refuse', () => {
   it('refuse au-delà de 3 mois et les valeurs non entières', () => {
     expect(validateMonths('Caution', '4')).toMatch(/3 mois/)
     expect(validateMonths('Avance', '1.5')).toMatch(/entier/)
@@ -90,7 +90,7 @@ describe('deleteBlocker — l\'API supprime même un bien occupé (constaté en 
 })
 
 describe('KYC_REQUIRED', () => {
-  it('le 403 de création d\'un bien explique la vérification au lieu de « pas les droits »', () => {
+  it('le 403 de création d\'un bien explique la vérification au lieu de «\u00a0pas les droits\u00a0»', () => {
     expect(mapApiError({ statusCode: 403, message: 'error.KYC_REQUIRED' }, 403).bannerMessage).toMatch(/identité doit être vérifiée/)
   })
 })
@@ -100,7 +100,7 @@ describe('defaultListingNames — publier sans inventer de nom', () => {
     expect(defaultListingNames({ unitType: 'Appartement', neighborhood: 'Fidjrossè', city: 'Cotonou' })).toEqual({ property: 'Appartement à Fidjrossè', unit: 'Appartement' })
     expect(defaultListingNames({ unitType: 'Studio', city: 'Porto-Novo' })).toEqual({ property: 'Studio à Porto-Novo', unit: 'Studio' })
   })
-  it('sans type ni lieu : « Logement »', () => {
+  it('sans type ni lieu : «\u00a0Logement\u00a0»', () => {
     expect(defaultListingNames({})).toEqual({ property: 'Logement', unit: 'Logement' })
   })
 })

@@ -137,7 +137,7 @@ async function savePermissions() {
   permError.value = ''
   try {
     await updateRole(role.id, { permissionIds: draftIds.value })
-    flash.value = `Permissions du rôle « ${role.name} » enregistrées : ${plural(draftIds.value.length, 'permission', 'permissions')}.`
+    flash.value = `Permissions du rôle «\u00a0${role.name}\u00a0» enregistrées : ${plural(draftIds.value.length, 'permission', 'permissions')}.`
     await load()
   } catch (e) {
     permError.value = e instanceof Error && e.message ? e.message : "Les permissions n'ont pas pu être enregistrées."
@@ -153,7 +153,7 @@ async function removeRole() {
   deleteError.value = ''
   try {
     await deleteRole(role.id)
-    flash.value = `Rôle « ${role.name} » supprimé.`
+    flash.value = `Rôle «\u00a0${role.name}\u00a0» supprimé.`
     await setQuery({ role: undefined })
     await load()
   } catch (e) {
@@ -210,11 +210,11 @@ async function submitForm() {
       const id = created?.id ?? roles.value.find(r => r.name === name)?.id
       form.open = false
       if (id) await selectRole(id, true)
-      flash.value = `Rôle « ${name} » créé avec ${plural(ids.length, 'permission', 'permissions')}. Ajustez-les ci-dessous, puis attribuez-le depuis la fiche d'un compte.`
+      flash.value = `Rôle «\u00a0${name}\u00a0» créé avec ${plural(ids.length, 'permission', 'permissions')}. Ajustez-les ci-dessous, puis attribuez-le depuis la fiche d'un compte.`
     } else if (selected.value) {
       await updateRole(selected.value.id, { name, description: form.description.trim() })
       form.open = false
-      flash.value = `Rôle « ${name} » mis à jour.`
+      flash.value = `Rôle «\u00a0${name}\u00a0» mis à jour.`
       await load()
     }
   } catch (e) {
@@ -319,7 +319,7 @@ function levelGroups(level: AdminLevelDetail) {
                 v-if="confirmingDelete"
                 class="mt-3.5"
                 tone="danger"
-                :message="`Supprimer le rôle « ${selected.name} » ? Les comptes à qui il est attribué perdent les permissions qu'il donne.`"
+                :message="`Supprimer le rôle «\u00a0${selected.name}\u00a0» ? Les comptes à qui il est attribué perdent les permissions qu'il donne.`"
                 confirm-label="Supprimer"
                 :loading="deleting"
                 @confirm="removeRole"

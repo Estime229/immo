@@ -124,14 +124,14 @@ const actions = computed(() => signal.value ? landlordActions(signal.value.statu
 function runAction(a: LandlordSignalAction) {
   if (a.to === 'resolved') return open('resolve')
   if (a.to === 'closed') return open('close')
-  save({ status: a.to }, `Statut passé à « ${STATUS_LABELS[a.to]} ».`)
+  save({ status: a.to }, `Statut passé à «\u00a0${STATUS_LABELS[a.to]}\u00a0».`)
 }
 
 function resolve() {
   save({ status: 'resolved', resolution_notes: note.value.trim() }, `${cfg.value.resolved} : la note est enregistrée sur le signalement.`)
 }
 function closeSignal() {
-  save({ status: 'closed' }, 'Statut passé à « Clôturé ».')
+  save({ status: 'closed' }, 'Statut passé à «\u00a0Clôturé\u00a0».')
 }
 function saveNote() {
   save({ resolution_notes: note.value.trim() }, 'Note de résolution mise à jour.')
@@ -144,14 +144,14 @@ async function onPriority(e: Event) {
   const select = e.target as HTMLSelectElement
   const priority = select.value as SignalPriority
   if (!signal.value || priority === signal.value.priority) return
-  await save({ priority }, `Priorité passée à « ${PRIORITY_LABELS[priority]} ».`)
+  await save({ priority }, `Priorité passée à «\u00a0${PRIORITY_LABELS[priority]}\u00a0».`)
   // En cas d'échec, la liste reprend la priorité enregistrée.
   if (signal.value) select.value = signal.value.priority
 }
 
 const closeMessage = computed(() => signal.value?.status === 'open'
   ? `Clore ${cfg.value.this} sans suite ? ${cfg.value.pronoun} sort de la file ${cfg.value.inQueue}.`
-  : `Clôturer ${cfg.value.this} ? « Clôturé » est le statut final.`)
+  : `Clôturer ${cfg.value.this} ? «\u00a0Clôturé\u00a0» est le statut final.`)
 
 /* ---------- Affichage ---------- */
 const author = computed(() => signalPersonName(signal.value?.author))

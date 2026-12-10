@@ -70,7 +70,7 @@ describe('offres', () => {
     expect(isMine(offers[1]!, 'owner')).toBe(true)
     expect(isMine(offers[1]!, 'art')).toBe(false)
   })
-  it('contrôles (live : retenue 120 % → « Données invalides », prix 0 accepté par l\'API)', () => {
+  it('contrôles (live : retenue 120 % → «\u00a0Données invalides\u00a0», prix 0 accepté par l\'API)', () => {
     expect(validateOffer({ price: '20 000', warrantyDays: '7', retention: '20' })).toBeNull()
     expect(validateOffer({ price: '0', warrantyDays: '7', retention: '20' })).toMatch(/supérieur à 0/)
     expect(validateOffer({ price: '20000', warrantyDays: '91', retention: '20' })).toMatch(/90 jours/)

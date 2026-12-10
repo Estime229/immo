@@ -223,7 +223,7 @@ async function contactTenant(v: VisitSummary) {
               </div>
               <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ v.unit?.name ?? 'Logement supprimé' }}<template v-if="v.unit?.property?.name"> · {{ v.unit.property.name }}</template></p>
               <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)] first-letter:uppercase">{{ whenOf(visitDate(v)) }}<template v-if="visitMoved(v)"> · demandée pour le {{ whenOf(v.requested_at) }}</template></p>
-              <p v-if="v.note" class="mb-0 mt-1.5 line-clamp-4 text-[14px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ v.note }} »</p>
+              <p v-if="v.note" class="mb-0 mt-1.5 line-clamp-4 text-[14px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">«&nbsp;{{ v.note }}&nbsp;»</p>
               <p v-if="v.status === 'rejected' && v.rejection_reason" class="mb-0 mt-1 text-[14px] text-danger-fg [overflow-wrap:anywhere]">Motif : {{ v.rejection_reason }}</p>
             </div>
             <div class="flex flex-wrap gap-2">

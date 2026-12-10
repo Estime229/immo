@@ -11,7 +11,7 @@ describe('overdueSummary — retard affiché dans la liste des baux', () => {
     ])).toEqual({ count: 2, total: 140000 })
   })
 
-  it('ne compte que le statut `overdue` : une échéance en attente ou payée en partie n\'est pas « en retard » pour le serveur', () => {
+  it('ne compte que le statut `overdue` : une échéance en attente ou payée en partie n\'est pas «\u00a0en retard\u00a0» pour le serveur', () => {
     expect(overdueSummary([{ status: 'pending', amount: '1000' }, { status: 'partially_paid', amount: '1000' }])).toEqual({ count: 0, total: 0 })
   })
 

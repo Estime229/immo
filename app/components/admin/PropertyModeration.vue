@@ -133,7 +133,7 @@ async function remove() {
     </p>
 
     <p v-else-if="isVirtual" class="mb-0 mt-4 text-[13px] leading-[1.5] text-[var(--text-muted)]">
-      Logement indépendant, sans bien parent : il se modère depuis sa ligne, dans « Logements ».
+      Logement indépendant, sans bien parent : il se modère depuis sa ligne, dans «&nbsp;Logements&nbsp;».
     </p>
 
     <template v-else>
@@ -142,7 +142,7 @@ async function remove() {
         <AdminInlineConfirm
           v-if="confirming === 'suspend'"
           tone="danger"
-          :message="`Suspendre « ${property.name} » ? L'annonce disparaît de la recherche jusqu'à sa réactivation, sans rien supprimer. ${ownerLabel} reçoit une notification.`"
+          :message="`Suspendre «\u00a0${property.name}\u00a0» ? L'annonce disparaît de la recherche jusqu'à sa réactivation, sans rien supprimer. ${ownerLabel} reçoit une notification.`"
           confirm-label="Suspendre"
           :loading="busy"
           :disabled="!reason.trim()"
@@ -154,7 +154,7 @@ async function remove() {
         <AdminInlineConfirm
           v-else-if="confirming === 'reactivate'"
           tone="warning"
-          :message="`Réactiver « ${property.name} » ? L'annonce revient dans la recherche dès qu'un logement est libre.`"
+          :message="`Réactiver «\u00a0${property.name}\u00a0» ? L'annonce revient dans la recherche dès qu'un logement est libre.`"
           confirm-label="Réactiver"
           :loading="busy"
           @confirm="setSuspended(false)"
@@ -180,7 +180,7 @@ async function remove() {
         <AdminInlineConfirm
           v-if="confirming === 'delete'"
           tone="danger"
-          :message="`Supprimer « ${property.name} » ? Le bien, ses logements et ses photos disparaissent de la plateforme. Cette action ne peut pas être annulée.`"
+          :message="`Supprimer «\u00a0${property.name}\u00a0» ? Le bien, ses logements et ses photos disparaissent de la plateforme. Cette action ne peut pas être annulée.`"
           confirm-label="Supprimer"
           :loading="busy"
           @confirm="remove"

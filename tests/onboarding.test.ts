@@ -25,7 +25,7 @@ describe('SIGNUP_ROLE_TO_API / apiRoleToSignupRole', () => {
 })
 
 describe('needsOnboarding', () => {
-  it('renvoie vers « Créer votre compte » une inscription abandonnée', () => {
+  it('renvoie vers «\u00a0Créer votre compte\u00a0» une inscription abandonnée', () => {
     expect(needsOnboarding({ is_profile_complete: false, role: 'tenant' })).toBe(true)
   })
   it('laisse passer un compte finalisé, un admin, ou l\'absence d\'utilisateur', () => {
@@ -44,7 +44,7 @@ describe('validateSignup', () => {
 })
 
 describe('validateIfu', () => {
-  it('refuse ce que /onboarding/finalize laissait passer en live (« 12345 »)', () => {
+  it('refuse ce que /onboarding/finalize laissait passer en live («\u00a012345\u00a0»)', () => {
     expect(validateIfu('12345')).toMatch(/13 chiffres/)
     expect(validateIfu('12345678901AB')).toMatch(/13 chiffres/)
   })
@@ -76,7 +76,7 @@ describe('shouldCompress', () => {
 })
 
 describe('validateRccm', () => {
-  it('reprend la règle du backend : l\'exemple Swagger « RB/COT/2024/B/12345 » est refusé', () => {
+  it('reprend la règle du backend : l\'exemple Swagger «\u00a0RB/COT/2024/B/12345\u00a0» est refusé', () => {
     expect(validateRccm('RB/COT/2024/B/12345')).toMatch(/RB\/COT\/25 A 1234/)
     expect(validateRccm('n/importe')).toMatch(/RCCM invalide/)
   })
@@ -88,7 +88,7 @@ describe('validateRccm', () => {
 })
 
 describe('errorText', () => {
-  it('affiche le message du champ fautif au lieu d\'un « échoué » générique (cas réel RCCM)', () => {
+  it('affiche le message du champ fautif au lieu d\'un «\u00a0échoué\u00a0» générique (cas réel RCCM)', () => {
     const mapped = mapApiError({ statusCode: 400, error: 'VALIDATION_ERROR', message: 'Données invalides', violations: [{ field: 'rccm', rule: 'matches', defaultMessage: 'x' }] }, 400)
     expect(mapped.bannerMessage).toBeNull()
     expect(errorText(mapped, "L'enregistrement a échoué.")).toMatch(/RCCM invalide/)
@@ -105,7 +105,7 @@ describe('IFU déjà utilisé', () => {
     expect(mapped.kind).toBe('conflict')
     expect(mapped.bannerMessage).toMatch(/déjà utilisé/)
   })
-  it('idem pour RCCM_ALREADY_EXISTS (vu en live avec « RB/COT/25 A 1234 »)', () => {
+  it('idem pour RCCM_ALREADY_EXISTS (vu en live avec «\u00a0RB/COT/25 A 1234\u00a0»)', () => {
     expect(mapApiError({ statusCode: 403, message: 'RCCM_ALREADY_EXISTS' }, 403).bannerMessage).toMatch(/RCCM est déjà utilisé/)
   })
   it('un 403 ordinaire reste un refus de droits', () => {

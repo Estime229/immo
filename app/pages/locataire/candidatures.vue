@@ -95,7 +95,7 @@ function listingLink(r: RentalRequestSummary) {
 }
 /** Où en est le bail né de la candidature : le texte suit (brouillon → à signer → entrée → actif). */
 function leaseStep(r: RentalRequestSummary): string {
-  if (leasesFailed.value) return "L'état de votre bail n'a pas pu être chargé : ouvrez « Ma location » pour le voir."
+  if (leasesFailed.value) return "L'état de votre bail n'a pas pu être chargé : ouvrez «\u00a0Ma location\u00a0» pour le voir."
   const l = draftLeaseFor(leases.value, r.unit_id, authUser.value?.id ?? r.tenant_id)
   switch (l ? leasePhase(l) : 'draft') {
     case 'awaiting_tenant': return 'Le propriétaire vous a envoyé le bail : lisez-le et signez-le.'
@@ -124,7 +124,7 @@ function leaseLink(r: RentalRequestSummary) {
       v-else-if="!requests.length"
       :icon="FileText"
       title="Aucune candidature pour l'instant"
-      description="Un logement vous plaît après la visite ? Depuis son annonce, « Déposer ma candidature » : le propriétaire vous répond ici."
+      description="Un logement vous plaît après la visite ? Depuis son annonce, «&nbsp;Déposer ma candidature&nbsp;» : le propriétaire vous répond ici."
       action-label="Trouver un logement"
       to="/recherche"
       suggest
@@ -161,7 +161,7 @@ function leaseLink(r: RentalRequestSummary) {
           </div>
           <CoreBadge :tone="CANDIDATURE_TONE[r.status]">{{ CANDIDATURE_LABEL[r.status] }}</CoreBadge>
         </div>
-        <p v-if="r.message" class="mb-0 mt-3 whitespace-pre-line rounded-md bg-[var(--surface-page)] p-3 text-[14px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ r.message }} »</p>
+        <p v-if="r.message" class="mb-0 mt-3 whitespace-pre-line rounded-md bg-[var(--surface-page)] p-3 text-[14px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">«&nbsp;{{ r.message }}&nbsp;»</p>
 
         <p v-if="r.status === 'pending'" class="mb-0 mt-3 text-[15px] text-[var(--text-muted)]">Le propriétaire n'a pas encore répondu.</p>
         <div v-else-if="r.status === 'accepted'" class="mt-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] leading-[1.55] text-green-900">

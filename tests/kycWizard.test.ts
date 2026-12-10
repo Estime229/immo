@@ -4,7 +4,7 @@ import { asStep, blockReason, checklist, coordErrors, docsOptionalFor, ID_TYPES,
 const base = { idType: null, idCardOnFile: false, keepExistingCard: false, missingSides: [], docCount: 0, coordValid: true } as const
 
 describe('enchaînement des étapes', () => {
-  it('avance et recule dans l\'ordre, termine sur « envoyé »', () => {
+  it('avance et recule dans l\'ordre, termine sur «\u00a0envoyé\u00a0»', () => {
     expect(nextStep('intro')).toBe('piece')
     expect(nextStep('piece')).toBe('photos')
     expect(nextStep('recap')).toBe('envoye')
@@ -35,7 +35,7 @@ describe('pièce d\'identité', () => {
     expect(missingSides(cni, { recto: { type: 'application/pdf' } })).toEqual([])
     expect(missingSides(passeport, { photo: { type: 'image/png' } })).toEqual([])
   })
-  it('bloque « Suivant » tant qu\'il manque une face, sauf si la pièce déposée est gardée', () => {
+  it('bloque «\u00a0Suivant\u00a0» tant qu\'il manque une face, sauf si la pièce déposée est gardée', () => {
     expect(blockReason('piece', base)).toContain('Choisissez')
     expect(blockReason('photos', { ...base, idType: 'cni', missingSides: ['verso'] })).toBe('Ajoutez encore : verso.')
     expect(blockReason('photos', { ...base, idType: 'cni', missingSides: [] })).toBeNull()

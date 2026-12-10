@@ -200,7 +200,7 @@ const dirty = computed(() => step.value === 'details' && (!!desc.value.trim() ||
       <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
       <p class="mb-0 mt-4 text-base font-bold">{{ category.label }}<template v-if="activeLease?.unit?.name"> · {{ activeLease.unit.name }}</template></p>
       <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
-        Votre propriétaire reçoit une notification. Suivez l'avancement dans « Signalements » : vous pourrez y ajouter des photos tant qu'il n'est pas résolu.
+        Votre propriétaire reçoit une notification. Suivez l'avancement dans «&nbsp;Signalements&nbsp;» : vous pourrez y ajouter des photos tant qu'il n'est pas résolu.
       </p>
     </div>
 

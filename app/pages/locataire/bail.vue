@@ -542,7 +542,7 @@ async function writeLandlord() {
             </div>
 
             <div v-else-if="entryPay.step === 'settle-failed'" class="mt-4">
-              <p v-if="entryMomoArrived" class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur « Réessayer », l'argent déjà reçu servira.</p>
+              <p v-if="entryMomoArrived" class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.</p>
               <p class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ entryPay.error }}</p>
               <CoreButton class="mt-3.5" full-width @click="entryPay.settleNow()">Réessayer</CoreButton>
             </div>

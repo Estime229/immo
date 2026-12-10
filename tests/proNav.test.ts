@@ -5,7 +5,7 @@ import { NAV_GROUPS } from '../app/composables/useProSpace'
 const keysOf = (groups: Array<{ items: Array<{ key: string }> }>) => groups.flatMap(g => g.items.map(i => i.key))
 
 describe('isProAdvanced — interrupteur V1 (NUXT_PUBLIC_PRO_ADVANCED)', () => {
-  it("n'accepte que les formes explicites du « oui »", () => {
+  it("n'accepte que les formes explicites du «\u00a0oui\u00a0»", () => {
     expect(isProAdvanced(true)).toBe(true)
     expect(isProAdvanced('true')).toBe(true)
     expect(isProAdvanced(' TRUE ')).toBe(true)
@@ -69,20 +69,20 @@ describe('NAV_GROUPS — menu réel de l\'espace pro', () => {
 describe('navKeyForPath — entrée allumée pour une page', () => {
   const items = NAV_GROUPS.flatMap(g => [...g.items])
 
-  it('allume « Locataires » sur ses trois pages', () => {
+  it('allume «\u00a0Locataires\u00a0» sur ses trois pages', () => {
     expect(navKeyForPath(items, '/pro/demandes')).toBe('locataires')
     expect(navKeyForPath(items, '/pro/visites')).toBe('locataires')
     expect(navKeyForPath(items, '/pro/candidatures')).toBe('locataires')
   })
 
-  it('rattache les sous-pages à leur rubrique, jamais à « Aperçu »', () => {
+  it('rattache les sous-pages à leur rubrique, jamais à «\u00a0Aperçu\u00a0»', () => {
     expect(navKeyForPath(items, '/pro')).toBe('apercu')
     expect(navKeyForPath(items, '/pro/biens/fiche')).toBe('biens')
     expect(navKeyForPath(items, '/pro/baux/42')).toBe('baux')
     expect(navKeyForPath(items, '/pro/bauxxx')).toBe('apercu')
   })
 
-  it('garde la clé d\'une rubrique masquée ouverte par son URL (titre « Équipe », pas « Aperçu »)', () => {
+  it('garde la clé d\'une rubrique masquée ouverte par son URL (titre «\u00a0Équipe\u00a0», pas «\u00a0Aperçu\u00a0»)', () => {
     expect(navKeyForPath(items, '/pro/equipe')).toBe('equipe')
     expect(navKeyForPath(items, '/pro/mandats')).toBe('mandats')
   })
@@ -94,7 +94,7 @@ describe('navKeyForPath — entrée allumée pour une page', () => {
   })
 })
 
-describe('tenantsBadgeCount / navBadgeLabel — badge « Locataires »', () => {
+describe('tenantsBadgeCount / navBadgeLabel — badge «\u00a0Locataires\u00a0»', () => {
   it('additionne visites et candidatures, sans les demandes du marché', () => {
     expect(tenantsBadgeCount({ demandes: 4, visites: 2, candidatures: 1 })).toBe(3)
     expect(tenantsBadgeCount({ demandes: 40 })).toBe(0)

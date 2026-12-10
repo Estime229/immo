@@ -99,8 +99,8 @@ function onDeleted() {
   if (!p) return
   const n = p.units?.length ?? 0
   flash.value = n
-    ? `« ${p.name} » a été supprimé, avec ses ${n > 1 ? `${n} logements` : 'logement'} et ses photos.`
-    : `« ${p.name} » a été supprimé.`
+    ? `«\u00a0${p.name}\u00a0» a été supprimé, avec ses ${n > 1 ? `${n} logements` : 'logement'} et ses photos.`
+    : `«\u00a0${p.name}\u00a0» a été supprimé.`
   navigateTo(backTo.value)
 }
 </script>

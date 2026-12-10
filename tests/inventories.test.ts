@@ -9,7 +9,7 @@ describe('états d\'un élément — alignés sur l\'API (`ItemState`)', () => {
   it('propose exactement les codes imprimés sur le PDF', () => {
     expect(INVENTORY_ITEM_STATES.map(s => s.code)).toEqual(['new', 'good', 'fair', 'damaged', 'missing'])
   })
-  it('lit encore l\'ancien « issue » et le convertit à l\'édition', () => {
+  it('lit encore l\'ancien «\u00a0issue\u00a0» et le convertit à l\'édition', () => {
     expect(itemStateLabel('issue')).toBe('À surveiller')
     expect(itemStateTone('issue')).toBe('warn')
     expect(editableRooms([{ name: 'Salon', items: [{ name: 'Murs', state: 'issue', comment: 'x', photo_count: 0 }] }])[0]!.items[0]!.state).toBe('fair')
@@ -19,7 +19,7 @@ describe('états d\'un élément — alignés sur l\'API (`ItemState`)', () => {
   })
 })
 
-describe('validation avant envoi — l\'API ne contrôle que « au moins une pièce »', () => {
+describe('validation avant envoi — l\'API ne contrôle que «\u00a0au moins une pièce\u00a0»', () => {
   it('pièce requise, nommée, avec au moins un élément', () => {
     expect(validateInventoryForSend([])).toMatch(/au moins une pièce/)
     expect(validateInventoryForSend([{ name: '  ', items: [{ name: 'Sol', state: 'good', comment: '' }] }])).toMatch(/nom/)

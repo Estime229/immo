@@ -66,7 +66,7 @@ export function validateInventoryForSend(rooms: InventoryRoom[]): string | null 
   if (!cleaned.length) return 'Ajoutez au moins une pièce avant d\'envoyer.'
   if (cleaned.some(r => !r.name)) return 'Chaque pièce doit avoir un nom.'
   const empty = cleaned.find(r => !r.items.length)
-  if (empty) return `Ajoutez au moins un élément constaté dans « ${empty.name} ».`
+  if (empty) return `Ajoutez au moins un élément constaté dans «\u00a0${empty.name}\u00a0».`
   return null
 }
 

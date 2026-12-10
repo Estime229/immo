@@ -204,7 +204,7 @@ async function decide(r: DeletionRequest, kind: 'approve' | 'reject') {
 
     <div v-else-if="!rows.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[13.5px] text-[var(--text-muted)]">
       <template v-if="q">
-        <p class="m-0">Aucune demande ne correspond à « {{ q }} » dans cet onglet.</p>
+        <p class="m-0">Aucune demande ne correspond à «&nbsp;{{ q }}&nbsp;» dans cet onglet.</p>
         <button type="button" class="mt-2 font-bold text-green-700 underline" @click="search = ''">Effacer la recherche</button>
       </template>
       <p v-else class="m-0">{{ currentTab.empty }}</p>

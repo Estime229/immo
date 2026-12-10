@@ -609,7 +609,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
           <Search class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="2" />
           <input v-model="citySearch" type="search" placeholder="Rechercher une ville…" aria-label="Rechercher une ville" class="w-full min-w-0 border-0 bg-transparent text-[16px] font-semibold text-[var(--text-primary)] outline-none">
         </label>
-        <p v-if="!cityLetters.length" class="mb-1 mt-6 text-center text-[15px] text-[var(--text-muted)]">Aucune ville ne correspond à « {{ citySearch }} ».</p>
+        <p v-if="!cityLetters.length" class="mb-1 mt-6 text-center text-[15px] text-[var(--text-muted)]">Aucune ville ne correspond à «&nbsp;{{ citySearch }}&nbsp;».</p>
         <div v-for="g in cityLetters" :key="g.letter" class="mt-4">
           <p class="m-0 mb-1.5 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.letter }}</p>
           <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">

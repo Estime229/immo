@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { deriveVerificationNotice, verificationGateCopy, verificationLink, verificationStage } from '../app/utils/kycStatus'
 
 describe('verificationStage', () => {
-  it('suit `is_verified`, comme l\'API — même si `kyc_status` est repassé à « pending » après une modification du profil', () => {
+  it('suit `is_verified`, comme l\'API — même si `kyc_status` est repassé à «\u00a0pending\u00a0» après une modification du profil', () => {
     expect(verificationStage({ is_verified: true, profile: { kyc_status: 'pending' } })).toBe('verified')
   })
 
-  it('un compte neuf (`is_verified: false`, « pending », rien déposé) est « à faire », pas « en cours »', () => {
+  it('un compte neuf (`is_verified: false`, «\u00a0pending\u00a0», rien déposé) est «\u00a0à faire\u00a0», pas «\u00a0en cours\u00a0»', () => {
     expect(verificationStage({ is_verified: false, profile: { kyc_status: 'pending' } })).toBe('todo')
   })
 
-  it('« pending » avec un dossier déposé = en cours d\'examen', () => {
+  it('«\u00a0pending\u00a0» avec un dossier déposé = en cours d\'examen', () => {
     expect(verificationStage({ is_verified: false, profile: { kyc_status: 'pending' } }, true)).toBe('review')
     expect(verificationStage({ is_verified: false, profile: { kyc_status: 'in_review' } }, true)).toBe('review')
   })

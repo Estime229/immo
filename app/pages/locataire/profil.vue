@@ -616,7 +616,7 @@ const MONEY_INPUT_CLASS = 'h-[46px] w-full rounded-md border border-[var(--borde
     <aside class="flex flex-col gap-4 rounded-2xl border border-green-100 bg-green-50 p-5 sm:px-6 xl:sticky xl:top-[94px]">
       <div>
         <h2 class="m-0 text-[16px] font-bold text-green-900">Ce que voit un propriétaire</h2>
-        <p class="mb-0 mt-1.5 text-[15px] leading-[1.55] text-green-800">Votre nom affiché, votre photo et le badge « Identité vérifiée ». Vos coordonnées lui sont montrées s'il retient votre candidature.</p>
+        <p class="mb-0 mt-1.5 text-[15px] leading-[1.55] text-green-800">Votre nom affiché, votre photo et le badge «&nbsp;Identité vérifiée&nbsp;». Vos coordonnées lui sont montrées s'il retient votre candidature.</p>
       </div>
       <div class="border-t border-green-100 pt-4">
         <h2 class="m-0 text-[16px] font-bold text-green-900">Ce qui reste secret</h2>

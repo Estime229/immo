@@ -171,7 +171,7 @@ function close() {
       <p class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[14px] font-semibold text-danger-fg">{{ pay.error }}</p>
       <p v-if="momoArrived" class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
         <template v-if="blocking">Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo : il servira pour une autre réservation, ou vous pouvez le retirer.</template>
-        <template v-else>Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur « Réessayer », l'argent déjà reçu servira.</template>
+        <template v-else>Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.</template>
       </p>
       <NuxtLink v-if="blocking" :to="listingLink" class="mt-3 inline-block text-[15px] font-bold text-green-700 underline">{{ blocking === 'taken' ? 'Choisir d\'autres dates' : 'Réserver à nouveau' }}</NuxtLink>
     </div>
@@ -180,7 +180,7 @@ function close() {
       <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
       <p class="mb-0 mt-4 text-[18px] font-bold"><span class="font-mono">{{ formatFcfa(displayTotal) }}</span> payés</p>
       <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
-        Séjour du <span class="font-mono">{{ shortDay(booking.check_in) }}</span> au <span class="font-mono">{{ shortDay(booking.check_out) }}</span> confirmé. Le propriétaire est prévenu ; le reçu est dans « Mes séjours ».
+        Séjour du <span class="font-mono">{{ shortDay(booking.check_in) }}</span> au <span class="font-mono">{{ shortDay(booking.check_out) }}</span> confirmé. Le propriétaire est prévenu ; le reçu est dans «&nbsp;Mes séjours&nbsp;».
       </p>
     </div>
 

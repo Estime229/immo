@@ -8,7 +8,7 @@ describe('TENANT_GROUPS', () => {
     expect(keys).toHaveLength(14)
     expect(new Set(keys).size).toBe(14)
   })
-  it('« Mes démarches » s\'ouvre sur la vue d\'ensemble', () => {
+  it('«\u00a0Mes démarches\u00a0» s\'ouvre sur la vue d\'ensemble', () => {
     expect(tenantGroupOf('demarches')?.items[0]?.key).toBe('demarches')
   })
   it('retrouve le groupe d\'une rubrique', () => {
@@ -25,7 +25,7 @@ describe('groupBadge', () => {
     const counts: Record<string, string> = { reservations: '2', visites: '1', candidatures: '3' }
     expect(groupBadge(sejours, k => counts[k] ?? '')).toBe('6')
   })
-  it('vide quand rien à signaler, « 99+ » au-delà', () => {
+  it('vide quand rien à signaler, «\u00a099+\u00a0» au-delà', () => {
     expect(groupBadge(sejours, () => '')).toBe('')
     expect(groupBadge(sejours, () => '99+')).toBe('99+')
   })

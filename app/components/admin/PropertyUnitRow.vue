@@ -192,7 +192,7 @@ async function setSuspended(suspended: boolean) {
       <AdminInlineConfirm
         v-if="confirming === suspendKey"
         tone="danger"
-        :message="`Suspendre « ${unit.name} » ? Il disparaît de la recherche jusqu'à sa réactivation, sans rien supprimer. Le propriétaire reçoit une notification.`"
+        :message="`Suspendre «\u00a0${unit.name}\u00a0» ? Il disparaît de la recherche jusqu'à sa réactivation, sans rien supprimer. Le propriétaire reçoit une notification.`"
         confirm-label="Suspendre"
         :loading="busy"
         :disabled="!reason.trim()"
@@ -204,7 +204,7 @@ async function setSuspended(suspended: boolean) {
       <AdminInlineConfirm
         v-else
         tone="warning"
-        :message="`Réactiver « ${unit.name} » ? Il revient dans la recherche dès qu'il est libre.`"
+        :message="`Réactiver «\u00a0${unit.name}\u00a0» ? Il revient dans la recherche dès qu'il est libre.`"
         confirm-label="Réactiver"
         :loading="busy"
         @confirm="setSuspended(false)"

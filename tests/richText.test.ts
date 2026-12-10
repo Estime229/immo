@@ -20,7 +20,7 @@ describe('parseInline — gras et italique', () => {
     expect(parseInline('**très _bien_ situé**')).toEqual([bold('très '), { text: 'bien', bold: true, italic: true }, bold(' situé')])
   })
 
-  it('ne coupe pas un identifiant contenant des « _ »', () => {
+  it('ne coupe pas un identifiant contenant des «\u00a0_\u00a0»', () => {
     expect(parseInline('Réseau mon_wifi_5G')).toEqual([plain('Réseau mon_wifi_5G')])
   })
 
@@ -49,19 +49,19 @@ describe('parseRichText — blocs', () => {
     ])
   })
 
-  it('regroupe les puces « - », « * » et « • » en une liste', () => {
+  it('regroupe les puces «\u00a0-\u00a0», «\u00a0*\u00a0» et «\u00a0•\u00a0» en une liste', () => {
     expect(parseRichText('Atouts :\n- Cuisine **équipée**\n* Forage\n• Parking')).toEqual([
       { type: 'paragraph', lines: [[plain('Atouts :')]] },
       { type: 'list', items: [[plain('Cuisine '), bold('équipée')], [plain('Forage')], [plain('Parking')]] }
     ])
   })
 
-  it('distingue une puce « * » du gras en début de ligne', () => {
+  it('distingue une puce «\u00a0*\u00a0» du gras en début de ligne', () => {
     expect(parseRichText('*Calme* et propre')).toEqual([{ type: 'paragraph', lines: [[bold('Calme'), plain(' et propre')]] }])
     expect(parseRichText('* *Seul au 2e étage*')).toEqual([{ type: 'list', items: [[bold('Seul au 2e étage')]] }])
   })
 
-  it('transforme les intertitres « # » et ignore les séparateurs', () => {
+  it('transforme les intertitres «\u00a0#\u00a0» et ignore les séparateurs', () => {
     expect(parseRichText('## Le quartier\nProche du marché\n---\nFin')).toEqual([
       { type: 'heading', line: [plain('Le quartier')] },
       { type: 'paragraph', lines: [[plain('Proche du marché')]] },

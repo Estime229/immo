@@ -38,6 +38,6 @@ describe('sentenceCount', () => {
   it('compte les phrases, points de suspension et guillemets compris', () => {
     expect(sentenceCount('Une phrase.')).toBe(1)
     expect(sentenceCount('Une. Deux ! Trois ?')).toBe(3)
-    expect(sentenceCount('Appuyez sur « Payer » : c’est tout. Ensuite… rien.')).toBe(3)
+    expect(sentenceCount('Appuyez sur «\u00a0Payer\u00a0» : c’est tout. Ensuite… rien.')).toBe(3)
   })
 })

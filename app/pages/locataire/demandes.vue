@@ -97,7 +97,7 @@ function onCreated() {
           <span class="text-[14px] font-bold text-[var(--text-secondary)]" :class="{ 'font-mono': r.budget_min || r.budget_max }">{{ formatBudget(r) }}</span>
         </div>
         <p v-if="criteriaLine(r)" class="mb-0 mt-3 text-[13px] font-semibold text-[var(--text-faint)]">{{ criteriaLine(r) }}</p>
-        <p class="mb-0 mt-1.5 line-clamp-3 flex-1 text-[15px] leading-[1.55] text-[var(--text-primary)] [overflow-wrap:anywhere]">« {{ r.description }} »</p>
+        <p class="mb-0 mt-1.5 line-clamp-3 flex-1 text-[15px] leading-[1.55] text-[var(--text-primary)] [overflow-wrap:anywhere]">«&nbsp;{{ r.description }}&nbsp;»</p>
         <div class="mt-3.5 flex items-center justify-between border-t border-sand-200 pt-3">
           <span class="font-mono text-[13px] text-[var(--text-faint)]">{{ r.status === 'closed' && r.closed_at ? `Fermée le ${formatDate(r.closed_at)}` : formatDate(r.created_at) }}</span>
           <span class="inline-flex items-center gap-1 text-[14px] font-bold" :class="r.response_count ? 'text-green-700' : 'text-[var(--text-muted)]'">

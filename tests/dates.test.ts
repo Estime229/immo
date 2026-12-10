@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { frDate } from '~/utils/dates'
 
 describe('frDate', () => {
-  it('écrit « 1er » pour le premier jour quand le mois est en lettres', () => {
+  it('écrit «\u00a01er\u00a0» pour le premier jour quand le mois est en lettres', () => {
     expect(frDate('2026-12-01T12:00:00', { day: 'numeric', month: 'short' })).toBe('1er déc.')
     expect(frDate('2026-12-01T12:00:00', { day: 'numeric', month: 'long', year: 'numeric' })).toBe('1er décembre 2026')
     expect(frDate('2026-12-01T12:00:00', { weekday: 'long', day: 'numeric', month: 'long' })).toBe('mardi 1er décembre')

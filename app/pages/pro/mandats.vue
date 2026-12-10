@@ -122,7 +122,7 @@ async function inviteAgent() {
   } catch (e) {
     const raw = e instanceof ApiRequestError ? errorText(e.mapped, "L'invitation n'a pas pu être envoyée.") : "L'invitation n'a pas pu être envoyée."
     inviteError.value = /rôle agent/.test(raw)
-      ? "Ce compte n'a pas le rôle agent. Demandez-lui d'activer « Je suis agent » dans son espace Mandats, puis réessayez."
+      ? "Ce compte n'a pas le rôle agent. Demandez-lui d'activer «\u00a0Je suis agent\u00a0» dans son espace Mandats, puis réessayez."
       : raw
   } finally {
     busyId.value = null
@@ -339,7 +339,7 @@ const mineSorted = computed(() => [...mine.value].sort((a, b) => ORDER.indexOf(a
               <div v-else-if="m.status === 'active'" class="mt-4 border-t border-sand-200 pt-4">
                 <p v-if="mandatorTeam(memberships, m)" class="m-0 flex flex-wrap items-center gap-1.5 text-[15px] text-[var(--text-secondary)]">
                   <UserCheck class="h-4 w-4 text-ok-fg" :stroke-width="1.9" />
-                  Vous êtes aussi membre de son équipe « {{ mandatorTeam(memberships, m)?.team.name }} ».
+                  Vous êtes aussi membre de son équipe «&nbsp;{{ mandatorTeam(memberships, m)?.team.name }}&nbsp;».
                   <NuxtLink to="/pro/equipe" class="font-bold text-green-700">Voir vos accès</NuxtLink>
                 </p>
                 <p v-else class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">

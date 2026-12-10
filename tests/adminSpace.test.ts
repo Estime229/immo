@@ -29,12 +29,12 @@ describe('menu de l\'espace admin', () => {
 })
 
 describe('affichage des comptes', () => {
-  it('n\'affiche jamais « null » pour un profil incomplet', () => {
+  it('n\'affiche jamais «\u00a0null\u00a0» pour un profil incomplet', () => {
     expect(personName(null, null)).toBe('')
     expect(personName('Awa', null)).toBe('Awa')
     expect(personName('Awa', 'Dossou')).toBe('Awa Dossou')
   })
-  it('dit « aujourd\'hui » plutôt que « 0 jours »', () => {
+  it('dit «\u00a0aujourd\'hui\u00a0» plutôt que «\u00a00 jours\u00a0»', () => {
     expect(formatAnciennete(new Date().toISOString())).toBe("aujourd'hui")
     expect(formatAnciennete(new Date(Date.now() - 36 * 3600 * 1000).toISOString())).toBe('1 jour')
     expect(formatAnciennete(new Date(Date.now() - 5 * 86400000).toISOString())).toBe('5 jours')

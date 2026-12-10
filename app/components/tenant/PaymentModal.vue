@@ -174,7 +174,7 @@ const title = computed(() => {
       <div v-else-if="pay.step === 'settle-failed'" class="py-1 text-center">
         <p class="m-0 text-[18px] font-bold">Le loyer n'est pas encore réglé</p>
         <p v-if="momoArrived" class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
-          Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur « Réessayer », l'argent déjà reçu servira.
+          Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.
         </p>
         <p class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[14px] font-semibold text-danger-fg">{{ pay.error }}</p>
       </div>

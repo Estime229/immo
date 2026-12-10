@@ -139,7 +139,7 @@ async function runAction(signal: SignalSummary, action: LandlordSignalAction) {
     await signalsApi.update(signal.id, (action.needsNote || isDismissal(signal, action)) && note ? { status: action.to, resolution_notes: note } : { status: action.to })
     resolvingId.value = null
     closingId.value = null
-    done.value = `« ${signal.title} » : ${SIGNAL_STATUS_LABEL[action.to].toLowerCase()}.`
+    done.value = `«\u00a0${signal.title}\u00a0» : ${SIGNAL_STATUS_LABEL[action.to].toLowerCase()}.`
     await block.load()
   } catch (e) {
     setError(signal.id, e, 'Le changement de statut a échoué.')
@@ -208,7 +208,7 @@ function callArtisan(signal: SignalSummary) {
   if (!requireVerified('demander une intervention')) return
   artisanPrefill.value = {
     unitId: signal.unit_id,
-    description: `Signalement « ${signal.title} » : ${signal.description}`.slice(0, 2000),
+    description: `Signalement «\u00a0${signal.title}\u00a0» : ${signal.description}`.slice(0, 2000),
     signalId: signal.id,
     signalStatus: signal.status
   }

@@ -15,7 +15,7 @@ describe('transitions propriétaire (matrice relevée en live)', () => {
     expect(targets('open')).not.toContain('resolved')
     expect(targets('in_review')).not.toContain('closed')
   })
-  it('demande la note de résolution au passage à « résolu »', () => {
+  it('demande la note de résolution au passage à «\u00a0résolu\u00a0»', () => {
     expect(landlordActions('in_review').find(a => a.to === 'resolved')?.needsNote).toBe(true)
   })
 })

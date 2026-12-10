@@ -155,7 +155,7 @@ function openListing(l: ListingCard) {
 
     <template v-else>
       <div v-if="removed" class="mb-4.5 flex flex-wrap items-center gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5">
-        <p class="m-0 flex-1 text-[14px] font-semibold text-green-900">« {{ displayName(removedTitle) || displayName(removed.property?.name) || 'Ce logement' }} » est retiré de vos favoris.</p>
+        <p class="m-0 flex-1 text-[14px] font-semibold text-green-900">«&nbsp;{{ displayName(removedTitle) || displayName(removed.property?.name) || 'Ce logement' }}&nbsp;» est retiré de vos favoris.</p>
         <button type="button" class="min-h-[40px] text-[14px] font-bold text-green-700 underline disabled:opacity-60" :disabled="!!removingId" @click="undoRemove">Annuler</button>
       </div>
       <p v-if="removeError" class="mb-4.5 mt-0 text-[14px] font-semibold text-danger-fg">{{ removeError }}</p>

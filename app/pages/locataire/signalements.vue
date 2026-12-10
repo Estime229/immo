@@ -109,7 +109,7 @@ async function addPhoto(signal: SignalSummary, e: Event) {
   try {
     const uploaded = await signalsApi.uploadFile(file)
     await signalsApi.addAttachments(signal.id, [uploaded.url])
-    flash.value = `Photo ajoutée au signalement « ${signal.title} ».`
+    flash.value = `Photo ajoutée au signalement «\u00a0${signal.title}\u00a0».`
     await block.load()
   } catch (err) {
     setError(signal.id, err, "La photo n'a pas pu être ajoutée.")
@@ -127,7 +127,7 @@ async function cancelSignal(signal: SignalSummary) {
   try {
     await signalsApi.update(signal.id, { status: 'cancelled' })
     confirmCancelId.value = null
-    flash.value = `Signalement « ${signal.title} » annulé.`
+    flash.value = `Signalement «\u00a0${signal.title}\u00a0» annulé.`
     await block.load()
   } catch (e) {
     setError(signal.id, e, "Le signalement n'a pas pu être annulé.")
@@ -241,7 +241,7 @@ async function writeLandlord(signal: SignalSummary) {
 
         <div v-if="r.status === 'resolved'" class="mt-4 rounded-md border border-ok-border bg-ok-bg px-3.5 py-3 text-[15px] text-green-900">
           <p class="m-0 font-bold">Résolu selon le propriétaire<template v-if="r.resolved_at"> le <span class="font-mono">{{ formatDate(r.resolved_at) }}</span></template></p>
-          <p v-if="r.resolution_notes" class="mb-0 mt-1 [overflow-wrap:anywhere]">« {{ r.resolution_notes }} »</p>
+          <p v-if="r.resolution_notes" class="mb-0 mt-1 [overflow-wrap:anywhere]">«&nbsp;{{ r.resolution_notes }}&nbsp;»</p>
           <p class="mb-0 mt-1.5 text-[14px]">Le problème persiste ? Écrivez-lui : il peut rouvrir le signalement.</p>
         </div>
         <p v-else-if="r.resolution_notes" class="mb-0 mt-4 rounded-md border border-info-border bg-info-bg px-3.5 py-3 text-[15px] text-info-fg-deep">
@@ -252,7 +252,7 @@ async function writeLandlord(signal: SignalSummary) {
           v-if="confirmCancelId === r.id"
           class="mt-4"
           tone="danger"
-          message="Annuler ce signalement ? Il passe dans « Terminés » et ne peut plus être pris en charge."
+          message="Annuler ce signalement ? Il passe dans «&nbsp;Terminés&nbsp;» et ne peut plus être pris en charge."
           confirm-label="Annuler le signalement"
           cancel-label="Garder"
           :loading="busyId === r.id"

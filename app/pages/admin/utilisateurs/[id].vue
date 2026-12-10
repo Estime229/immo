@@ -238,7 +238,7 @@ const STATUS_ACTIONS: Record<UserStatus, Array<{ to: UserStatus; label: string; 
 /** Ce que fait l'API (relu côté backend) : statut changé, sessions coupées si banni, notification à la personne, motif au journal d'audit. */
 const STATUS_CONFIRM: Record<UserStatus, { message: string; label: string; tone: 'warning' | 'danger'; done: string; reasons: string[] }> = {
   restricted: {
-    message: 'Restreindre ce compte ? Il passe en « restreint » et la personne est prévenue par notification ; elle peut toujours se connecter.',
+    message: 'Restreindre ce compte ? Il passe en «\u00a0restreint\u00a0» et la personne est prévenue par notification ; elle peut toujours se connecter.',
     label: 'Restreindre',
     tone: 'warning',
     done: 'Compte restreint. La personne est prévenue par notification et le motif est inscrit au journal d\'audit.',
@@ -367,7 +367,7 @@ function submitRbac() {
   const u = user.value
   if (!u || !rbacForm.roleId || !rbacForm.reason.trim()) return
   const roleName = rbacRoleName.value
-  run('access', () => assignRbacRole(u.id, rbacForm.roleId, rbacForm.reason.trim()), `Rôle RBAC « ${roleName} » assigné. Le motif est inscrit au journal d'audit.`)
+  run('access', () => assignRbacRole(u.id, rbacForm.roleId, rbacForm.reason.trim()), `Rôle RBAC «\u00a0${roleName}\u00a0» assigné. Le motif est inscrit au journal d'audit.`)
 }
 </script>
 
@@ -539,7 +539,7 @@ function submitRbac() {
               <AdminInlineConfirm
                 v-else-if="panel === 'rbac'"
                 tone="warning"
-                :message="rbacRoleName ? `Assigner le rôle RBAC « ${rbacRoleName} » ? Il remplace le rôle RBAC actuel du compte, s'il en a un.` : 'Choisissez le rôle RBAC à assigner et indiquez le motif.'"
+                :message="rbacRoleName ? `Assigner le rôle RBAC «\u00a0${rbacRoleName}\u00a0» ? Il remplace le rôle RBAC actuel du compte, s'il en a un.` : 'Choisissez le rôle RBAC à assigner et indiquez le motif.'"
                 confirm-label="Assigner"
                 cancel-label="Annuler"
                 :loading="busy"

@@ -316,12 +316,12 @@ export function auditTarget(e: AuditLogEntry): AuditTarget {
   }
   if (e.entity_type === 'PropertyModel') {
     const name = stateString(e, 'name')
-    return { kind: 'property', id: e.entity_id, label: name ? `Bien « ${name} »` : `Bien ${short}`, to: `/admin/biens/${e.entity_id}` }
+    return { kind: 'property', id: e.entity_id, label: name ? `Bien «\u00a0${name}\u00a0»` : `Bien ${short}`, to: `/admin/biens/${e.entity_id}` }
   }
   if (e.entity_type === 'UnitModel') {
     const name = stateString(e, 'name')
     const propertyId = stateString(e, 'property_id')
-    return { kind: 'property', id: propertyId ?? e.entity_id, label: name ? `Logement « ${name} »` : `Logement ${short}`, to: propertyId ? `/admin/biens/${propertyId}` : null }
+    return { kind: 'property', id: propertyId ?? e.entity_id, label: name ? `Logement «\u00a0${name}\u00a0»` : `Logement ${short}`, to: propertyId ? `/admin/biens/${propertyId}` : null }
   }
   return { kind: 'other', id: e.entity_id, label: `${auditEntityLabel(e.entity_type)} ${short}`, to: null }
 }
@@ -387,18 +387,18 @@ function describePhrase(e: AuditLogEntry, self: boolean): { verb: string; statem
         const change = `${formatAuditValue('status', before.status)} → ${formatAuditValue('status', after.status)}`
         return phrase(`a changé le statut du compte (${change})`, `Statut du compte : ${change}`)
       }
-      if (keys.includes('role')) return phrase(`a basculé ${self ? 'son' : 'le'} rôle actif vers « ${roleLabel(after.role)} »`, `Rôle actif basculé vers « ${roleLabel(after.role)} »`)
+      if (keys.includes('role')) return phrase(`a basculé ${self ? 'son' : 'le'} rôle actif vers «\u00a0${roleLabel(after.role)}\u00a0»`, `Rôle actif basculé vers «\u00a0${roleLabel(after.role)}\u00a0»`)
       return phrase(`a modifié ${self ? 'son compte' : 'le compte'} (${fieldList(keys)})`, `Compte modifié (${fieldList(keys)})`)
     }
   }
   if (t === 'USER_ROLE' && typeof after.role === 'string') {
-    return phrase(`a basculé ${self ? 'son' : 'le'} rôle actif vers « ${roleLabel(after.role)} »`, `Rôle actif basculé vers « ${roleLabel(after.role)} »`)
+    return phrase(`a basculé ${self ? 'son' : 'le'} rôle actif vers «\u00a0${roleLabel(after.role)}\u00a0»`, `Rôle actif basculé vers «\u00a0${roleLabel(after.role)}\u00a0»`)
   }
   if (t === 'USER_ROLES' && Array.isArray(after.roles)) {
     const previous = Array.isArray(before.roles) ? before.roles : []
     const added = (after.roles as unknown[]).filter(r => !previous.includes(r)).map(roleLabel).filter(Boolean)
     if (added.length) {
-      const list = added.map(r => `« ${r} »`).join(', ')
+      const list = added.map(r => `«\u00a0${r}\u00a0»`).join(', ')
       return phrase(`a ajouté le rôle ${list} ${self ? 'à son compte' : 'au compte'}`, `Rôle ${list} ajouté au compte`)
     }
   }
@@ -413,7 +413,7 @@ function describePhrase(e: AuditLogEntry, self: boolean): { verb: string; statem
   }
   if (t === 'PropertyModel' || t === 'UnitModel') {
     const noun = t === 'PropertyModel' ? 'le bien' : 'le logement'
-    const name = typeof after.name === 'string' ? ` « ${after.name} »` : ''
+    const name = typeof after.name === 'string' ? ` «\u00a0${after.name}\u00a0»` : ''
     if (a === 'CREATE') return phrase(`a créé ${noun}${name}`, `${t === 'PropertyModel' ? 'Bien' : 'Logement'} créé${name}`)
     if (a === 'DELETE') return phrase(`a supprimé ${noun}`, `${t === 'PropertyModel' ? 'Bien' : 'Logement'} supprimé`)
     if (a === 'UPDATE' && keys.length) return phrase(`a modifié ${noun} (${fieldList(keys)})`, `${t === 'PropertyModel' ? 'Bien' : 'Logement'} modifié (${fieldList(keys)})`)

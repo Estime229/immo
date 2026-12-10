@@ -92,7 +92,7 @@ async function closeRequest() {
           <span class="text-[13px] text-[var(--text-faint)]">Publiée le {{ formatDate(request.created_at) }}<template v-if="request.closed_at"> · fermée le {{ formatDate(request.closed_at) }}</template></span>
         </div>
         <div>
-          <p class="m-0 text-[16px] leading-[1.6] text-[var(--text-primary)] [overflow-wrap:anywhere]">« {{ request.description }} »</p>
+          <p class="m-0 text-[16px] leading-[1.6] text-[var(--text-primary)] [overflow-wrap:anywhere]">«&nbsp;{{ request.description }}&nbsp;»</p>
 
           <div class="mt-4.5 grid grid-cols-2 gap-2.5">
             <div v-for="c in criteria" :key="c.label" class="rounded-md border border-[var(--border-subtle)] bg-white p-3">
@@ -121,7 +121,7 @@ async function closeRequest() {
                 <CoreBadge v-if="fitLabel(resp)" :tone="fitLabel(resp) === 'Dans votre budget' ? 'ok' : 'neutral'">{{ fitLabel(resp) }}</CoreBadge>
                 <CoreBadge v-if="resp.unit?.unit_status === 'occupied'" tone="warn">Actuellement occupé</CoreBadge>
               </div>
-              <p v-if="resp.message" class="mb-0 mt-2 text-[14px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ resp.message }} »</p>
+              <p v-if="resp.message" class="mb-0 mt-2 text-[14px] italic text-[var(--text-secondary)] [overflow-wrap:anywhere]">«&nbsp;{{ resp.message }}&nbsp;»</p>
               <div class="mt-3 flex flex-wrap gap-2">
                 <NuxtLink v-if="resp.unit?.property_id" :to="`/biens/${resp.unit.property_id}`" target="_blank" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-2 text-[14px] font-bold">Voir le logement <ExternalLink class="h-3.5 w-3.5" :stroke-width="1.9" /></NuxtLink>
                 <NuxtLink :to="`/locataire/messages?conversation=${resp.conversation_id}`" class="inline-flex items-center gap-1.5 rounded-pill bg-[image:var(--action-primary)] px-3.5 py-2 text-[14px] font-bold text-white"><MessageSquare class="h-3.5 w-3.5" :stroke-width="1.9" />Répondre au propriétaire</NuxtLink>

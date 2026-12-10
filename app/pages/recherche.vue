@@ -668,7 +668,7 @@ function onMapSelect(id: string) {
             <Search class="h-4 w-4" :stroke-width="2.2" />Rechercher
           </button>
         </div>
-        <p v-if="!keywordsRun" id="keywords-help" class="mb-1 mt-0.5 px-5 text-[14px] text-[var(--text-muted)]">Mots reconnus : une ville, un nombre de chambres (« 2 chambres »), « studio », un budget en FCFA. Exemples : « Cotonou studio 40 000 », « Porto-Novo 3 chambres ».</p>
+        <p v-if="!keywordsRun" id="keywords-help" class="mb-1 mt-0.5 px-5 text-[14px] text-[var(--text-muted)]">Mots reconnus : une ville, un nombre de chambres («&nbsp;2 chambres&nbsp;»), «&nbsp;studio&nbsp;», un budget en FCFA. Exemples : «&nbsp;Cotonou studio 40 000&nbsp;», «&nbsp;Porto-Novo 3 chambres&nbsp;».</p>
         <div v-if="keywordsFound" class="flex flex-wrap items-center gap-2 px-3.5 pb-2.5 pt-2">
           <span class="text-[15px] text-[var(--text-muted)]">Filtres appliqués :</span>
           <span v-for="c in criteria" :key="c.label" class="inline-flex items-center gap-1.5 rounded-pill border border-green-100 bg-green-50 py-1.5 pl-3.5 pr-1.5 text-[14px] font-bold text-green-800">
@@ -681,7 +681,7 @@ function onMapSelect(id: string) {
         <div v-if="keywordsMissed" class="m-1.5 mt-2 rounded-[18px] bg-sand-50 px-6 py-8 text-center">
           <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><SearchX class="h-5 w-5" :stroke-width="1.9" /></div>
           <p class="mb-0 mt-3.5 text-[16px] font-bold">Aucun mot-clé reconnu</p>
-          <p class="mx-auto mb-4 mt-1.5 max-w-[440px] text-[15px] text-[var(--text-muted)]">Indiquez une ville, un nombre de chambres ou un budget — par exemple « Cotonou 2 chambres 100 000 ».</p>
+          <p class="mx-auto mb-4 mt-1.5 max-w-[440px] text-[15px] text-[var(--text-muted)]">Indiquez une ville, un nombre de chambres ou un budget — par exemple «&nbsp;Cotonou 2 chambres 100 000&nbsp;».</p>
           <CoreButton tone="secondary" size="sm" @click="searchMode = 'filtres'">Utiliser plutôt les filtres</CoreButton>
         </div>
       </div>

@@ -283,7 +283,7 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
                 <span v-if="r.desired_move_in_at" class="text-[var(--text-muted)]">Emménagement souhaité le <span class="font-mono">{{ formatDate(r.desired_move_in_at) }}</span></span>
               </p>
               <!-- Retours à la ligne gardés : « Je viendrai… », « Ma situation… » puis le mot du candidat, chacun sur sa ligne. -->
-              <p v-if="r.message" class="mb-0 mt-2.5 whitespace-pre-line rounded-md bg-[var(--surface-page)] p-3 text-[15px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">« {{ r.message }} »</p>
+              <p v-if="r.message" class="mb-0 mt-2.5 whitespace-pre-line rounded-md bg-[var(--surface-page)] p-3 text-[15px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">«&nbsp;{{ r.message }}&nbsp;»</p>
               <div class="mt-3 flex flex-wrap gap-2">
                 <CoreButton size="sm" :disabled="!!conflictFor(r) || !r.unit" @click="accepting = r; actionError = ''">Retenir ce candidat</CoreButton>
                 <NuxtLink v-if="r.conversation_id" :to="`/pro/messages?conversation=${r.conversation_id}`" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900">

@@ -112,7 +112,7 @@ const amountLabel = computed(() => (amount.value ? formatFcfa(amount.value) : ''
         </p>
 
         <div class="mt-5 rounded-md border border-info-border bg-info-bg px-3.5 py-3 text-left text-[14px] leading-[1.55] text-info-fg-deep">
-          Vous aviez lancé ce paiement depuis un autre onglet Bayo ? Revenez-y et touchez « J'ai terminé le paiement » : votre loyer ou votre séjour vous y attend.
+          Vous aviez lancé ce paiement depuis un autre onglet Bayo ? Revenez-y et touchez «&nbsp;J'ai terminé le paiement&nbsp;» : votre loyer ou votre séjour vous y attend.
         </div>
 
         <div class="mt-5 flex flex-col gap-2.5">

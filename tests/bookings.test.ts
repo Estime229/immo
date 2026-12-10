@@ -9,7 +9,7 @@ describe('bookingPhase — ce que l\'API ne distingue pas', () => {
     expect(bookingPhase(b('pending_payment', '2026-10-01', '2026-10-04', '2026-09-27T10:10:00'), now)).toBe('hold')
     expect(bookingPhase(b('pending_payment', '2026-10-01', '2026-10-04', '2026-09-27T09:50:00'), now)).toBe('hold_expired')
   })
-  it('confirmée : à venir, en cours, terminée (l\'API dit « confirmée » pour les trois)', () => {
+  it('confirmée : à venir, en cours, terminée (l\'API dit «\u00a0confirmée\u00a0» pour les trois)', () => {
     expect(bookingPhase(b('confirmed', '2026-10-01', '2026-10-04'), now)).toBe('upcoming')
     expect(bookingPhase(b('confirmed', '2026-09-26', '2026-09-29'), now)).toBe('ongoing')
     expect(bookingPhase(b('confirmed', '2026-09-27', '2026-09-28'), now)).toBe('ongoing')

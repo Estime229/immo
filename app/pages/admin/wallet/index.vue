@@ -577,7 +577,7 @@ onMounted(() => {
             <p v-else-if="userSearchState === 'loading'" class="mb-0 mt-2 text-xs text-[var(--text-faint)]">Recherche…</p>
             <p v-else-if="userSearchState === 'error'" class="mb-0 mt-2 text-[13px] font-semibold text-danger-fg">La recherche a échoué. Réessayez.</p>
             <p v-else-if="!userResults.length" class="mb-0 mt-2 text-xs leading-[1.5] text-[var(--text-muted)]">
-              Aucun compte pour « {{ userQuery.trim() }} ». La recherche porte sur le prénom, le nom ou l'e-mail, un seul à la fois.
+              Aucun compte pour «&nbsp;{{ userQuery.trim() }}&nbsp;». La recherche porte sur le prénom, le nom ou l'e-mail, un seul à la fois.
             </p>
             <ul v-else class="mb-0 mt-2 flex list-none flex-col rounded-md border border-[var(--border-subtle)] p-0">
               <li v-for="u in userResults" :key="u.id" class="border-b border-sand-200 last:border-b-0">

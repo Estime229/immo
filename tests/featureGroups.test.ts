@@ -53,7 +53,7 @@ describe('groupFeatures', () => {
     expect(groups[0]!.items.map(i => i.code)).toEqual(['a', 'b'])
   })
 
-  it('range en « Autres » une catégorie inconnue, vide ou non textuelle, et un code absent du référentiel', () => {
+  it('range en «\u00a0Autres\u00a0» une catégorie inconnue, vide ou non textuelle, et un code absent du référentiel', () => {
     const r = [ref('a', 'A', 'MYSTERE'), ref('b', 'B', ''), ref('c', 'C', 42), ref('d', 'D')]
     const groups = groupFeatures(['a', 'b', 'c', 'd', 'inconnu'], r)
     expect(groups).toHaveLength(1)
@@ -62,7 +62,7 @@ describe('groupFeatures', () => {
     expect(groups[0]!.items).toHaveLength(5)
   })
 
-  it('place « Autres » en dernier', () => {
+  it('place «\u00a0Autres\u00a0» en dernier', () => {
     const groups = groupFeatures(['inconnu', 'jardin', 'wifi'], refs)
     expect(groups.map(g => g.key)).toEqual(['ESSENTIAL', 'EXTERIOR', OTHER_FEATURE_CATEGORY])
   })
@@ -74,7 +74,7 @@ describe('groupFeatures', () => {
     expect(groups[1]!.label).toBe('Loisirs')
   })
 
-  it('met en « Autres » une catégorie sans libellé fourni ni connu', () => {
+  it('met en «\u00a0Autres\u00a0» une catégorie sans libellé fourni ni connu', () => {
     const groups = groupFeatures(['piscine'], [ref('piscine', 'Piscine', 'LEISURE')], { AUTRE: 'Autre' })
     expect(groups.map(g => g.key)).toEqual([OTHER_FEATURE_CATEGORY])
   })
@@ -119,7 +119,7 @@ describe('hasFeatureCategories', () => {
     expect(hasFeatureCategories([])).toBe(false)
   })
 
-  it('est faux quand il n\'y a que « Autres »', () => {
+  it('est faux quand il n\'y a que «\u00a0Autres\u00a0»', () => {
     expect(hasFeatureCategories(groupFeatures(['x', 'y'], []))).toBe(false)
   })
 

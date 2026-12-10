@@ -98,7 +98,7 @@ async function submit() {
       <CoreAvatar :name="requesterName" :size="40" color="var(--color-info-fg)" />
       <p class="m-0 text-[13px] text-[var(--text-faint)]">Demande publiée {{ daysAgoLabel(request.created_at) }}</p>
     </div>
-    <p class="mb-0 mt-3.5 text-[16px] leading-[1.6] text-[var(--text-primary)] [overflow-wrap:anywhere]">« {{ request.description }} »</p>
+    <p class="mb-0 mt-3.5 text-[16px] leading-[1.6] text-[var(--text-primary)] [overflow-wrap:anywhere]">«&nbsp;{{ request.description }}&nbsp;»</p>
 
     <div class="mt-4.5 grid grid-cols-2 gap-2.5">
       <div v-for="c in criteria" :key="c.label" class="rounded-lg border border-[var(--border-subtle)] bg-white p-3">
