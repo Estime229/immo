@@ -296,7 +296,7 @@ const PANEL_TONE: Record<string, string> = {
             </template>
             <template v-else>
               <DataMoneyLine :label="RENT_LABEL[lease.billing_frequency ?? 'monthly']" :value="`${formatFcfa(Number(lease.signed_rent))} ${rentSuffix}`" />
-              <DataMoneyLine label="Caution (gardée par Bayo)" :value="formatFcfa(entry?.deposit ?? 0)" />
+              <DataMoneyLine label="Caution (gardée par Ekaaro)" :value="formatFcfa(entry?.deposit ?? 0)" />
               <DataMoneyLine v-if="entry?.advance" label="Avance sur loyer" :value="formatFcfa(entry.advance)" />
               <DataMoneyLine v-if="entry?.prepaid" label="Loyers payés d'avance" :value="formatFcfa(entry.prepaid)" />
               <DataMoneyLine label="Caution et avance" :value="lease.entry_paid_at ? `payées le ${formatDate(lease.entry_paid_at)}` : formatFcfa(entry?.total ?? 0)" total />
@@ -374,7 +374,7 @@ const PANEL_TONE: Record<string, string> = {
               </template>
               <template v-else-if="phase === 'awaiting_entry' && entry">
                 <p class="m-0 text-[15px] font-bold text-clay-700">Signé par les deux parties. En attente de la caution et de l'avance : <span class="font-mono">{{ formatFcfa(entry.total) }}</span>.</p>
-                <p class="mb-0 mt-1.5 text-[14px] leading-[1.55] text-clay-900">Le bail devient actif dès que {{ tenantName }} paie. La caution est gardée par Bayo ; l'avance et les loyers payés d'avance couvrent les échéances.</p>
+                <p class="mb-0 mt-1.5 text-[14px] leading-[1.55] text-clay-900">Le bail devient actif dès que {{ tenantName }} paie. La caution est gardée par Ekaaro ; l'avance et les loyers payés d'avance couvrent les échéances.</p>
                 <p v-if="unpaid && !unpaid.allowed" class="mb-0 mt-2 text-[14px] text-clay-900">Si la caution et l'avance ne sont toujours pas payées, vous pourrez annuler le bail dans <span class="font-mono">{{ unpaid.hoursLeft }}</span> h.</p>
               </template>
               <template v-else-if="phase === 'active'">
@@ -387,7 +387,7 @@ const PANEL_TONE: Record<string, string> = {
               </template>
               <template v-else-if="phase === 'terminated'">
                 <p class="m-0 text-[15px] font-bold">Bail terminé le {{ formatDate(lease.end_date) }}.</p>
-                <p class="mb-0 mt-1.5 text-[14px] leading-[1.55] text-[var(--text-muted)]">La caution (<span class="font-mono">{{ formatFcfa(Number(lease.deposit_amount)) }}</span>) est gardée par Bayo. Sa restitution ne se fait pas encore depuis l'application : le support s'en charge avec vous, d'après l'état des lieux de sortie.</p>
+                <p class="mb-0 mt-1.5 text-[14px] leading-[1.55] text-[var(--text-muted)]">La caution (<span class="font-mono">{{ formatFcfa(Number(lease.deposit_amount)) }}</span>) est gardée par Ekaaro. Sa restitution ne se fait pas encore depuis l'application : le support s'en charge avec vous, d'après l'état des lieux de sortie.</p>
               </template>
               <template v-else-if="phase === 'cancelled_unpaid'">
                 <p class="m-0 text-[15px] font-bold">Bail annulé</p>
@@ -448,7 +448,7 @@ const PANEL_TONE: Record<string, string> = {
             >
               <p v-if="exitInv?.status !== 'signed'" class="mb-2.5 mt-0 text-[14px] font-semibold text-danger-fg-deep">L'état des lieux de sortie n'est pas signé : sans lui, rien ne documente l'état du logement au départ.</p>
               <p class="mb-2.5 mt-0 text-[14px] text-danger-fg-deep">
-                La caution reste gardée par Bayo ; sa restitution passe par le support.
+                La caution reste gardée par Ekaaro ; sa restitution passe par le support.
                 <NuxtLink :to="SUPPORT_LINK" class="font-bold underline">Contacter le support</NuxtLink>
               </p>
               <textarea v-model="reason" rows="2" maxlength="300" :placeholder="`Motif, transmis à ${tenantName} (5 caractères minimum)`" class="w-full resize-none rounded-sm border border-[var(--border-default)] bg-white p-2.5 text-[16px] outline-none" />

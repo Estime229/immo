@@ -13,7 +13,7 @@ import { verificationGateCopy, verificationLink } from '~/utils/kycStatus'
 const { options, isOpen, closeAuth, takeSuccess } = useAuthModal()
 const favorites = usePropertyFavorites()
 
-const heading = ref('Entrer sur Bayo')
+const heading = ref('Entrer sur Ekaaro')
 const step = ref('email')
 /** Compte créé pour une action à vérification : dernière étape de la fenêtre. */
 const createdFor = ref<{ action: string; redirect: string } | null>(null)
@@ -21,7 +21,7 @@ const createdFor = ref<{ action: string; redirect: string } | null>(null)
 watch(isOpen, open => {
   if (!open) return
   createdFor.value = null
-  heading.value = 'Entrer sur Bayo'
+  heading.value = 'Entrer sur Ekaaro'
   step.value = 'email'
 })
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Information cookies, sur tout le site : un petit bandeau non bloquant, en bas, qui ne couvre
- * aucun bouton d'action. Bayo ne dépose aujourd'hui que des cookies nécessaires (connexion,
+ * aucun bouton d'action. Ekaaro ne dépose aujourd'hui que des cookies nécessaires (connexion,
  * préférences d'affichage) ; « Refuser » est pourtant proposé, et aussi visible qu'« Accepter »
  * (même taille, même style) : le choix est gardé (`accepted` / `refused`) pour qu'un futur outil
  * de mesure d'audience ou de publicité ne se charge qu'après acceptation. Les cookies nécessaires
@@ -33,7 +33,7 @@ const aboveListingBar = computed(() => route.path.startsWith('/biens/'))
     :class="aboveListingBar ? 'bottom-[calc(var(--mobile-tabbar-space)+84px)]' : 'bottom-[calc(var(--mobile-tabbar-space)+8px)]'"
   >
     <p class="m-0 text-[14px] leading-[1.45] text-[var(--text-secondary)]">
-      Bayo n'utilise que des cookies nécessaires (connexion, préférences d'affichage), déposés dans tous les cas. Votre choix vaudra pour une éventuelle mesure d'audience, aujourd'hui absente.
+      Ekaaro n'utilise que des cookies nécessaires (connexion, préférences d'affichage), déposés dans tous les cas. Votre choix vaudra pour une éventuelle mesure d'audience, aujourd'hui absente.
       <NuxtLink to="/legal?doc=confidentialite#cookies" class="font-bold text-[var(--text-primary)] underline underline-offset-2 hover:text-green-700">En savoir plus</NuxtLink>
     </p>
     <!-- Deux boutons strictement identiques : refuser ne doit pas être plus difficile qu'accepter. -->

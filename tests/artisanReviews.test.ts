@@ -23,9 +23,9 @@ describe('computeRatingBars', () => {
 })
 
 describe('reviewerName / reviewerInitials', () => {
-  it('replie sur "Utilisateur Bayo" quand reviewer est absent (réponse de création, jamais joint)', () => {
+  it('replie sur "Utilisateur Ekaaro" quand reviewer est absent (réponse de création, jamais joint)', () => {
     const r = review(5)
-    expect(reviewerName(r)).toBe('Utilisateur Bayo')
+    expect(reviewerName(r)).toBe('Utilisateur Ekaaro')
     expect(reviewerInitials(r)).toBe('U')
   })
 
@@ -35,8 +35,8 @@ describe('reviewerName / reviewerInitials', () => {
     expect(reviewerInitials(r)).toBe('SA')
   })
 
-  it('replie sur "Utilisateur Bayo" quand reviewer est présent mais sans aucun nom', () => {
+  it('replie sur "Utilisateur Ekaaro" quand reviewer est présent mais sans aucun nom', () => {
     const r = review(3, { id: 'u3', first_name: null, last_name: null, avatar_url: null })
-    expect(reviewerName(r)).toBe('Utilisateur Bayo')
+    expect(reviewerName(r)).toBe('Utilisateur Ekaaro')
   })
 })

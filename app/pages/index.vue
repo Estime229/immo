@@ -75,7 +75,7 @@ async function loadCategories() {
   }
 }
 
-/** Tuiles pastel façon Veep, une teinte de la palette Bayo par catégorie (voir les jetons `tile-*`). */
+/** Tuiles pastel façon Veep, une teinte de la palette Ekaaro par catégorie (voir les jetons `tile-*`). */
 const TILE_TONES = [
   'bg-tile-green text-tile-green-ink',
   'bg-tile-clay text-tile-clay-ink',
@@ -142,7 +142,7 @@ const RENTAL_META: Record<RentalKey, { label: string; noun: string; unit: string
     label: 'Location · au mois',
     noun: 'location',
     unit: 'au mois',
-    hint: 'Location classique : bail signé en ligne, caution gardée par Bayo.',
+    hint: 'Location classique : bail signé en ligne, caution gardée par Ekaaro.',
     suffix: '/ mois',
     swatch: 'bg-green-800'
   }
@@ -316,7 +316,7 @@ function openAllCities() {
 
 /* ---- Confiance (contenu éditorial, aligné sur ce que l'application fait réellement) ---- */
 /**
- * « Sans Bayo / Avec Bayo » : ce qu'on craint en louant, face à ce que Bayo fait. La colonne « Avec »
+ * « Sans Ekaaro / Avec Ekaaro » : ce qu'on craint en louant, face à ce qu'Ekaaro fait. La colonne « Avec »
  * ne promet rien que l'application ne fasse : la caution est gardée pendant le bail (sa restitution
  * n'est pas encore gérée en ligne, #57), l'état des lieux est signé dans l'application, les paiements
  * passent par Mobile Money, et un propriétaire ne publie qu'une fois son identité vérifiée.
@@ -324,7 +324,7 @@ function openAllCities() {
 const COMPARE_ROWS = [
   {
     without: { title: 'Caution remise de main à main', text: 'Rien ne garantit de la revoir à la fin du bail.' },
-    with: { title: 'Caution gardée par Bayo', text: 'Versée à Bayo, pas au propriétaire : personne n’y touche pendant le bail.' }
+    with: { title: 'Caution gardée par Ekaaro', text: 'Versée à Ekaaro, pas au propriétaire : personne n’y touche pendant le bail.' }
   },
   {
     without: { title: 'Pas d’état des lieux écrit', text: 'À la sortie, c’est votre parole contre la sienne.' },
@@ -336,7 +336,7 @@ const COMPARE_ROWS = [
   },
   {
     without: { title: 'Annonce sans vérification', text: 'Vous ne savez pas vraiment à qui vous avez affaire.' },
-    with: { title: 'Propriétaires vérifiés', text: 'L’équipe Bayo contrôle leur identité avant qu’ils puissent publier.' }
+    with: { title: 'Propriétaires vérifiés', text: 'L’équipe Ekaaro contrôle leur identité avant qu’ils puissent publier.' }
   }
 ]
 
@@ -344,16 +344,16 @@ const COMPARE_ROWS = [
 const STEPS = [
   { tone: 'bg-tile-clay text-tile-clay-ink', title: 'Cherchez', text: 'Par ville, quartier et budget, à la nuit ou au mois. Les propriétaires sont vérifiés avant de publier.' },
   { tone: 'bg-tile-green text-tile-green-ink', title: 'Réservez ou candidatez', text: 'Un séjour se réserve et se paie en ligne. Pour une location, demandez une visite ou envoyez votre candidature.' },
-  { tone: 'bg-tile-sky text-tile-sky-ink', title: 'Emménagez serein', text: 'Bail signé dans l’application, caution gardée par Bayo, état des lieux signé par vous et le propriétaire.' }
+  { tone: 'bg-tile-sky text-tile-sky-ink', title: 'Emménagez serein', text: 'Bail signé dans l’application, caution gardée par Ekaaro, état des lieux signé par vous et le propriétaire.' }
 ]
 
-const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Money', 'Caution gardée par Bayo pendant le bail']
+const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Money', 'Caution gardée par Ekaaro pendant le bail']
 </script>
 
 <template>
   <!--
     Accueil sur le modèle de Veep : héros centré entouré de photos inclinées, tuiles pastel par type
-    de logement, annonces avec puces nuit / mois, section sombre « Pourquoi Bayo », trois étapes, bloc
+    de logement, annonces avec puces nuit / mois, section sombre « Pourquoi Ekaaro », trois étapes, bloc
     propriétaires. Colonne flexible : sur mobile (< md), les annonces passent juste sous le héros
     (`max-md:order-*` sur les catégories et la fin de page), pour qu'elles se voient dès le premier
     écran. Sur ordinateur, l'ordre du document est l'ordre affiché.
@@ -404,7 +404,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
               Louez <span class="text-green-600">en toute confiance</span> au Bénin
             </h1>
             <p v-reveal="{ y: 24, delay: .12, duration: .9 }" class="mx-auto mb-0 mt-4 max-w-[500px] text-pretty text-[16px] leading-[1.6] text-[var(--text-secondary)] md:mt-5 md:text-[17.5px]">
-              Studios, chambres-salon et maisons, à la nuit ou au mois. Caution gardée par Bayo, état des lieux signé des deux côtés.
+              Studios, chambres-salon et maisons, à la nuit ou au mois. Caution gardée par Ekaaro, état des lieux signé des deux côtés.
             </p>
             <div v-reveal="{ y: 18, delay: .2, duration: .9 }" class="mt-6 flex flex-wrap items-center justify-center gap-3 md:mt-8">
               <NuxtLink
@@ -628,7 +628,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
       </CoreModal>
 
       <!--
-        Pourquoi Bayo : ce qu'on craint en louant (« Sans Bayo ») face à ce que Bayo change (« Avec Bayo »).
+        Pourquoi Ekaaro : ce qu'on craint en louant (« Sans Ekaaro ») face à ce qu'Ekaaro change (« Avec Ekaaro »).
         Sur grand écran, les deux colonnes partagent leurs lignes (sous-grille) : chaque crainte est en face
         de sa réponse, quelle que soit la longueur des textes. Sur mobile, les deux cartes s'empilent.
       -->
@@ -637,17 +637,17 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
         <div class="relative mx-auto max-w-[1120px] px-[26px]">
           <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
-              <p class="m-0 text-[13px] font-extrabold uppercase tracking-[.08em] text-clay-300">Pourquoi Bayo</p>
+              <p class="m-0 text-[13px] font-extrabold uppercase tracking-[.08em] text-clay-300">Pourquoi Ekaaro</p>
               <h2 class="mb-0 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-.035em] text-white md:text-[42px]">Louer, sans la peur<br>de se faire avoir.</h2>
             </div>
-            <p class="m-0 max-w-[340px] text-[15.5px] leading-[1.55] text-white/60 md:text-right">Ce qui inquiète quand on loue, et ce que Bayo change pour vous.</p>
+            <p class="m-0 max-w-[340px] text-[15.5px] leading-[1.55] text-white/60 md:text-right">Ce qui inquiète quand on loue, et ce qu'Ekaaro change pour vous.</p>
           </div>
 
           <div class="mt-9 grid gap-4 md:mt-12 md:grid-cols-2 md:grid-rows-[auto_repeat(4,auto)] md:gap-x-5 md:gap-y-0">
-            <!-- Sans Bayo -->
+            <!-- Sans Ekaaro -->
             <div class="rounded-card bg-white/[.05] p-6 ring-1 ring-inset ring-white/10 md:row-span-5 md:grid md:grid-rows-subgrid md:p-8">
               <h3 class="m-0 flex items-center gap-2.5 text-[13px] font-extrabold uppercase tracking-[.08em] text-white/55">
-                <span class="grid h-7 w-7 place-items-center rounded-pill bg-white/10 text-[#f3b9a8]"><X class="h-4 w-4" :stroke-width="2.4" /></span>Sans Bayo
+                <span class="grid h-7 w-7 place-items-center rounded-pill bg-white/10 text-[#f3b9a8]"><X class="h-4 w-4" :stroke-width="2.4" /></span>Sans Ekaaro
               </h3>
               <div v-for="(r, i) in COMPARE_ROWS" :key="r.without.title" class="flex gap-3.5 pt-5" :class="i ? 'mt-5 border-t border-white/10' : 'mt-1'">
                 <X class="mt-1 h-[18px] w-[18px] flex-none text-[#f3b9a8]" :stroke-width="2.2" aria-hidden="true" />
@@ -658,10 +658,10 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
               </div>
             </div>
 
-            <!-- Avec Bayo -->
+            <!-- Avec Ekaaro -->
             <div class="rounded-card bg-tile-green p-6 text-tile-green-ink shadow-lift md:row-span-5 md:grid md:grid-rows-subgrid md:p-8">
               <h3 class="m-0 flex items-center gap-2.5 text-[13px] font-extrabold uppercase tracking-[.08em] text-green-700">
-                <img src="/images/logo.png" alt="" class="h-7 w-7 rounded-lg" width="28" height="28">Avec Bayo
+                <img src="/images/logo.png" alt="" class="h-7 w-7 rounded-lg" width="28" height="28">Avec Ekaaro
               </h3>
               <div v-for="(r, i) in COMPARE_ROWS" :key="r.with.title" class="flex gap-3.5 pt-5" :class="i ? 'mt-5 border-t border-green-700/15' : 'mt-1'">
                 <span class="mt-0.5 grid h-[22px] w-[22px] flex-none place-items-center rounded-pill bg-green-700 text-white" aria-hidden="true"><Check class="h-3.5 w-3.5" :stroke-width="3" /></span>

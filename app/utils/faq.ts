@@ -12,18 +12,18 @@ export const FAQ: Record<string, FaqItem[]> = {
     { question: "Puis-je visiter avant de m'engager ?", answer: "Oui, pour une location : sur l'annonce, touchez «\u00a0Demander une visite\u00a0» et proposez une date. Le propriétaire confirme, propose un autre horaire ou refuse." },
     { question: 'Comment candidater pour une location ?', answer: "Sur l'annonce, envoyez une candidature avec votre date d'arrivée : rien n'est payé à ce moment-là. Si le propriétaire vous retient, il prépare le bail." },
     { question: 'Le propriétaire ne répond pas, que faire ?', answer: "Votre demande reste en attente tant qu'il n'a pas répondu. Vous pouvez l'annuler depuis «\u00a0Mes visites\u00a0» ou «\u00a0Mes candidatures\u00a0» et chercher un autre logement." },
-    { question: 'Comment sont vérifiés les propriétaires ?', answer: "Chaque propriétaire envoie une pièce d'identité et des justificatifs, examinés par l'équipe Bayo. Tant que son compte n'est pas validé, il ne peut pas publier." }
+    { question: 'Comment sont vérifiés les propriétaires ?', answer: "Chaque propriétaire envoie une pièce d'identité et des justificatifs, examinés par l'équipe Ekaaro. Tant que son compte n'est pas validé, il ne peut pas publier." }
   ],
   'Propriétaires': [
     { question: "Combien coûte la publication d'une annonce ?", answer: "Les tarifs pour les propriétaires ne sont pas encore publiés. Écrivez-nous pour les connaître avant de publier." },
-    { question: 'Comment suis-je payé ?', answer: "Le loyer payé par le locataire arrive sur votre solde Bayo. Vous le retirez ensuite vers votre numéro Mobile Money." },
+    { question: 'Comment suis-je payé ?', answer: "Le loyer payé par le locataire arrive sur votre solde Ekaaro. Vous le retirez ensuite vers votre numéro Mobile Money." },
     { question: "Que se passe-t-il en cas d'impayé ?", answer: "Si le locataire a versé une avance, elle paie automatiquement l'échéance manquée. Sinon, l'échéance passe en impayé après un délai de grâce et vous la voyez dans vos locations." },
     { question: 'Puis-je confier mes biens à une agence ?', answer: "Oui, avec un mandat : l'agent ne gère que les biens que vous choisissez. Vous gardez la vue sur vos loyers et pouvez arrêter le mandat à tout moment." }
   ],
   'Paiements et caution': [
     { question: 'Comment payer le loyer ?', answer: "Appuyez sur «\u00a0Payer\u00a0» : le paiement se fait par Mobile Money (MTN ou Moov), sans recharger avant. L'argent déjà sur votre portefeuille sert en premier." },
     { question: 'Le paiement ne se confirme pas, que faire ?', answer: "Ne payez pas une deuxième fois : l'application vérifie elle-même si l'argent est arrivé. Si rien ne bouge, touchez «\u00a0Vérifier à nouveau\u00a0» ou écrivez-nous sur WhatsApp." },
-    { question: "Qu'est-ce que la caution gardée par Bayo ?", answer: "Payée avec l'avance, la caution est gardée par Bayo pendant tout le bail : ni vous ni le propriétaire n'y touchez. Sa restitution en fin de bail ne se fait pas encore dans l'application : écrivez-nous." },
+    { question: "Qu'est-ce que la caution gardée par Ekaaro ?", answer: "Payée avec l'avance, la caution est gardée par Ekaaro pendant tout le bail : ni vous ni le propriétaire n'y touchez. Sa restitution en fin de bail ne se fait pas encore dans l'application : écrivez-nous." },
     { question: 'La caution peut-elle dépasser trois mois de loyer ?', answer: "Non, la loi 2022-30 la limite à trois mois de loyer pour une location. Un bail ne peut aller au-delà qu'avec l'accord des deux parties." },
     { question: 'Pourquoi une partie de mon solde est-elle «\u00a0réservée au logement\u00a0» ?', answer: "C'est la part qui paie le loyer, la caution et l'avance, ou un séjour. Un paiement Mobile Money y va directement, pas les autres rentrées." }
   ],

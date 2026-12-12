@@ -380,11 +380,11 @@ async function writeLandlord() {
               </div>
               <div class="rounded-2xl bg-tile-clay p-4">
                 <p class="m-0 truncate font-mono text-xl font-extrabold tracking-[-.02em] text-tile-clay-ink">{{ formatFcfaShort(Number(activeLease.deposit_amount)) }}</p>
-                <p class="mb-0 mt-1.5 text-[13px] text-tile-clay-ink">{{ paidIn ? 'Caution gardée par Bayo' : 'Caution prévue' }}</p>
+                <p class="mb-0 mt-1.5 text-[13px] text-tile-clay-ink">{{ paidIn ? 'Caution gardée par Ekaaro' : 'Caution prévue' }}</p>
               </div>
             </div>
             <p class="mb-0 mt-3 text-[13px] leading-[1.55] text-[var(--text-faint)]">
-              La caution est versée à Bayo, pas au propriétaire : ni lui ni vous ne pouvez y toucher pendant le bail. Sa restitution en fin de bail n'est pas encore gérée dans l'application.
+              La caution est versée à Ekaaro, pas au propriétaire : ni lui ni vous ne pouvez y toucher pendant le bail. Sa restitution en fin de bail n'est pas encore gérée dans l'application.
             </p>
 
             <div v-if="buffersState === 'loading'" class="mt-4"><DataSkeletonCard :height="90" :lines="0" /></div>
@@ -486,11 +486,11 @@ async function writeLandlord() {
               <WalletInconsistencyNote compact />
               <template v-if="entryPay.walletReady">
                 <p v-if="!entryPay.needsMomo" class="mb-0 mt-3 text-[15px] leading-[1.55] text-[var(--text-muted)]">
-                  Pris sur votre portefeuille Bayo : il vous restera <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(wallet.spendable.value - entry.total) }}</span>.
+                  Pris sur votre portefeuille Ekaaro : il vous restera <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(wallet.spendable.value - entry.total) }}</span>.
                 </p>
                 <template v-else>
                   <p v-if="entryPay.split.fromWallet > 0" class="mb-0 mt-3 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[15px] leading-[1.5] text-info-fg-deep">
-                    <span class="font-mono font-bold">{{ formatFcfa(entryPay.split.fromWallet) }}</span> déjà sur votre portefeuille Bayo sont utilisés. Reste à payer : <span class="font-mono font-bold">{{ formatFcfa(entryPay.split.toCharge) }}</span>.
+                    <span class="font-mono font-bold">{{ formatFcfa(entryPay.split.fromWallet) }}</span> déjà sur votre portefeuille Ekaaro sont utilisés. Reste à payer : <span class="font-mono font-bold">{{ formatFcfa(entryPay.split.toCharge) }}</span>.
                   </p>
                   <WalletMomoPicker
                     v-model:gateway-id="entryPay.momo.selectedGatewayId"
@@ -511,7 +511,7 @@ async function writeLandlord() {
               <CoreInlineConfirm
                 v-if="confirmingEntry"
                 class="mt-3.5"
-                :message="`Payer ${formatFcfa(entry.total)} avec votre portefeuille Bayo ?`"
+                :message="`Payer ${formatFcfa(entry.total)} avec votre portefeuille Ekaaro ?`"
                 confirm-label="Payer"
                 :loading="entryPay.step !== 'form'"
                 @confirm="entryPay.start()"
@@ -542,7 +542,7 @@ async function writeLandlord() {
             </div>
 
             <div v-else-if="entryPay.step === 'settle-failed'" class="mt-4">
-              <p v-if="entryMomoArrived" class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.</p>
+              <p v-if="entryMomoArrived" class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">Votre paiement Mobile Money est bien arrivé sur votre portefeuille Ekaaro. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.</p>
               <p class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ entryPay.error }}</p>
               <CoreButton class="mt-3.5" full-width @click="entryPay.settleNow()">Réessayer</CoreButton>
             </div>

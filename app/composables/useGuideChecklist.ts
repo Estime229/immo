@@ -6,7 +6,7 @@ import type { VerificationSpace } from '~/utils/kycStatus'
  * que le serveur le lise au rendu et évite le flash avant hydratation.
  */
 export function useGuideChecklist(space: VerificationSpace) {
-  const hidden = useCookie<string | null>(`bayo_guide_${space}`, {
+  const hidden = useCookie<string | null>(`ekaaro_guide_${space}`, {
     default: () => null,
     sameSite: 'lax',
     maxAge: 60 * 60 * 24 * 365

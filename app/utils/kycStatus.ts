@@ -89,8 +89,8 @@ export function deriveVerificationNotice(stage: VerificationStage, space: Verifi
       tone: 'info',
       title: 'Vérification en cours',
       text: blocked
-        ? `L'équipe Bayo examine vos documents. D'ici là, vous ne pouvez pas ${blocked}.`
-        : "L'équipe Bayo examine vos documents.",
+        ? `L'équipe Ekaaro examine vos documents. D'ici là, vous ne pouvez pas ${blocked}.`
+        : "L'équipe Ekaaro examine vos documents.",
       cta: 'Suivre ma vérification'
     }
   }
@@ -122,7 +122,7 @@ export function verificationGateCopy(stage: VerificationStage, action: string) {
   }
   return {
     title: 'Vérifiez votre compte',
-    text: `Pour la sécurité de tous, Bayo vérifie l'identité de chacun avant de ${action}. Le dépôt des documents prend quelques minutes.`,
+    text: `Pour la sécurité de tous, Ekaaro vérifie l'identité de chacun avant de ${action}. Le dépôt des documents prend quelques minutes.`,
     cta: 'Vérifier mon compte'
   }
 }

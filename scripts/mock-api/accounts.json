@@ -3,7 +3,7 @@
   "accounts": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
-      "email": "locataire.test@bayo.test",
+      "email": "locataire.test@ekaaro.test",
       "first_name": "Awa",
       "last_name": "Locataire",
       "roles": [
@@ -26,7 +26,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000002",
-      "email": "proprietaire.test@bayo.test",
+      "email": "proprietaire.test@ekaaro.test",
       "first_name": "Koffi",
       "last_name": "Proprietaire",
       "roles": [
@@ -43,7 +43,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000003",
-      "email": "artisan.test@bayo.test",
+      "email": "artisan.test@ekaaro.test",
       "first_name": "Sèna",
       "last_name": "Artisan",
       "roles": [
@@ -59,7 +59,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000004",
-      "email": "nouveau.test@bayo.test",
+      "email": "nouveau.test@ekaaro.test",
       "first_name": "Yao",
       "last_name": "Nouveau",
       "roles": [
@@ -87,7 +87,7 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000005",
-      "email": "inscription.test@bayo.test",
+      "email": "inscription.test@ekaaro.test",
       "first_name": "",
       "last_name": "",
       "roles": [

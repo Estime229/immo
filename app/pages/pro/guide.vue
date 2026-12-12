@@ -21,20 +21,20 @@ const ALL_GUIDE_CARDS = [
   },
   {
     icon: Landmark,
-    title: 'La caution gardée par Bayo',
-    text: "Le bail devient actif quand le locataire paie la caution et l'avance. La caution ne vient pas sur votre solde : Bayo la garde pendant tout le bail.",
+    title: 'La caution gardée par Ekaaro',
+    text: "Le bail devient actif quand le locataire paie la caution et l'avance. La caution ne vient pas sur votre solde : Ekaaro la garde pendant tout le bail.",
     link: { to: '/pro/baux', label: 'Voir mes locations' }
   },
   {
     icon: ShieldCheck,
     title: 'La retenue de garantie des artisans',
-    text: "Vous payez depuis votre solde : l'artisan reçoit une partie tout de suite, Bayo garde le reste jusqu'à la fin de la garantie. Un problème avant cette date ? Signalez-le.",
+    text: "Vous payez depuis votre solde : l'artisan reçoit une partie tout de suite, Ekaaro garde le reste jusqu'à la fin de la garantie. Un problème avant cette date ? Signalez-le.",
     link: { to: '/pro/artisans', label: 'Mes interventions' }
   },
   {
     icon: Wallet,
     title: 'Le portefeuille et les retraits',
-    text: "Vos loyers arrivent sur votre solde et se retirent vers Mobile Money (MTN ou Moov) dès 500 FCFA. Bayo valide chaque retrait avant le virement.",
+    text: "Vos loyers arrivent sur votre solde et se retirent vers Mobile Money (MTN ou Moov) dès 500 FCFA. Ekaaro valide chaque retrait avant le virement.",
     link: { to: '/pro/wallet', label: 'Ouvrir mon portefeuille' }
   },
   {

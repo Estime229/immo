@@ -5,7 +5,7 @@
  * La page Aide de chaque espace les réaffiche tous (`resetAll`).
  */
 export function useSeenHints() {
-  const cookie = useCookie<string[] | null>('bayo_hints_seen', {
+  const cookie = useCookie<string[] | null>('ekaaro_hints_seen', {
     default: () => null,
     sameSite: 'lax',
     maxAge: 60 * 60 * 24 * 365

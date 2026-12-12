@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Encadré séquestre — le motif signature de Bayo. */
+/** Encadré séquestre — le motif signature d'Ekaaro. */
 interface EscrowNoticeProps {
   /** Phrase-montant en mono, ex. "Dont 13 662 FCFA retenus en garantie" */
   amount: string

@@ -46,7 +46,7 @@ function onAmountInput(e: Event) {
 }
 async function submit() {
   if (amountError.value || !amountNum.value) return
-  const outcome = await momo.pay(amountNum.value, 'Recharge du portefeuille Bayo')
+  const outcome = await momo.pay(amountNum.value, 'Recharge du portefeuille Ekaaro')
   if (outcome === 'done') wallet.reload()
 }
 async function checkAgain() {

@@ -209,7 +209,7 @@ async function downloadReceipt(b: BookingSummary) {
         v-if="!block.items.value.length"
         :icon="CalendarDays"
         title="Aucun séjour pour l'instant"
-        description="Les séjours réservés sur Bayo apparaissent ici, avec leur reçu."
+        description="Les séjours réservés sur Ekaaro apparaissent ici, avec leur reçu."
         action-label="Trouver un séjour"
         to="/recherche?mode=nuit"
         suggest
@@ -277,7 +277,7 @@ async function downloadReceipt(b: BookingSummary) {
         <div v-if="b.retained_amount" class="mt-3.5 flex items-start gap-2.5 rounded-md border border-[var(--border-escrow)] bg-[var(--surface-escrow)] px-3.5 py-2.5">
           <Lock class="mt-px h-4 w-4 flex-none text-clay-700" :stroke-width="1.9" />
           <p class="m-0 text-[14px] text-clay-900">
-            <strong class="font-mono">{{ formatFcfaShort(Number(b.retained_amount)) }}</strong> retenus par Bayo jusqu'à votre départ{{ b.retention_released_at ? ` — versés au propriétaire le ${formatDate(b.retention_released_at)}` : '' }}<template v-if="b.unit?.requires_booking_inventory && !b.retention_released_at">, après l'état des lieux d'arrivée</template>.
+            <strong class="font-mono">{{ formatFcfaShort(Number(b.retained_amount)) }}</strong> retenus par Ekaaro jusqu'à votre départ{{ b.retention_released_at ? ` — versés au propriétaire le ${formatDate(b.retention_released_at)}` : '' }}<template v-if="b.unit?.requires_booking_inventory && !b.retention_released_at">, après l'état des lieux d'arrivée</template>.
           </p>
         </div>
 

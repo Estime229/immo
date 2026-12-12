@@ -411,7 +411,7 @@ const entryLines = computed(() => {
 })
 const entryTotal = computed(() => formatFcfa(entryLines.value.reduce((sum, l) => sum + Number(l.value.replace(/\D/g, '')), 0)))
 const cautionLabel = computed(() => (entryPreview.value?.deposit ? formatFcfa(entryPreview.value.deposit) : null))
-/* Frais de dossier : hors du total, que Bayo encaisse (caution et avance). Rien dans l'application ne les fait
+/* Frais de dossier : hors du total, qu'Ekaaro encaisse (caution et avance). Rien dans l'application ne les fait
  * payer — ni la candidature, ni le paiement d'entrée du bail — : ils se règlent directement au propriétaire. */
 const fraisLabel = computed(() => (Number(selectedUnit.value?.frais_dossier) > 0 ? formatFcfa(Number(selectedUnit.value!.frais_dossier)) : null))
 
@@ -1057,8 +1057,8 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
                   <template v-if="entryLines.length">
                     <DataMoneyLine v-for="l in entryLines" :key="l.label" :label="l.label" :value="l.value" />
                     <DataMoneyLine label="Total à payer" :value="entryTotal" total />
-                    <FeedbackEscrowNotice v-if="cautionLabel" :amount="`Dont ${cautionLabel} de caution gardée par Bayo`" class="mt-3.5">
-                      Versée à Bayo, pas au propriétaire : personne n'y touche pendant le bail. Sa restitution en fin de bail n'est pas encore gérée dans l'application.
+                    <FeedbackEscrowNotice v-if="cautionLabel" :amount="`Dont ${cautionLabel} de caution gardée par Ekaaro`" class="mt-3.5">
+                      Versée à Ekaaro, pas au propriétaire : personne n'y touche pendant le bail. Sa restitution en fin de bail n'est pas encore gérée dans l'application.
                     </FeedbackEscrowNotice>
                   </template>
                   <p v-else class="m-0 text-[14px] text-[var(--text-muted)]">Montant de la caution et de l'avance communiqué par le propriétaire.</p>

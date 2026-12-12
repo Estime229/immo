@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" role="img" aria-label="Ekaaro">
+  <rect width="120" height="120" rx="28" fill="#1a5d3e"/>
+  <path d="M24 62 L60 30 L96 62" fill="none" stroke="#faf8f4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 90 A19 19 0 0 1 79 90 Z" fill="#c77f3e"/><path d="M60 62 V56 M79.4 70.6 L83.6 66.4 M40.6 70.6 L36.4 66.4" stroke="#c77f3e" stroke-width="6" stroke-linecap="round"/><path d="M29 90 H91" stroke="#faf8f4" stroke-width="8" stroke-linecap="round"/>
+  <text x="140" y="86" font-family="'Bricolage Grotesque','Nunito',system-ui,sans-serif" font-size="72" font-weight="800" letter-spacing="-2" fill="#123c29">ekaaro</text>
+</svg>

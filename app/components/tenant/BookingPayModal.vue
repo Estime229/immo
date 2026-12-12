@@ -123,11 +123,11 @@ function close() {
 
         <template v-if="pay.walletReady">
           <p v-if="!pay.needsMomo" class="mb-0 mt-3 text-[15px] leading-[1.55] text-[var(--text-muted)]">
-            Pris sur votre portefeuille Bayo : il vous restera <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(pay.wallet.spendable - displayTotal) }}</span>.
+            Pris sur votre portefeuille Ekaaro : il vous restera <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(pay.wallet.spendable - displayTotal) }}</span>.
           </p>
           <template v-else>
             <p v-if="pay.split.fromWallet > 0" class="mb-0 mt-3 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[15px] leading-[1.5] text-info-fg-deep">
-              <span class="font-mono font-bold">{{ formatFcfa(pay.split.fromWallet) }}</span> déjà sur votre portefeuille Bayo sont utilisés. Reste à payer : <span class="font-mono font-bold">{{ formatFcfa(pay.split.toCharge) }}</span>.
+              <span class="font-mono font-bold">{{ formatFcfa(pay.split.fromWallet) }}</span> déjà sur votre portefeuille Ekaaro sont utilisés. Reste à payer : <span class="font-mono font-bold">{{ formatFcfa(pay.split.toCharge) }}</span>.
             </p>
             <WalletMomoPicker
               v-model:gateway-id="pay.momo.selectedGatewayId"
@@ -145,7 +145,7 @@ function close() {
 
         <p v-if="retentionPct > 0" class="mb-0 mt-3 flex items-start gap-2 text-[14px] leading-[1.5] text-[var(--text-muted)]">
           <Lock class="mt-0.5 h-3.5 w-3.5 flex-none text-clay-700" :stroke-width="1.9" />
-          <span><span class="font-mono">{{ retentionPct }} %</span> du montant est retenu par Bayo jusqu'à votre départ, puis versé au propriétaire<template v-if="booking.unit?.requires_booking_inventory"> après l'état des lieux d'arrivée</template>.</span>
+          <span><span class="font-mono">{{ retentionPct }} %</span> du montant est retenu par Ekaaro jusqu'à votre départ, puis versé au propriétaire<template v-if="booking.unit?.requires_booking_inventory"> après l'état des lieux d'arrivée</template>.</span>
         </p>
       </template>
     </template>
@@ -170,8 +170,8 @@ function close() {
       <p class="m-0 text-[18px] font-bold">{{ blocking ? 'Ce séjour ne peut plus être payé' : 'Le séjour n\'est pas encore payé' }}</p>
       <p class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[14px] font-semibold text-danger-fg">{{ pay.error }}</p>
       <p v-if="momoArrived" class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
-        <template v-if="blocking">Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo : il servira pour une autre réservation, ou vous pouvez le retirer.</template>
-        <template v-else>Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.</template>
+        <template v-if="blocking">Votre paiement Mobile Money est bien arrivé sur votre portefeuille Ekaaro : il servira pour une autre réservation, ou vous pouvez le retirer.</template>
+        <template v-else>Votre paiement Mobile Money est bien arrivé sur votre portefeuille Ekaaro. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.</template>
       </p>
       <NuxtLink v-if="blocking" :to="listingLink" class="mt-3 inline-block text-[15px] font-bold text-green-700 underline">{{ blocking === 'taken' ? 'Choisir d\'autres dates' : 'Réserver à nouveau' }}</NuxtLink>
     </div>

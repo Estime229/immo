@@ -81,13 +81,13 @@ function retryAll() {
       <div class="flex flex-col gap-4.5">
         <section class="rounded-card bg-white shadow-soft p-5.5">
           <div class="flex items-baseline justify-between gap-3">
-            <h2 class="m-0 text-[16px] font-bold">Cautions gardées par Bayo</h2>
+            <h2 class="m-0 text-[16px] font-bold">Cautions gardées par Ekaaro</h2>
             <span v-if="deposits.length > 1" class="font-mono text-[14px] font-bold text-clay-700">{{ formatFcfaShort(depositsTotal) }}</span>
           </div>
           <p class="mb-2 mt-1 text-[13px] text-[var(--text-faint)]">Elles restent hors de votre solde. Leur restitution en fin de bail n'est pas encore gérée dans l'application.</p>
           <DataSkeletonCard v-if="leasesBlock.state.value === 'loading'" :height="46" :lines="0" />
           <p v-else-if="leasesBlock.state.value === 'error'" class="m-0 py-2 text-[15px] text-[var(--text-muted)]">Pas disponible pour le moment.</p>
-          <p v-else-if="!deposits.length" class="m-0 py-3 text-[14px] text-[var(--text-muted)]">Aucune caution gardée par Bayo pour l'instant : elle apparaît ici dès que la caution et l'avance d'un bail sont payées.</p>
+          <p v-else-if="!deposits.length" class="m-0 py-3 text-[14px] text-[var(--text-muted)]">Aucune caution gardée par Ekaaro pour l'instant : elle apparaît ici dès que la caution et l'avance d'un bail sont payées.</p>
           <NuxtLink v-for="d in deposits" :key="d.id" :to="`/locataire/bail?lease=${d.id}`" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0">
             <div class="grid h-9 w-9 flex-none place-items-center rounded-md bg-[var(--surface-escrow)] text-clay-700"><Lock class="h-4 w-4" :stroke-width="1.9" /></div>
             <div class="min-w-0 flex-1">

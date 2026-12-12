@@ -15,7 +15,7 @@ const onDashboard = computed(() => ['/locataire', '/pro', '/artisan'].includes(r
 const card = computed(() => {
   switch (stage.value) {
     case 'verified': return null
-    case 'review': return { title: 'Vérification en cours', text: 'Documents en cours d\'examen par l\'équipe Bayo.', cta: 'Suivre', box: 'border-info-border bg-info-bg', ink: 'text-info-fg-deep' }
+    case 'review': return { title: 'Vérification en cours', text: 'Documents en cours d\'examen par l\'équipe Ekaaro.', cta: 'Suivre', box: 'border-info-border bg-info-bg', ink: 'text-info-fg-deep' }
     case 'rejected': return { title: 'Vérification refusée', text: 'Des documents ont été refusés : redéposez-les.', cta: 'Reprendre', box: 'border-danger-border bg-danger-bg', ink: 'text-danger-fg' }
     default: return {
       title: 'Compte non vérifié',

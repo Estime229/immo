@@ -402,7 +402,7 @@ async function submitReset() {
 
 /* ---- Titre de l'étape : ici sur la page, dans l'en-tête de la fenêtre sinon ---- */
 const HEADINGS: Record<AuthStep, string> = {
-  email: 'Entrer sur Bayo',
+  email: 'Entrer sur Ekaaro',
   password: 'Votre mot de passe',
   code: 'Votre code à 6 chiffres',
   signup: 'Créer votre compte',
@@ -441,7 +441,7 @@ const headingClass = 'm-0 font-display text-[30px] font-extrabold leading-[1.1] 
       <!-- Dans la fenêtre, la photo et la promesse de la page /connexion manquent : une ligne les remplace. -->
       <p v-if="compact" class="mb-0 mt-3.5 flex items-start gap-2 rounded-md bg-[var(--surface-page)] px-3.5 py-2.5 text-[14px] leading-[1.5] text-[var(--text-secondary)]">
         <CoreLockIcon :size="14" class="mt-[3px] text-green-700" />
-        <span>La caution d'un bail est versée à Bayo, jamais au propriétaire.</span>
+        <span>La caution d'un bail est versée à Ekaaro, jamais au propriétaire.</span>
       </p>
     </template>
 
@@ -510,7 +510,7 @@ const headingClass = 'm-0 font-display text-[30px] font-extrabold leading-[1.1] 
         <button type="button" class="min-h-11 flex-none px-1 text-[15px] font-bold text-green-700" @click="showRoleChoice = true">Changer</button>
       </div>
       <p v-if="!showRoleChoice && role === 'locataire'" class="mb-0 mt-2 text-[14px] leading-[1.5] text-[var(--text-muted)]">Vous louez vos biens ou vous êtes artisan ? Appuyez sur « Changer ».</p>
-      <p v-if="showRoleChoice" class="mb-2.5 mt-5.5 text-[14px] font-bold">Vous venez sur Bayo pour…</p>
+      <p v-if="showRoleChoice" class="mb-2.5 mt-5.5 text-[14px] font-bold">Vous venez sur Ekaaro pour…</p>
       <div v-if="showRoleChoice" class="flex flex-col gap-2.5" role="radiogroup" aria-label="Votre profil">
         <button
           v-for="r in ROLES"

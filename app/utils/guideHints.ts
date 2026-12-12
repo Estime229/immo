@@ -11,7 +11,7 @@ export interface GuideHint {
 }
 
 export const PAGE_HINTS: Record<string, GuideHint> = {
-  '/locataire/bail': { text: 'La caution est gardée par Bayo pendant tout le bail : ni vous ni le propriétaire n’y touchez. Après un préavis, le loyer reste dû jusqu’à sa fin.' },
+  '/locataire/bail': { text: 'La caution est gardée par Ekaaro pendant tout le bail : ni vous ni le propriétaire n’y touchez. Après un préavis, le loyer reste dû jusqu’à sa fin.' },
   '/locataire/edl': { text: 'Lisez chaque pièce avant de signer. Ne signez pas si ce qui est écrit ne correspond pas à ce que vous voyez.' },
   '/locataire/wallet': { text: 'Inutile de recharger avant de payer : le bouton «\u00a0Payer\u00a0» demande lui-même le paiement par Mobile Money.' },
   '/locataire/reservations': { text: 'Un séjour réservé se paie dans les 15 minutes. Passé ce délai, les dates sont libérées et rien n’est débité.' },
@@ -28,12 +28,12 @@ export const PAGE_HINTS: Record<string, GuideHint> = {
   '/pro/reservations': { text: 'Le locataire a 15 minutes pour payer un séjour réservé. Passé ce délai, les dates se libèrent.' },
   '/pro/edl': { text: 'L’état des lieux d’entrée, signé des deux côtés, sert de référence à la sortie.' },
   '/pro/signalements': { text: 'Prenez le problème en charge, faites venir un artisan si besoin, puis marquez-le résolu.' },
-  '/pro/artisans': { text: 'Vous payez l’intervention depuis votre solde. Bayo garde la part retenue jusqu’à la fin de la garantie.' },
-  '/pro/wallet': { text: 'Vos loyers arrivent sur votre solde et se retirent vers Mobile Money dès 500 FCFA. Bayo valide chaque retrait avant le virement.' },
+  '/pro/artisans': { text: 'Vous payez l’intervention depuis votre solde. Ekaaro garde la part retenue jusqu’à la fin de la garantie.' },
+  '/pro/wallet': { text: 'Vos loyers arrivent sur votre solde et se retirent vers Mobile Money dès 500 FCFA. Ekaaro valide chaque retrait avant le virement.' },
 
-  '/artisan/missions': { text: 'Attendez que le propriétaire ou le locataire ait payé via Bayo avant de vous déplacer. La part retenue vous est versée à la fin de la garantie.' },
+  '/artisan/missions': { text: 'Attendez que le propriétaire ou le locataire ait payé via Ekaaro avant de vous déplacer. La part retenue vous est versée à la fin de la garantie.' },
   '/artisan/planning': { text: 'Convenez de la date de passage dans la conversation de l’intervention. «\u00a0Marquer terminée\u00a0» apparaît une fois l’intervention payée.' },
-  '/artisan/facturation': { text: 'Votre solde se retire vers Mobile Money dès 500 FCFA. Bayo valide chaque retrait avant le virement.' },
+  '/artisan/facturation': { text: 'Votre solde se retire vers Mobile Money dès 500 FCFA. Ekaaro valide chaque retrait avant le virement.' },
   '/artisan/profil': { text: 'Choisissez votre métier : c’est lui qui décide des demandes que vous recevez.' }
 }
 

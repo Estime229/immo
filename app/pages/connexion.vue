@@ -80,15 +80,15 @@ async function openLandlordSpace() {
       />
       <div class="absolute inset-0 bg-[image:linear-gradient(180deg,rgba(18,60,41,.15)_35%,rgba(18,60,41,.82)_100%)]" />
       <NuxtLink to="/" class="absolute left-11 top-9 z-10 flex items-center gap-2.5">
-        <img src="/images/logo.png" alt="Bayo" class="h-8 w-8 rounded-[9px]" width="32" height="32">
-        <span class="font-display text-[22px] font-extrabold tracking-[-.025em] text-white">Bayo</span>
+        <img src="/images/logo.png" alt="Ekaaro" class="h-8 w-8 rounded-[9px]" width="32" height="32">
+        <span class="font-display text-[22px] font-extrabold tracking-[-.025em] text-white">ekaaro</span>
       </NuxtLink>
       <div class="relative z-10">
         <p class="m-0 max-w-[440px] font-display text-[34px] font-bold leading-[1.12] tracking-[-.03em] text-white">
           La caution du locataire ne dort jamais chez le propriétaire.
         </p>
         <p class="mb-0 mt-3.5 max-w-[400px] text-[16px] text-white/[.82]">
-          Elle est versée à Bayo, pas au propriétaire, et Bayo la garde pendant tout le bail.
+          Elle est versée à Ekaaro, pas au propriétaire, et Ekaaro la garde pendant tout le bail.
         </p>
       </div>
       <div class="absolute bottom-11 right-11 z-10 flex gap-1.5">
@@ -105,9 +105,9 @@ async function openLandlordSpace() {
 
     <div class="flex flex-col justify-center overflow-y-auto bg-white px-6 py-11 sm:px-[52px]">
       <!-- Mobile : le panneau photo est masqué, la marque (et le retour à l'accueil) passe en tête du formulaire. -->
-      <NuxtLink to="/" class="mb-9 flex w-fit items-center gap-2.5 lg:hidden" aria-label="Accueil Bayo">
+      <NuxtLink to="/" class="mb-9 flex w-fit items-center gap-2.5 lg:hidden" aria-label="Accueil Ekaaro">
         <img src="/images/logo.png" alt="" class="h-8 w-8 rounded-[9px]" width="32" height="32">
-        <span class="font-display text-[22px] font-extrabold tracking-[-.025em] text-green-900">Bayo</span>
+        <span class="font-display text-[22px] font-extrabold tracking-[-.025em] text-green-900">ekaaro</span>
       </NuxtLink>
       <AuthFlow :finish="onFinish" :initial-role="initialRole" />
     </div>

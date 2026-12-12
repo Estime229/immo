@@ -189,9 +189,9 @@ watch(() => route.fullPath, () => {
   <header class="pointer-events-none sticky top-0 z-40 px-3 pt-3">
     <!-- Grand écran : l'île complète (liseré clair : elle reste visible au-dessus des sections sombres) -->
     <div class="pointer-events-auto mx-auto hidden h-[62px] w-fit max-w-full items-center rounded-pill bg-green-950 py-2 pl-5 pr-2 text-white shadow-island ring-1 ring-white/10 lg:flex">
-      <NuxtLink to="/" class="flex flex-none items-center gap-2.5 rounded-pill" aria-label="Bayo, accueil">
+      <NuxtLink to="/" class="flex flex-none items-center gap-2.5 rounded-pill" aria-label="Ekaaro, accueil">
         <img src="/images/logo.png" alt="" class="h-9 w-9 rounded-[10px] ring-1 ring-white/15" width="36" height="36">
-        <span class="font-display text-[23px] font-extrabold tracking-[-.03em]">Bayo</span>
+        <span class="font-display text-[23px] font-extrabold tracking-[-.03em]">ekaaro</span>
       </NuxtLink>
 
       <div class="ml-4 w-[clamp(300px,34vw,440px)] flex-none">
@@ -247,7 +247,7 @@ watch(() => route.fullPath, () => {
 
     <!-- Mobile : la même île, réduite (logo, recherche, compte). La navigation est dans la barre d'onglets du bas. -->
     <div class="pointer-events-auto mx-auto flex h-[60px] w-full max-w-[28rem] items-center gap-1.5 rounded-pill bg-green-950 p-1.5 text-white shadow-island ring-1 ring-white/10 lg:hidden">
-      <NuxtLink to="/" class="grid h-12 w-11 flex-none place-items-center rounded-pill" aria-label="Bayo, accueil">
+      <NuxtLink to="/" class="grid h-12 w-11 flex-none place-items-center rounded-pill" aria-label="Ekaaro, accueil">
         <img src="/images/logo.png" alt="" class="h-9 w-9 rounded-[10px] ring-1 ring-white/15" width="36" height="36">
       </NuxtLink>
       <button
@@ -288,7 +288,7 @@ watch(() => route.fullPath, () => {
           <div class="flex h-[46px] items-center justify-between pl-3">
             <NuxtLink to="/" class="flex items-center gap-2.5" @click="closeMenu(false)">
               <img src="/images/logo.png" alt="" class="h-9 w-9 rounded-[10px] ring-1 ring-white/15" width="36" height="36">
-              <span class="font-display text-[23px] font-extrabold tracking-[-.03em]">Bayo</span>
+              <span class="font-display text-[23px] font-extrabold tracking-[-.03em]">ekaaro</span>
             </NuxtLink>
             <button ref="menuClose" type="button" class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-white/10 transition-colors hover:bg-white/15" aria-label="Fermer le menu" @click="closeMenu()">
               <X class="h-5 w-5" :stroke-width="2" />
@@ -365,7 +365,7 @@ watch(() => route.fullPath, () => {
                 <House class="mt-0.5 h-[18px] w-[22px] flex-none text-clay-100" :stroke-width="1.9" />
                 <span>
                   <span class="block text-[15.5px] font-bold">Mettre un bien en location</span>
-                  <span class="mt-[3px] block text-[13.5px] leading-[1.5] text-white/55">Annonces, bail signé en ligne, loyers suivis et caution gardée par Bayo pendant le bail.</span>
+                  <span class="mt-[3px] block text-[13.5px] leading-[1.5] text-white/55">Annonces, bail signé en ligne, loyers suivis et caution gardée par Ekaaro pendant le bail.</span>
                 </span>
               </NuxtLink>
               <button v-if="auth.user.value" type="button" class="flex w-full items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-left text-[15.5px] font-bold text-[#f3b9a8] transition-colors hover:bg-white/[.08]" @click="handleLogout">
@@ -390,7 +390,7 @@ watch(() => route.fullPath, () => {
   <LayoutSearchSheet v-model:open="searchOpen" />
 
   <!-- Compte (mobile) -->
-  <LayoutBottomSheet v-model:open="accountOpen" :title="auth.user.value ? 'Mon compte' : 'Bienvenue sur Bayo'">
+  <LayoutBottomSheet v-model:open="accountOpen" :title="auth.user.value ? 'Mon compte' : 'Bienvenue sur Ekaaro'">
     <template v-if="auth.user.value">
       <div class="flex items-center gap-3.5 rounded-2xl bg-white p-4 shadow-hairline">
         <CoreAvatar :name="displayName" :avatar-url="auth.user.value?.avatar_url" :size="48" color="var(--color-green-700)" />

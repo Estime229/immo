@@ -25,8 +25,8 @@ const ALL_CARDS = [
   },
   {
     icon: Lock,
-    title: 'La caution gardée par Bayo',
-    text: "Payée avec l'avance, elle est gardée par Bayo pendant tout le bail : ni vous ni le propriétaire n'y touchez. Sa restitution ne se fait pas encore dans l'application.",
+    title: 'La caution gardée par Ekaaro',
+    text: "Payée avec l'avance, elle est gardée par Ekaaro pendant tout le bail : ni vous ni le propriétaire n'y touchez. Sa restitution ne se fait pas encore dans l'application.",
     link: { label: 'Mes cautions', to: '/locataire/wallet' }
   },
   {

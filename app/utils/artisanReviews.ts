@@ -16,9 +16,9 @@ export function computeRatingBars(reviews: ArtisanReview[]): RatingBar[] {
 }
 
 /** Auteur sans nom : rôle inconnu (l'avis ne le porte pas), et le lexique n'écrit plus « client ». */
-const REVIEWER_FALLBACK = 'Utilisateur Bayo'
+const REVIEWER_FALLBACK = 'Utilisateur Ekaaro'
 
-/** `reviewer` absent sur la réponse de création d'avis (l'appelant en est l'auteur) — jamais crashé, replié sur « Utilisateur Bayo ». */
+/** `reviewer` absent sur la réponse de création d'avis (l'appelant en est l'auteur) — jamais crashé, replié sur « Utilisateur Ekaaro ». */
 export function reviewerName(review: ArtisanReview): string {
   if (!review.reviewer) return REVIEWER_FALLBACK
   return `${review.reviewer.first_name ?? ''} ${review.reviewer.last_name ?? ''}`.trim() || REVIEWER_FALLBACK

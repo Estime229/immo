@@ -156,8 +156,8 @@ const mobileTabs = computed<MobileTab[]>(() => {
       autre reflow n'intervient pas). Les deux rôles doivent être sur des éléments différents. -->
       <div class="flex h-full flex-col gap-2 overflow-y-auto p-4">
       <NuxtLink to="/" class="flex items-center gap-2.5 px-2 pb-3.5 pt-1">
-        <img src="/images/logo.png" alt="Bayo" class="h-[30px] w-[30px] rounded-sm" width="30" height="30">
-        <span class="font-display text-xl font-extrabold tracking-[-.025em] text-green-900">Bayo</span>
+        <img src="/images/logo.png" alt="Ekaaro" class="h-[30px] w-[30px] rounded-sm" width="30" height="30">
+        <span class="font-display text-xl font-extrabold tracking-[-.025em] text-green-900">ekaaro</span>
       </NuxtLink>
 
       <div class="mb-1.5 flex items-center gap-2.5 rounded-lg bg-[var(--surface-page)] p-3">

@@ -98,9 +98,9 @@ const cards = computed(() => listings.value.map(c => {
 
 useSeoMeta({
   title: () => storefront.value?.profile.display_name ?? 'Vitrine',
-  description: () => storefront.value?.profile.bio || (storefront.value ? `Les logements de ${storefront.value.profile.display_name} sur Bayo.` : undefined),
-  ogTitle: () => (storefront.value ? `${storefront.value.profile.display_name} · Bayo` : undefined),
-  ogDescription: () => storefront.value?.profile.bio || (storefront.value ? `${listingCount.value} sur Bayo.` : undefined),
+  description: () => storefront.value?.profile.bio || (storefront.value ? `Les logements de ${storefront.value.profile.display_name} sur Ekaaro.` : undefined),
+  ogTitle: () => (storefront.value ? `${storefront.value.profile.display_name} · Ekaaro` : undefined),
+  ogDescription: () => storefront.value?.profile.bio || (storefront.value ? `${listingCount.value} sur Ekaaro.` : undefined),
   ogUrl: () => `${requestUrl.origin}${route.path}`
 })
 
@@ -169,7 +169,7 @@ async function onFavorite(l: (typeof listings.value)[number]) {
   await toggleFavorite(l.propertyId)
 }
 
-/* ---- Contacter le propriétaire (avant : lien vers le formulaire de contact de Bayo) ---- */
+/* ---- Contacter le propriétaire (avant : lien vers le formulaire de contact d'Ekaaro) ---- */
 const isSelf = computed(() => !!currentUser.value && currentUser.value.id === ownerId)
 const contactLoading = ref(false)
 const contactError = ref('')

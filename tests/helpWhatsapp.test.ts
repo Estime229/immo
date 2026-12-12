@@ -11,7 +11,7 @@ describe('whatsappHref', () => {
 })
 
 describe('helpWhatsappHref', () => {
-  it('vise le numéro de Bayo avec le message du sujet', () => {
+  it("vise le numéro d'Ekaaro avec le message du sujet", () => {
     for (const topic of ['connexion', 'verification', 'paiement', 'question'] as const) {
       const url = new URL(helpWhatsappHref(topic))
       expect(url.pathname).toBe(`/${IMMO_CONTACT.whatsapp.replace(/\D/g, '')}`)

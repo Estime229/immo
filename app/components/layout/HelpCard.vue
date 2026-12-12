@@ -2,7 +2,7 @@
 import { ArrowRight, MessageCircle } from '@lucide/vue'
 import { helpWhatsappHref } from '~/utils/contact'
 
-/** En tête de la page Aide de chaque espace : écrire à Bayo sur WhatsApp, ou lire les questions fréquentes. */
+/** En tête de la page Aide de chaque espace : écrire à Ekaaro sur WhatsApp, ou lire les questions fréquentes. */
 const href = helpWhatsappHref('question')
 </script>
 

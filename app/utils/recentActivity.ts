@@ -43,7 +43,7 @@ export const RECENT_MAX = 8
 export const RECENT_MAX_AGE_DAYS = 30
 
 export function recentStorageKey(userId: string): string {
-  return `bayo:recent:${userId}`
+  return `ekaaro:recent:${userId}`
 }
 
 /** Place le logement en tête (une seule entrée par logement) et garde les `max` plus récents. */

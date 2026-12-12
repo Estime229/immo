@@ -266,7 +266,7 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
                     Candidature du <span class="font-mono">{{ formatDate(r.created_at) }}</span>
                   </p>
                   <!-- Coordonnées réservées aux candidats retenus (audit UX) : tant que la candidature attend,
-                  l'échange passe par la messagerie Bayo. L'API les envoie malgré tout (voir hasContact). -->
+                  l'échange passe par la messagerie Ekaaro. L'API les envoie malgré tout (voir hasContact). -->
                   <p v-if="hasContact(r)" class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">Coordonnées visibles quand vous retenez ce candidat</p>
                 </div>
                 <div class="flex flex-wrap gap-1.5">

@@ -251,7 +251,7 @@ const signalOf = (id, type, priority, status, title, description, created, extra
   id, author_id: TENANT_ID, landlord_id: LANDLORD_ID, unit_id: 'unit-1', property_id: 'prop-1', lease_id: 'lease-1-1', signal_type: type, priority, title, description,
   attachment_count: 0, visibility: 'private', status, resolved_by: null, resolved_at: null, resolution_notes: null, assigned_to: null, created_at: created, updated_at: created,
   unit: { id: 'unit-1', name: 'Appartement F3' }, property: { id: 'prop-1', name: 'Résidence Étoile' },
-  author: { id: TENANT_ID, first_name: 'Awa', last_name: 'Locataire', email: 'locataire.test@bayo.test' }, ...extra
+  author: { id: TENANT_ID, first_name: 'Awa', last_name: 'Locataire', email: 'locataire.test@ekaaro.test' }, ...extra
 })
 const signals = [
   signalOf('signal-1', 'maintenance_plomberie', 'urgent', 'open', "Fuite sous l'évier", "L'eau coule sous l'évier de la cuisine dès qu'on ouvre le robinet. J'ai mis une bassine.", at(-1, 7), { attachment_count: 2 }),
@@ -408,7 +408,7 @@ createServer(async (req, res) => {
     const p = payments.get(url.searchParams.get('tx'))
     if (p) p.paid = true
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-    return res.end(`<!doctype html><meta name="viewport" content="width=device-width"><body style="font:18px system-ui;padding:40px;text-align:center"><h1>Paiement simulé</h1><p>${p ? `${p.amount} FCFA payés (bac à sable local).` : 'Transaction inconnue.'}</p><p>Vous pouvez fermer cet onglet et revenir sur Bayo.</p></body>`)
+    return res.end(`<!doctype html><meta name="viewport" content="width=device-width"><body style="font:18px system-ui;padding:40px;text-align:center"><h1>Paiement simulé</h1><p>${p ? `${p.amount} FCFA payés (bac à sable local).` : 'Transaction inconnue.'}</p><p>Vous pouvez fermer cet onglet et revenir sur Ekaaro.</p></body>`)
   }
   /* Référentiels publics : de quoi afficher le formulaire « Ajouter un bien ». */
   const REF = {

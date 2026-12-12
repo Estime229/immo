@@ -1070,7 +1070,7 @@ Dans cet ordre, avant le déploiement du code (ou juste après, elles sont idemp
 - **Constat** : le propriétaire peut fixer `frais_dossier` sur un logement (création et modification). D'après `AcceptRentalRequestHandler`, le bail préparé à l'acceptation ne reprend que le loyer, la caution (`caution_months`) et l'avance (`avance_months`) ; le paiement d'entrée (`/leases/:id/entry-payment`) ne règle que la caution et l'avance.
 - **Conséquence** : l'annonce ajoutait ces frais au « Total à payer avant d'emménager », alors que la fenêtre de candidature et le paiement d'entrée ne les comptaient pas : deux totaux pour le même logement.
 - **Front (10/12/2026)** : les frais sont sortis du total et affichés à part, « à régler directement au propriétaire » ; le formulaire du propriétaire le dit aussi.
-- **À trancher** : si Bayo doit les encaisser, les ajouter au paiement d'entrée (et à l'aperçu de l'acceptation) ; sinon, rien à changer côté API.
+- **À trancher** : si Ekaaro doit les encaisser, les ajouter au paiement d'entrée (et à l'aperçu de l'acceptation) ; sinon, rien à changer côté API.
 
 ---
 
@@ -1095,7 +1095,7 @@ La doc Swagger de l'API de développement (`https://jorgo-immo-dev-api.duckdns.o
     - dossier de l'année : `GET /finance/tax/dossier` ;
     - barème applicable : `GET /finance/tax/rules` ;
     - documents (état annoté des loyers, déclaration des locaux) : `GET /finance/tax/documents/:kind` ;
-    - saisies (loyer hors Bayo, retenue, avis TFU, paiement) : `POST/PATCH/DELETE /finance/tax/entries` ;
+    - saisies (loyer hors Ekaaro, retenue, avis TFU, paiement) : `POST/PATCH/DELETE /finance/tax/entries` ;
     - réglage d'un bien : `PATCH /finance/tax/items` ;
     - démarches faites : `PATCH /finance/tax/deadlines/:code` ;
     - retenue à la source d'un locataire : `PATCH /finance/tax/tenants/:tenantId`.

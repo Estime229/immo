@@ -526,7 +526,7 @@ function sameBlock(a: AvailabilityBlock | null, b: AvailabilityBlock) {
               <CoreButton v-if="missingFreqs.length && !showAdd" size="sm" tone="secondary" class="inline-flex items-center gap-1.5" @click="openAdd"><Plus class="h-4 w-4" :stroke-width="1.9" />Ajouter un tarif</CoreButton>
             </div>
             <p class="mb-3.5 mt-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
-              <template v-if="hasDaily">Séjours <strong class="text-ok-fg">ouverts</strong> à la réservation en ligne : le locataire paie le prix de la nuit, et Bayo applique vos tarifs semaine/mois dès que le séjour est assez long (la combinaison la moins chère).</template>
+              <template v-if="hasDaily">Séjours <strong class="text-ok-fg">ouverts</strong> à la réservation en ligne : le locataire paie le prix de la nuit, et Ekaaro applique vos tarifs semaine/mois dès que le séjour est assez long (la combinaison la moins chère).</template>
               <template v-else>Sans tarif à la nuit actif, ce logement n'est pas proposé en séjour : il se loue uniquement en location, avec un bail.</template>
             </p>
             <p v-if="example" class="mb-3.5 mt-0 rounded-md bg-green-50 px-3.5 py-2.5 text-[14px] text-green-900">
@@ -633,7 +633,7 @@ function sameBlock(a: AvailabilityBlock | null, b: AvailabilityBlock) {
           <!-- Liste d'attente -->
           <section class="min-w-0 rounded-card bg-white shadow-soft p-4 sm:p-5.5">
             <h2 class="m-0 text-[16px] font-bold">Liste d'attente</h2>
-            <p class="mb-3 mt-1 text-[15px] text-[var(--text-muted)]">Bayo ne prévient pas encore automatiquement ces personnes quand le logement se libère : contactez-les.</p>
+            <p class="mb-3 mt-1 text-[15px] text-[var(--text-muted)]">Ekaaro ne prévient pas encore automatiquement ces personnes quand le logement se libère : contactez-les.</p>
             <DataSkeletonCard v-if="waitlistState === 'loading'" :height="44" :lines="0" />
             <p v-else-if="waitlistState === 'error'" class="m-0 text-[15px] text-[var(--text-muted)]">Liste d'attente pas disponible pour le moment.</p>
             <div v-else-if="!waitlist.length" class="flex items-center gap-3 rounded-md border border-dashed border-[var(--border-default)] px-4 py-3.5">

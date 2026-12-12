@@ -3,9 +3,9 @@
  * <title> ni de langue déclarée — onglets vides, partages WhatsApp et
  * résultats de recherche sans libellé.
  */
-export const SITE_NAME = 'Bayo'
-export const DEFAULT_TITLE = 'Bayo — Louer en toute confiance au Bénin'
-export const DEFAULT_DESCRIPTION = 'Logements à louer à Cotonou et au Bénin, en location au mois ou en séjour à la nuit : annonces vérifiées, loyers payés en Mobile Money, caution gardée par Bayo jusqu\'à l\'état des lieux de sortie.'
+export const SITE_NAME = 'Ekaaro'
+export const DEFAULT_TITLE = 'Ekaaro — Louer en toute confiance au Bénin'
+export const DEFAULT_DESCRIPTION = 'Logements à louer à Cotonou et au Bénin, en location au mois ou en séjour à la nuit : annonces vérifiées, loyers payés en Mobile Money, caution gardée par Ekaaro jusqu\'à l\'état des lieux de sortie.'
 
 export function formatTitle(title: string | null | undefined): string {
   const t = (title ?? '').trim()

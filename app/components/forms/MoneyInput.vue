@@ -2,7 +2,7 @@
 import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
 
 /**
- * Champ montant Bayo : même habit que FormsInput, mais on ne tape que des chiffres, groupés par
+ * Champ montant Ekaaro : même habit que FormsInput, mais on ne tape que des chiffres, groupés par
  * trois pendant la frappe (« 150 000 ») et suivis de « FCFA ». Le modèle reste « 150000 ».
  */
 interface MoneyInputProps {

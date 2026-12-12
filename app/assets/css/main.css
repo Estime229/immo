@@ -3,7 +3,7 @@
 /* Jetons de l'espace admin (/admin/*) — importés ici pour partager le même @theme. */
 @import "./admin.css";
 
-/* Design tokens transcrits depuis le projet Claude Design "Bayo — Refonte moderne
+/* Design tokens transcrits depuis le projet Claude Design "Ekaaro — Refonte moderne
    interfaces immobilières" (tokens/*.css). Vert forêt = confiance/marque, terracotta =
    argent immobilisé, neutres toujours sable chaud — jamais de gris-bleu froid. */
 @theme {
@@ -50,7 +50,7 @@
   --text-label: 11.5px;
   --tracking-label: 0.06em;
 
-  /* ---- Vert Bayo — marque, confiance, validation ---- */
+  /* ---- Vert Ekaaro — marque, confiance, validation ---- */
   --color-green-50: #eef5ef;
   --color-green-100: #d7e8da;
   --color-green-200: #bfdfc7;
@@ -135,7 +135,7 @@
   /* ---- Refonte sur le modèle de Veep (décembre 2026) ----
      On reprend les formes de Veep, pas ses couleurs : cartes blanches plus rondes, posées sur une
      ombre douce au lieu d'une bordure, bouton principal légèrement auréolé, tuiles pastel. Les
-     pastels sont des teintes de la palette Bayo (vert, terracotta, bleu d'information, ocre,
+     pastels sont des teintes de la palette Ekaaro (vert, terracotta, bleu d'information, ocre,
      brique, sable) : aucune couleur nouvelle. Chaque teinte a son encre, lisible dessus (≥ 7:1). */
   --radius-card: 24px;
   --shadow-soft: 0 3px 14px rgba(26, 23, 20, 0.06);

@@ -1,23 +1,23 @@
-# Bayo — Guide de prise en main pour le designer
+# Ekaaro — Guide de prise en main pour le designer
 
-Bienvenue. Ce document te donne ce qu'il faut pour comprendre **ce qu'est Bayo, qui l'utilise, comment les parcours s'enchaînent et comment le design est construit**, avant d'ouvrir le moindre écran. Il décrit l'état réel du code (front Nuxt) ; quand une partie est une maquette ou n'est pas encore faite, c'est dit.
+Bienvenue. Ce document te donne ce qu'il faut pour comprendre **ce qu'est Ekaaro, qui l'utilise, comment les parcours s'enchaînent et comment le design est construit**, avant d'ouvrir le moindre écran. Il décrit l'état réel du code (front Nuxt) ; quand une partie est une maquette ou n'est pas encore faite, c'est dit.
 
-> Le dépôt s'appelle `im`, le produit s'appelle **Bayo** (« Immo » dans certains noms de fichiers). Ce sont la même chose.
+> Le dépôt s'appelle `im`, le produit s'appelle **Ekaaro** (« Immo » dans certains noms de fichiers). Ce sont la même chose.
 
 ---
 
 ## 1. Le produit en 30 secondes
 
-**Bayo est une plateforme béninoise de gestion locative** : Cotonou, Abomey-Calavi, Porto-Novo, Parakou… Montants en **FCFA**, paiement par **Mobile Money**.
+**Ekaaro est une plateforme béninoise de gestion locative** : Cotonou, Abomey-Calavi, Porto-Novo, Parakou… Montants en **FCFA**, paiement par **Mobile Money**.
 
 Elle met en relation :
 
 - des **locataires** qui cherchent et louent un logement (au mois ou à la nuit) ;
 - des **propriétaires, agents et agences** qui publient et gèrent leurs biens ;
 - des **artisans** que les propriétaires mandatent pour les réparations ;
-- une **équipe Bayo (admin)** qui vérifie les identités, modère et arbitre les litiges.
+- une **équipe Ekaaro (admin)** qui vérifie les identités, modère et arbitre les litiges.
 
-**Le motif signature : le séquestre.** La caution (et l'argent d'une intervention d'artisan) n'est pas versée directement à l'autre partie : Bayo la garde. Chaque montant immobilisé doit être **justifié à l'écran** (composant `FeedbackEscrowNotice`, couleur terracotta). C'est le cœur de la promesse de confiance — à garder en tête dans tout écran qui touche à l'argent.
+**Le motif signature : le séquestre.** La caution (et l'argent d'une intervention d'artisan) n'est pas versée directement à l'autre partie : Ekaaro la garde. Chaque montant immobilisé doit être **justifié à l'écran** (composant `FeedbackEscrowNotice`, couleur terracotta). C'est le cœur de la promesse de confiance — à garder en tête dans tout écran qui touche à l'argent.
 
 **Principe de confiance n°2 : tout le monde est vérifié.** Les propriétaires ne peuvent publier, et les locataires ne peuvent candidater/réserver, qu'après vérification d'identité (KYC). Beaucoup d'écrans ont donc un état « verrouillé » (cadenas) qui renvoie vers la vérification.
 
@@ -33,7 +33,7 @@ L'application est découpée en espaces, chacun avec **son layout, son menu et s
 | **Locataire** | `/locataire/*` | Rôle `tenant` | `locataire` |
 | **Pro** | `/pro/*` | Rôles `landlord` (propriétaire), `agent`, `agency` | `pro` |
 | **Artisan** | `/artisan/*` | Rôle `artisan` | `artisan` |
-| **Admin** | `/admin/*` | Équipe Bayo, avec niveaux de permission | `admin` |
+| **Admin** | `/admin/*` | Équipe Ekaaro, avec niveaux de permission | `admin` |
 
 Pages hors espaces : `/connexion` (connexion + inscription), `/kyc` (vérification d'identité), `/payment/return` (retour du paiement), `/invite/:token` (invitation d'équipe), `/design-system` (**vitrine vivante des composants** — ouvre-la en premier, voir §8).
 
@@ -57,7 +57,7 @@ Connexion (e-mail → mot de passe ou code → inscription)
 Création de compte (prénom, nom, rôle choisi : locataire / bailleur / artisan)
    │
    ▼
-Vérification d'identité (KYC)  ──► examinée par l'équipe Bayo (admin)
+Vérification d'identité (KYC)  ──► examinée par l'équipe Ekaaro (admin)
    │
    ▼
 Espace du rôle : Locataire / Pro / Artisan
@@ -77,7 +77,7 @@ Parcours en **6 écrans avec barre de progression à 4 segments** : *Pièce d'id
 
 - Types de pièce : CNI/CIP, passeport, permis, carte de séjour (recto + verso, ou une seule page pour le passeport).
 - Justificatifs selon le rôle (ex. titre de propriété recommandé pour un bailleur ; IFU à 13 chiffres et RCCM pour une agence).
-- Il n'y a **pas de bouton « soumettre le dossier »** côté API : l'équipe Bayo examine ce qui a été déposé. L'écran final « Envoyé » doit donc rassurer sans promettre un délai.
+- Il n'y a **pas de bouton « soumettre le dossier »** côté API : l'équipe Ekaaro examine ce qui a été déposé. L'écran final « Envoyé » doit donc rassurer sans promettre un délai.
 - Tant que le compte n'est pas vérifié : `VerificationGate`, `KycNotice` et `VerificationCard` s'affichent dans les espaces, et des actions sont verrouillées (cadenas).
 
 ---
@@ -156,8 +156,8 @@ Les entrées visibles dépendent des **permissions** de l'admin. Des **pastilles
 | **Bail** | Contrat longue durée, signé dans l'app. |
 | **Réservation / séjour** | Location à la nuit. |
 | **EDL (état des lieux)** | Constat photo d'entrée/sortie, signé par les deux parties. |
-| **Wallet** | Portefeuille Bayo : solde disponible + montants immobilisés. |
-| **Séquestre / immobilisé** | Argent gardé par Bayo (caution, garantie d'intervention). Toujours expliqué à l'écran. |
+| **Wallet** | Portefeuille Ekaaro : solde disponible + montants immobilisés. |
+| **Séquestre / immobilisé** | Argent gardé par Ekaaro (caution, garantie d'intervention). Toujours expliqué à l'écran. |
 | **Signalement** | Problème signalé par un locataire (plomberie, électricité, nuisance…). |
 | **Mandat** | Délégation d'un propriétaire à un agent. |
 | **Équipe** | Membres invités sur le compte d'une agence. |
@@ -170,7 +170,7 @@ Ton éditorial : français, on **vouvoie** l'utilisateur (« Renseignez votre pr
 
 ## 6. Le design system
 
-Source : `app/assets/css/main.css` (jetons Tailwind v4 dans `@theme`) + page vivante `/design-system`. Le design a été transcrit depuis le projet de design « Bayo — Refonte moderne interfaces immobilières ».
+Source : `app/assets/css/main.css` (jetons Tailwind v4 dans `@theme`) + page vivante `/design-system`. Le design a été transcrit depuis le projet de design « Ekaaro — Refonte moderne interfaces immobilières ».
 
 ### Principes
 - **Vert forêt = confiance, marque, validation.** **Terracotta = argent immobilisé, séquestre, actions chaudes secondaires.**
@@ -201,20 +201,20 @@ Dans les composants, on utilise les **alias sémantiques** (`--surface-card`, `-
 - Mouvement : courbe `cubic-bezier(.2,.8,.3,1)` ; durées 0.16 / 0.22 / 0.35 s. Animations maison : `im-fade` (apparition), `im-rise`, `im-pop`, `im-shimmer` (squelettes), `im-sheet-up` (bottom sheet mobile), etc. Sur l'espace public, apparition au défilement via **GSAP** (directive `v-reveal`), **désactivée si l'utilisateur réduit les animations**.
 
 ### Refonte sur le modèle de Veep (décembre 2026, en cours)
-Le site public a été redessiné en prenant exemple sur [Veep](https://veeep.surge.sh/) (autre produit 41DEVS) : **on reprend ses formes, pas ses couleurs ni sa police**. Bayo garde son vert, sa terracotta, ses neutres sable et ses polices.
+Le site public a été redessiné en prenant exemple sur [Veep](https://veeep.surge.sh/) (autre produit 41DEVS) : **on reprend ses formes, pas ses couleurs ni sa police**. Ekaaro garde son vert, sa terracotta, ses neutres sable et ses polices.
 - **Cartes** : blanches, rayon `rounded-card` (24 px), posées sur l'ombre `shadow-soft` **sans bordure** ; au survol, elles montent légèrement (`shadow-lift`).
 - **Boutons** : tous en **pilule** (y compris `CoreButton` en `md` et `lg`). Le bouton principal d'un héros ou d'un appel à l'action porte l'ombre verte `shadow-cta`.
 - **Titres de section** : grands (28 à 34 px, 40 à 64 px pour un héros), `font-extrabold`, avec **un mot ou un groupe de mots en vert** (`text-green-600`) : « Logements *à la nuit* », « Explorer *par ville* ».
 - **Puces de filtre** : pilules blanches à bordure ; la puce active est **vert foncé plein** (`bg-green-900 text-white`).
-- **Tuiles pastel** : `bg-tile-{green,clay,sky,sun,rose,sand}` avec leur encre `text-tile-…-ink`. Ce sont des teintes de la palette Bayo, pas des couleurs nouvelles.
-- **Rythme de page** : héros clair avec photos inclinées et étiquettes, section sombre (`bg-green-950`) « Sans Bayo / Avec Bayo », étapes numérotées sur pastilles pastel, bloc pêche (`bg-clay-50`) pour les propriétaires, pied de page sombre avec grand logo et filigrane.
-- **Ce qui nous distingue de Veep** (11/12/2026) : l'en-tête en île et la section « Pourquoi Bayo » en comparaison, décrits ci-dessous. (Un héros avec des photos glissées dans le titre a été essayé puis écarté : le héros reste celui aux photos inclinées.)
+- **Tuiles pastel** : `bg-tile-{green,clay,sky,sun,rose,sand}` avec leur encre `text-tile-…-ink`. Ce sont des teintes de la palette Ekaaro, pas des couleurs nouvelles.
+- **Rythme de page** : héros clair avec photos inclinées et étiquettes, section sombre (`bg-green-950`) « Sans Ekaaro / Avec Ekaaro », étapes numérotées sur pastilles pastel, bloc pêche (`bg-clay-50`) pour les propriétaires, pied de page sombre avec grand logo et filigrane.
+- **Ce qui nous distingue de Veep** (11/12/2026) : l'en-tête en île et la section « Pourquoi Ekaaro » en comparaison, décrits ci-dessous. (Un héros avec des photos glissées dans le titre a été essayé puis écarté : le héros reste celui aux photos inclinées.)
 - **En-tête : l'île** (`LayoutSiteHeader`). Une pilule **vert forêt** (`bg-green-950`, ombre `shadow-island`, liseré `ring-white/10` pour rester visible sur les sections sombres) qui flotte au-dessus de la page, centrée, sans barre pleine largeur. Elle porte toujours la recherche et change selon le moment, par des éléments qui s'ouvrent et se ferment en largeur (`LayoutIslandSlot`) :
   - **En haut de page** : logo, recherche, rubriques en liens (Explorer, Louer votre bien, Aide ; à partir de 1280 px), **un seul bouton d'action** crème à flèche terracotta (Se connecter ou Mon espace), puis le menu.
   - **Au défilement**, les rubriques et le texte du bouton d'action s'effacent ; la flèche reste.
   - **Le menu** s'ouvre en panneau vert déplié depuis la pilule (`im-island-open`) : rubriques en grand à gauche, compte à droite, langue et aide en pied.
   - **Sous `lg`**, la même île réduite : logo, résumé de recherche (ouvre la feuille de recherche) et avatar.
-- **« Pourquoi Bayo »** : deux cartes face à face, « Sans Bayo » (translucide, croix terracotta) et « Avec Bayo » (tuile verte, coches vertes). Sur grand écran, elles partagent leurs lignes (`grid-rows-subgrid`) pour que chaque crainte soit en face de sa réponse ; sur mobile, elles s'empilent. La colonne « Avec » ne promet que ce que l'application fait (pas de restitution de caution en ligne, #57).
+- **« Pourquoi Ekaaro »** : deux cartes face à face, « Sans Ekaaro » (translucide, croix terracotta) et « Avec Ekaaro » (tuile verte, coches vertes). Sur grand écran, elles partagent leurs lignes (`grid-rows-subgrid`) pour que chaque crainte soit en face de sa réponse ; sur mobile, elles s'empilent. La colonne « Avec » ne promet que ce que l'application fait (pas de restitution de caution en ligne, #57).
 - **Espaces locataire, pro et artisan** (grand écran), sur le modèle du tableau de bord organisateur de Veep : **barre latérale fixe** de 264 px (`LayoutSpaceSidebar`, fond `bg-clay-50`) avec la marque (« Pro », « Artisan », rien pour le locataire), une carte d'identité (le compte, ou l'équipe pour laquelle on agit), **une entrée par page** sur sa tuile pastel (l'entrée active devient une carte blanche) et le rappel de vérification en pied. Le locataire y a aussi un bouton « Chercher un logement ». À droite, une **barre de titre** collante (titre de 28 px, notifications, menu du compte), puis les rubriques de la page en **onglets soulignés**. Les pilules restent réservées aux **filtres** à l'intérieur des pages. Sous `lg`, rien ne change (tiroir « Menu », barre d'onglets du bas).
 - `/favoris` reste la page unique des favoris, mais un **locataire connecté** la voit dans son tableau de bord (layout choisi par un middleware de la page) ; visiteurs et propriétaires gardent la page publique.
 - **Chiffres clés** : tuiles pastel `DataStatTile` (intitulé en capitales, pictogramme dans une pastille blanche, valeur en grand), comme les Finances de Veep. Une teinte par chiffre, `compact` dans une colonne étroite. Ne jamais afficher un chiffre inconnu : « … » au chargement, « — » si la source a échoué. Les petits montants d'une carte (payé, reçu, retenu) passent en encadrés pastel sans bordure.
@@ -327,7 +327,7 @@ Pour les détails : `TEST-CASES.md` (bilan des tests), `BACKEND-ISSUES.md` (limi
 | [TEST-CASES.md](TEST-CASES.md) | Cas de test et bilan des problèmes d'UX connus. |
 | [INTEGRATION-TESTS.md](INTEGRATION-TESTS.md) | Journal d'intégration lot par lot (historique des décisions). |
 | [BACKEND-ISSUES.md](BACKEND-ISSUES.md) | Manques et bugs de l'API qui limitent certains écrans. |
-| `public/images/bayo/` | Logo, favicon, icône, filigrane (SVG). |
+| `public/images/ekaaro/` | Logo « maison au soleil levant » (toit et horizon crème, soleil terracotta, tuile vert forêt ; mot « ekaaro » en minuscules, Bricolage Grotesque 800), favicon, icône, filigrane (SVG). `public/images/logo.png` : la même icône en carré plein de 512 px (écran d'accueil du téléphone, image de partage). |
 | `public/images/hero/` | Images du bandeau d'accueil. |
 
 *Une question sur un parcours ? Le plus fiable est de le rejouer dans l'app avec un compte de test, puis de lire la page correspondante dans `app/pages/<espace>/`.*

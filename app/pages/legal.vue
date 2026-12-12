@@ -26,10 +26,10 @@ const SECTIONS = [
     "Nous enregistrons également les données d'usage nécessaires au fonctionnement du service : annonces consultées, séjours réservés, paiements et journaux de connexion."
   ] },
   { id: 'usage', heading: '2. Usage des informations', paras: [
-    "Vos données servent à mettre en relation locataires, propriétaires et artisans, à sécuriser les paiements et les cautions gardées par Bayo, et à répondre à nos obligations légales, notamment au titre de la Loi 2022-30."
+    "Vos données servent à mettre en relation locataires, propriétaires et artisans, à sécuriser les paiements et les cautions gardées par Ekaaro, et à répondre à nos obligations légales, notamment au titre de la Loi 2022-30."
   ] },
   { id: 'sequestre', heading: '3. Cautions et données financières', paras: [
-    'Les montants gardés par Bayo et les mouvements Mobile Money sont conservés de manière traçable et consultable par les deux parties concernées. Ces données ne sont jamais revendues à des tiers.'
+    'Les montants gardés par Ekaaro et les mouvements Mobile Money sont conservés de manière traçable et consultable par les deux parties concernées. Ces données ne sont jamais revendues à des tiers.'
   ] },
   { id: 'tiers', heading: '4. Partage avec des tiers', paras: [
     "Nous ne partageons vos données qu'avec les opérateurs de paiement, les autorités lorsque la loi l'exige, et les prestataires techniques strictement nécessaires au service, sous contrat de confidentialité."
@@ -41,7 +41,7 @@ const SECTIONS = [
     "Vous disposez d'un droit d'accès, de rectification et de suppression de vos données, ainsi que d'un droit d'opposition. Écrivez-nous pour exercer ces droits."
   ] },
   { id: 'cookies', heading: '7. Cookies', paras: [
-    "Bayo n'utilise que des cookies nécessaires au fonctionnement du site : des cookies de connexion, qui vous gardent connecté à votre compte, et des cookies de préférences, qui retiennent vos choix d'affichage (séjour ou location, bandeaux et messages déjà fermés). Quelques préférences d'affichage des espaces sont aussi gardées dans le stockage local de votre navigateur.",
+    "Ekaaro n'utilise que des cookies nécessaires au fonctionnement du site : des cookies de connexion, qui vous gardent connecté à votre compte, et des cookies de préférences, qui retiennent vos choix d'affichage (séjour ou location, bandeaux et messages déjà fermés). Quelques préférences d'affichage des espaces sont aussi gardées dans le stockage local de votre navigateur.",
     "Aucun cookie publicitaire ni de mesure d'audience n'est déposé. Vous pouvez supprimer ces cookies depuis les réglages de votre navigateur : vous serez alors déconnecté et vos préférences d'affichage reviendront à leur état par défaut."
   ] }
 ]
@@ -109,8 +109,8 @@ const contactLink = { path: '/contact', query: { sujet: 'Conditions et données 
             <h2 class="m-0 text-[16px] font-bold">Document en cours de rédaction</h2>
             <p class="mb-0 mt-1.5 text-[15px] leading-[1.6] text-[var(--text-muted)]">
               {{ docKey === 'conditions'
-                ? "Les conditions d'utilisation de Bayo seront publiées sur cette page. Pour toute question sur l'usage du service d'ici là, écrivez-nous."
-                : "Les mentions légales de Bayo (éditeur, hébergeur) seront publiées sur cette page. Pour toute question d'ici là, écrivez-nous." }}
+                ? "Les conditions d'utilisation d'Ekaaro seront publiées sur cette page. Pour toute question sur l'usage du service d'ici là, écrivez-nous."
+                : "Les mentions légales d'Ekaaro (éditeur, hébergeur) seront publiées sur cette page. Pour toute question d'ici là, écrivez-nous." }}
             </p>
             <div class="mt-4 flex flex-wrap gap-2.5">
               <NuxtLink :to="contactLink" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900 hover:border-green-600">

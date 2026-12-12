@@ -9,13 +9,13 @@ const search = ref('')
 <template>
   <div class="mx-auto max-w-[1240px] px-[26px] py-12">
     <header class="mb-14">
-      <p class="m-0 text-[13px] font-bold tracking-label uppercase text-[var(--text-faint)]">Bayo — Design System</p>
+      <p class="m-0 text-[13px] font-bold tracking-label uppercase text-[var(--text-faint)]">Ekaaro — Design System</p>
       <h1 class="mb-0 mt-2 font-display text-title-1 font-extrabold tracking-title-1 text-[var(--text-primary)]">
         Refonte moderne des interfaces immobilières
       </h1>
       <p class="mt-3 max-w-[620px] text-[16px] text-[var(--text-muted)]">
         Plateforme béninoise de gestion locative : Cotonou, FCFA, Mobile Money. La caution est gardée par
-        Bayo — chaque montant immobilisé est justifié à l'écran.
+        Ekaaro — chaque montant immobilisé est justifié à l'écran.
       </p>
     </header>
 
@@ -40,7 +40,7 @@ const search = ref('')
           <CoreBadge tone="ok" bordered>✓ Propriétaire vérifié</CoreBadge>
           <CoreBadge tone="danger">En retard</CoreBadge>
           <CoreBadge tone="warn">À modérer</CoreBadge>
-          <CoreBadge tone="info">Gardée par Bayo</CoreBadge>
+          <CoreBadge tone="info">Gardée par Ekaaro</CoreBadge>
           <CoreBadge>Brouillon</CoreBadge>
         </div>
         <div class="flex flex-wrap items-center gap-7 pt-2">
@@ -91,7 +91,7 @@ const search = ref('')
           Votre loyer de septembre, 75 000 FCFA, était dû le 5 septembre.
         </FeedbackAlertBanner>
         <FeedbackEscrowNotice amount="Dont 13 662 FCFA retenus en garantie">
-          Ces fonds sont gardés par Bayo : ni vous ni le locataire ne pouvez y toucher
+          Ces fonds sont gardés par Ekaaro : ni vous ni le locataire ne pouvez y toucher
           pendant le bail. Ils sont libérés à l'état des lieux de sortie.
         </FeedbackEscrowNotice>
         <FeedbackStepper :steps="['Dossier', 'État des lieux', 'Signature', 'Paiement']" :current="stepperCurrent" />

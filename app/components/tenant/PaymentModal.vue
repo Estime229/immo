@@ -71,7 +71,7 @@ function onAmountInput(e: Event) {
 }
 async function submitRecharge() {
   if (rechargeError.value || !amountNum.value) return
-  const outcome = await pay.momo.pay(amountNum.value, 'Recharge du portefeuille Bayo')
+  const outcome = await pay.momo.pay(amountNum.value, 'Recharge du portefeuille Ekaaro')
   if (outcome === 'done') pay.wallet.reload()
 }
 async function checkRechargeAgain() {
@@ -133,11 +133,11 @@ const title = computed(() => {
           <WalletInconsistencyNote compact />
           <template v-if="pay.walletReady">
             <p v-if="!pay.needsMomo" class="mb-0 mt-3 text-[15px] leading-[1.55] text-[var(--text-muted)]">
-              Pris sur votre portefeuille Bayo : il vous restera <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(pay.wallet.spendable - rentAmount) }}</span>.
+              Pris sur votre portefeuille Ekaaro : il vous restera <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(pay.wallet.spendable - rentAmount) }}</span>.
             </p>
             <template v-else>
               <p v-if="pay.split.fromWallet > 0" class="mb-0 mt-3 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[15px] leading-[1.5] text-info-fg-deep">
-                <span class="font-mono font-bold">{{ formatFcfa(pay.split.fromWallet) }}</span> déjà sur votre portefeuille Bayo sont utilisés. Reste à payer : <span class="font-mono font-bold">{{ formatFcfa(pay.split.toCharge) }}</span>.
+                <span class="font-mono font-bold">{{ formatFcfa(pay.split.fromWallet) }}</span> déjà sur votre portefeuille Ekaaro sont utilisés. Reste à payer : <span class="font-mono font-bold">{{ formatFcfa(pay.split.toCharge) }}</span>.
               </p>
               <WalletMomoPicker
                 v-model:gateway-id="pay.momo.selectedGatewayId"
@@ -174,7 +174,7 @@ const title = computed(() => {
       <div v-else-if="pay.step === 'settle-failed'" class="py-1 text-center">
         <p class="m-0 text-[18px] font-bold">Le loyer n'est pas encore réglé</p>
         <p v-if="momoArrived" class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
-          Votre paiement Mobile Money est bien arrivé sur votre portefeuille Bayo. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.
+          Votre paiement Mobile Money est bien arrivé sur votre portefeuille Ekaaro. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.
         </p>
         <p class="mx-auto mb-0 mt-2.5 max-w-[350px] text-[14px] font-semibold text-danger-fg">{{ pay.error }}</p>
       </div>

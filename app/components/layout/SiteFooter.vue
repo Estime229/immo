@@ -26,7 +26,7 @@ const FOOTER_COLUMNS = [
     ]
   },
   {
-    title: 'Bayo',
+    title: 'Ekaaro',
     links: [
       { to: '/contact', label: 'Nous contacter' },
       { to: { path: '/legal', query: { doc: 'conditions' } }, label: "Conditions d'utilisation" },
@@ -50,18 +50,18 @@ const year = new Date().getFullYear()
   <!-- Pied de page sur le modèle de Veep : grand logo, titres de colonnes en capitales, filigrane plein. -->
   <footer class="relative mt-[72px] overflow-hidden bg-green-950">
     <div class="pointer-events-none absolute inset-x-0 -bottom-[4.5vw] flex select-none justify-center" aria-hidden="true">
-      <span class="font-display font-extrabold leading-[.8] tracking-[-.05em] text-white/[.045]" style="font-size: 21vw">Bayo</span>
+      <span class="font-display font-extrabold leading-[.8] tracking-[-.05em] text-white/[.045]" style="font-size: 21vw">ekaaro</span>
     </div>
 
     <div class="relative mx-auto max-w-[1240px] px-[26px] pt-14">
       <div class="flex flex-col gap-6 border-b border-white/[.12] pb-10 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-3.5">
           <img src="/images/logo.png" alt="" class="h-12 w-12 rounded-[13px]" width="48" height="48">
-          <span class="font-display text-[44px] font-extrabold leading-none tracking-[-.045em] text-white">Bayo</span>
+          <span class="font-display text-[44px] font-extrabold leading-none tracking-[-.045em] text-white">ekaaro</span>
         </div>
         <div class="flex w-fit items-center gap-2.5 rounded-pill bg-white/[.08] px-4 py-2.5">
           <ShieldCheck class="h-[18px] w-[18px] text-clay-300" :stroke-width="2" />
-          <span class="text-[14px] font-bold text-white/90">Caution gardée par Bayo pendant tout le bail</span>
+          <span class="text-[14px] font-bold text-white/90">Caution gardée par Ekaaro pendant tout le bail</span>
         </div>
       </div>
 
@@ -89,7 +89,7 @@ const year = new Date().getFullYear()
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-[18px] pb-[30px] pt-14 md:pb-[13vw]">
-        <p class="m-0 text-[14px] font-bold text-white/60">© {{ year }} Bayo · Tous droits réservés</p>
+        <p class="m-0 text-[14px] font-bold text-white/60">© {{ year }} Ekaaro · Tous droits réservés</p>
         <div class="flex flex-wrap items-center gap-6">
           <NuxtLink :to="{ path: '/legal', query: { doc: 'mentions' } }" class="text-[14px] text-white/60 transition-colors hover:text-white">Mentions légales</NuxtLink>
           <NuxtLink :to="{ path: '/legal', query: { doc: 'confidentialite' } }" class="text-[14px] text-white/60 transition-colors hover:text-white">Confidentialité</NuxtLink>

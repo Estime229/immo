@@ -10,10 +10,10 @@ import { errorText } from '~/utils/apiErrors'
  * (restitution pas encore gérée, voir locataire/wallet.vue).
  */
 const STEPS = [
-  { tone: 'bg-tile-clay text-tile-clay-ink', icon: BadgeCheck, title: 'Vous faites vérifier votre compte', text: "Pièce d'identité et justificatifs (titre de propriété recommandé). L'équipe Bayo les examine : la publication s'ouvre une fois le compte validé." },
+  { tone: 'bg-tile-clay text-tile-clay-ink', icon: BadgeCheck, title: 'Vous faites vérifier votre compte', text: "Pièce d'identité et justificatifs (titre de propriété recommandé). L'équipe Ekaaro les examine : la publication s'ouvre une fois le compte validé." },
   { tone: 'bg-tile-green text-tile-green-ink', icon: House, title: 'Vous publiez', text: 'Photos, loyer, caution et conditions de chaque logement, proposé en location au mois ou en séjour à la nuit. Votre vitrine publique regroupe vos annonces.' },
   { tone: 'bg-tile-sky text-tile-sky-ink', icon: UserRound, title: 'Vous choisissez', text: "Demandes de visite et candidatures viennent de locataires dont l'identité a été vérifiée. Vous acceptez, proposez un autre horaire ou refusez." },
-  { tone: 'bg-tile-sun text-tile-sun-ink', icon: ClipboardCheck, title: 'Vous encaissez', text: 'Bail et état des lieux signés dans l\'application. Le loyer, payé depuis le portefeuille du locataire, arrive sur votre solde Bayo, retirable vers Mobile Money.' }
+  { tone: 'bg-tile-sun text-tile-sun-ink', icon: ClipboardCheck, title: 'Vous encaissez', text: 'Bail et état des lieux signés dans l\'application. Le loyer, payé depuis le portefeuille du locataire, arrive sur votre solde Ekaaro, retirable vers Mobile Money.' }
 ]
 
 /**
@@ -21,7 +21,7 @@ const STEPS = [
  * jamais un volume ou un taux qu'on ne peut pas prouver.
  */
 const PROMISES = [
-  { value: 'Caution', label: 'gardée par Bayo pendant le bail' },
+  { value: 'Caution', label: 'gardée par Ekaaro pendant le bail' },
   { value: 'Loyers', label: 'encaissés par Mobile Money' },
   { value: 'Bail', label: 'et état des lieux signés en ligne' },
   { value: 'Locataires', label: 'à l’identité vérifiée' }
@@ -45,10 +45,10 @@ const MOCK_PILLS = ['bg-tile-green', 'bg-tile-sun', 'bg-tile-sky']
  */
 const showSampleReviews = import.meta.dev
 const SAMPLE_REVIEWS = [
-  { name: 'Rodrigue A.', place: 'Cotonou', quote: "Le loyer arrive sur mon solde Bayo et je le retire vers Mobile Money depuis l'application. Je ne passe plus chez le locataire en fin de mois." },
+  { name: 'Rodrigue A.', place: 'Cotonou', quote: "Le loyer arrive sur mon solde Ekaaro et je le retire vers Mobile Money depuis l'application. Je ne passe plus chez le locataire en fin de mois." },
   { name: 'Fifamè D.', place: 'Abomey-Calavi', quote: "L'état des lieux signé avec photos m'a évité une dispute à la sortie : tout était déjà écrit, et signé des deux côtés." },
   { name: 'Ismaël K.', place: 'Parakou', quote: 'Mes studios proposés en séjour se réservent en ligne. Je vois les dates prises sans passer dix coups de fil.' },
-  { name: 'Mariam S.', place: 'Ouidah', quote: "La caution est chez Bayo : le locataire est rassuré, et je n'ai plus à justifier où elle se trouve." },
+  { name: 'Mariam S.', place: 'Ouidah', quote: "La caution est chez Ekaaro : le locataire est rassuré, et je n'ai plus à justifier où elle se trouve." },
   { name: 'Agence Les Cocotiers', place: 'Porto-Novo', quote: "Les candidats ont déjà fait vérifier leur identité. On choisit plus vite, et sans mauvaise surprise." }
 ]
 const SAMPLE_REVIEW_STATS = { landlords: 120, rating: '4,8' }
@@ -57,7 +57,7 @@ const REVIEW_COLORS = ['var(--color-clay-500)', 'var(--color-green-700)', 'var(-
 
 /** Exemple chiffré, étiqueté comme tel : caution de 2 mois (valeur par défaut d'une annonce) sur un loyer de 75 000 F. */
 const ESCROW_FLOW = [
-  { when: 'Caution et avance', amount: '150 000 F', text: "Une fois le bail signé des deux côtés, le locataire paie la caution et l'avance : la caution est versée à Bayo, pas à vous.", locked: true },
+  { when: 'Caution et avance', amount: '150 000 F', text: "Une fois le bail signé des deux côtés, le locataire paie la caution et l'avance : la caution est versée à Ekaaro, pas à vous.", locked: true },
   { when: 'Pendant le bail', amount: '150 000 F', text: "Ni vous ni le locataire n'y avez accès. Le montant est visible des deux côtés.", locked: true },
   { when: 'Fin du bail', amount: null, text: "La restitution n'est pas encore gérée dans l'application. Pour une fin de bail, écrivez-nous.", locked: false }
 ]
@@ -111,7 +111,7 @@ async function becomeLandlord() {
           Louez votre bien, <span class="text-green-600">encaissez</span> en Mobile Money
         </h1>
         <p class="mx-auto mb-0 mt-5 max-w-[520px] text-pretty text-[16px] leading-[1.6] text-[var(--text-secondary)] md:text-[17.5px]">
-          Annonces, visites, candidatures, bail et état des lieux signés en ligne : tout se gère depuis votre espace, et la caution reste chez Bayo.
+          Annonces, visites, candidatures, bail et état des lieux signés en ligne : tout se gère depuis votre espace, et la caution reste chez Ekaaro.
         </p>
 
         <div class="mt-8 flex flex-col items-center">
@@ -125,7 +125,7 @@ async function becomeLandlord() {
             <button v-else-if="ctaKind === 'switch'" type="button" class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03] disabled:opacity-60" :disabled="switching" @click="becomeLandlord">
               {{ switching ? 'Ouverture de l\'espace…' : 'Passer en espace propriétaire' }}<ArrowRight v-if="!switching" class="h-[18px] w-[18px]" :stroke-width="2.2" />
             </button>
-            <NuxtLink :to="{ path: '/contact', query: { sujet: 'Publier un bien sur Bayo' } }" class="inline-flex items-center rounded-pill border border-[var(--border-default)] bg-white px-7 py-3.5 text-[16px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700">
+            <NuxtLink :to="{ path: '/contact', query: { sujet: 'Publier un bien sur Ekaaro' } }" class="inline-flex items-center rounded-pill border border-[var(--border-default)] bg-white px-7 py-3.5 text-[16px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700">
               Nous contacter
             </NuxtLink>
           </div>
@@ -148,7 +148,7 @@ async function becomeLandlord() {
             <div class="hidden w-[200px] flex-none bg-sand-100 p-4 sm:block">
               <div class="flex items-center gap-2">
                 <img src="/images/logo.png" alt="" class="h-6 w-6 rounded-[7px]" width="24" height="24">
-                <span class="font-display text-[16px] font-extrabold tracking-[-.03em] text-green-900">Bayo</span>
+                <span class="font-display text-[16px] font-extrabold tracking-[-.03em] text-green-900">ekaaro</span>
               </div>
               <div class="mt-5 space-y-1">
                 <div v-for="n in MOCK_NAV" :key="n.label" class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12.5px] font-bold" :class="n.active ? 'bg-tile-green text-green-800' : 'text-[var(--text-muted)]'">
@@ -204,7 +204,7 @@ async function becomeLandlord() {
         <p class="m-0 text-[13px] font-extrabold uppercase tracking-[.08em] text-clay-700">Séquestre</p>
         <h2 class="mb-0 mt-2 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-.035em] text-[var(--text-primary)] md:text-[34px]">Où va <span class="text-clay-500">la caution</span></h2>
         <p class="mb-7 mt-3 max-w-[640px] text-[15.5px] leading-[1.6] text-[var(--text-secondary)]">
-          <span class="font-bold">Exemple</span> : loyer de <span class="font-mono">75 000 F</span>, caution de 2 mois. Sur Bayo, une annonce ne peut pas demander plus de 3 mois de caution.
+          <span class="font-bold">Exemple</span> : loyer de <span class="font-mono">75 000 F</span>, caution de 2 mois. Sur Ekaaro, une annonce ne peut pas demander plus de 3 mois de caution.
         </p>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div v-for="e in ESCROW_FLOW" :key="e.when" class="rounded-card bg-white p-5.5 shadow-soft">
@@ -229,7 +229,7 @@ async function becomeLandlord() {
           <h2 class="m-0 font-display text-[18px] font-bold tracking-[-.02em]">Tarifs</h2>
           <p class="mb-0 mt-1 text-[15px] leading-[1.55] text-[var(--text-muted)]">Les conditions tarifaires pour les propriétaires ne sont pas encore publiées sur le site. Écrivez-nous pour les connaître avant de publier.</p>
         </div>
-        <NuxtLink :to="{ path: '/contact', query: { sujet: 'Publier un bien sur Bayo' } }" class="inline-flex flex-none items-center justify-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-5 py-2.5 text-[14px] font-bold text-sand-900 transition-colors hover:border-green-600 hover:text-green-700">
+        <NuxtLink :to="{ path: '/contact', query: { sujet: 'Publier un bien sur Ekaaro' } }" class="inline-flex flex-none items-center justify-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-5 py-2.5 text-[14px] font-bold text-sand-900 transition-colors hover:border-green-600 hover:text-green-700">
           Demander les tarifs<ArrowRight class="h-4 w-4" :stroke-width="2" />
         </NuxtLink>
       </div>
@@ -237,7 +237,7 @@ async function becomeLandlord() {
 
     <!-- Avis de propriétaires : cartes qui défilent en continu (pause au survol, figées si l'utilisateur réduit les animations) -->
     <section v-reveal v-if="showSampleReviews" class="pt-16 md:pt-24" aria-labelledby="avis-titre">
-      <h2 id="avis-titre" class="mx-auto mb-0 mt-0 max-w-[1240px] px-[26px] text-center font-display text-[28px] font-extrabold tracking-[-.035em] md:text-[38px]">Ils louent déjà <span class="text-green-600">avec Bayo</span></h2>
+      <h2 id="avis-titre" class="mx-auto mb-0 mt-0 max-w-[1240px] px-[26px] text-center font-display text-[28px] font-extrabold tracking-[-.035em] md:text-[38px]">Ils louent déjà <span class="text-green-600">avec Ekaaro</span></h2>
       <div class="mt-8 overflow-hidden motion-reduce:overflow-x-auto">
         <div class="flex w-max animate-[im-marquee_55s_linear_infinite] py-3 hover:[animation-play-state:paused] motion-reduce:animate-none motion-reduce:px-[26px]">
           <div

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Champ texte Bayo — fond crème, bordure sable, jamais de fond blanc pur. */
+/** Champ texte Ekaaro — fond crème, bordure sable, jamais de fond blanc pur. */
 interface InputProps {
   label?: string
   hint?: string

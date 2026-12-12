@@ -15,21 +15,21 @@ const GUIDE = [
   {
     icon: ShieldCheck,
     title: 'Retenue de garantie',
-    text: "Ne vous déplacez pas avant le paiement via Bayo. La part retenue vous est versée à la fin de la garantie, qui démarre quand vous marquez l'intervention terminée.",
+    text: "Ne vous déplacez pas avant le paiement via Ekaaro. La part retenue vous est versée à la fin de la garantie, qui démarre quand vous marquez l'intervention terminée.",
     to: '/artisan/planning',
     link: 'À faire'
   },
   {
     icon: Scale,
     title: 'Litige et partage',
-    text: "Pendant la garantie, un problème signalé gèle la part retenue. Chacun propose un partage ; sans accord, l'équipe Bayo peut trancher.",
+    text: "Pendant la garantie, un problème signalé gèle la part retenue. Chacun propose un partage ; sans accord, l'équipe Ekaaro peut trancher.",
     to: '/contact?sujet=Probl%C3%A8me%20de%20paiement',
-    link: 'Contacter Bayo'
+    link: 'Contacter Ekaaro'
   },
   {
     icon: Wallet,
     title: 'Retraits',
-    text: "Votre solde se retire vers Mobile Money depuis Facturation, dès 500 FCFA. Bayo valide chaque retrait avant le virement.",
+    text: "Votre solde se retire vers Mobile Money depuis Facturation, dès 500 FCFA. Ekaaro valide chaque retrait avant le virement.",
     to: '/artisan/facturation',
     link: 'Facturation'
   },

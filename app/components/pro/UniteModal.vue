@@ -291,7 +291,7 @@ function close() {
         <FormsInput v-model="avanceMonths" label="Avance (mois)" type="number" mono />
         <FormsMoneyInput v-model="fraisDossier" label="Frais de dossier" />
       </div>
-      <p v-if="hasMonthly" class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">Loi 2022-30 : caution et avance plafonnées à 3 mois chacune. Les frais de dossier ne passent pas par Bayo : le locataire vous les règle directement.</p>
+      <p v-if="hasMonthly" class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">Loi 2022-30 : caution et avance plafonnées à 3 mois chacune. Les frais de dossier ne passent pas par Ekaaro : le locataire vous les règle directement.</p>
 
       <p v-if="(showFormError && formError) || errorMessage" class="mb-0 mt-3.5 text-[14px] font-semibold text-danger-fg">{{ errorMessage || formError }}</p>
     </template>

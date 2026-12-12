@@ -47,11 +47,11 @@ async function confirm() {
 <template>
   <CoreModal :open="true" :title="mode === 'host' ? 'Annuler ce séjour' : 'Annuler mon séjour'" width="480px" :dirty="!!reason" @close="emit('close')">
     <p v-if="mode === 'tenant'" class="mb-3 mt-0 rounded-md px-3.5 py-3 text-[15px] leading-[1.55]" :class="tenantRule === 'full' ? 'bg-ok-bg text-green-900' : 'bg-warn-bg text-warn-fg'">
-      <template v-if="tenantRule === 'full'">L'arrivée est dans plus de 48 h : vous serez <strong>remboursé en totalité</strong> sur votre portefeuille Bayo.</template>
-      <template v-else>L'arrivée est dans moins de 48 h : <strong>la première nuit revient au propriétaire</strong>, le reste est remboursé sur votre portefeuille Bayo.</template>
+      <template v-if="tenantRule === 'full'">L'arrivée est dans plus de 48 h : vous serez <strong>remboursé en totalité</strong> sur votre portefeuille Ekaaro.</template>
+      <template v-else>L'arrivée est dans moins de 48 h : <strong>la première nuit revient au propriétaire</strong>, le reste est remboursé sur votre portefeuille Ekaaro.</template>
     </p>
     <p v-else class="mb-3 mt-0 rounded-md bg-warn-bg px-3.5 py-3 text-[15px] leading-[1.55] text-warn-fg">
-      {{ guestName || 'Le locataire' }} sera <strong>remboursé à 100 %</strong>. Le montant est repris sur votre portefeuille Bayo (et sur le montant retenu par Bayo jusqu'au départ), puis les dates sont libérées.
+      {{ guestName || 'Le locataire' }} sera <strong>remboursé à 100 %</strong>. Le montant est repris sur votre portefeuille Ekaaro (et sur le montant retenu par Ekaaro jusqu'au départ), puis les dates sont libérées.
     </p>
     <label class="block text-[14px] font-bold">{{ mode === 'host' ? 'Motif (obligatoire)' : 'Motif (facultatif)' }}
       <textarea v-model="reason" rows="3" maxlength="500" class="mt-1.5 w-full rounded-md border border-[var(--border-default)] bg-white px-3 py-2.5 text-[16px] font-normal outline-none focus:border-green-600" :placeholder="mode === 'host' ? 'Ex. : travaux imprévus' : 'Ex. : changement de programme'" />

@@ -38,8 +38,8 @@ defineProps<{
   <aside class="fixed inset-y-0 left-0 z-30 w-[264px] border-r border-[var(--border-subtle)] bg-clay-50">
     <div class="flex h-full flex-col overflow-y-auto px-4 pb-5">
       <NuxtLink to="/" class="flex h-[76px] flex-none items-center gap-2.5 px-1.5">
-        <img src="/images/logo.png" alt="Bayo" class="h-9 w-9 rounded-[10px]" width="36" height="36">
-        <span class="font-display text-[24px] font-extrabold tracking-[-.03em] text-green-900">Bayo</span>
+        <img src="/images/logo.png" alt="Ekaaro" class="h-9 w-9 rounded-[10px]" width="36" height="36">
+        <span class="font-display text-[24px] font-extrabold tracking-[-.03em] text-green-900">ekaaro</span>
         <span v-if="brand" class="rounded-pill bg-white px-2.5 py-1 text-[12px] font-black uppercase tracking-[.06em] text-clay-700 shadow-soft">{{ brand }}</span>
       </NuxtLink>
 

@@ -77,7 +77,7 @@ const resumeError = ref('')
  * dernière étape) : gardés dans la session de l'onglet pour survivre à un rechargement.
  */
 function draftKey(id: string) {
-  return `bayo-ajouter-${id}`
+  return `ekaaro-ajouter-${id}`
 }
 interface UnitDraft { step: number; rentalChoice: RentalChoice; monthlyPrice: string; nightlyPrice: string; unitTypeId: string; unitName: string }
 /** Pendant la reprise, les champs se remplissent un à un : ne pas écraser le brouillon avec un état partiel. */
@@ -646,8 +646,8 @@ const summary = computed(() => {
             <p class="m-0 font-bold text-[var(--text-primary)]">{{ name.trim() || defaultNames.property }}</p>
             <p class="m-0"><span class="font-mono">{{ summary || 'Prix à renseigner' }}</span><template v-if="photos.length"> · {{ photos.length }} photo{{ photos.length > 1 ? 's' : '' }}</template></p>
             <ul class="mb-0 mt-2 list-disc pl-5">
-              <li v-if="hasMonthly">Caution : <strong>{{ cautionMonths || 0 }} mois</strong> de loyer, gardée par Bayo · avance : <strong>{{ avanceMonths || 0 }} mois</strong><template v-if="Number(fraisDossier) > 0"> · frais de dossier : <span class="font-mono">{{ formatFcfa(Number(fraisDossier)) }}</span></template></li>
-              <li v-if="hasNightly">Séjours : <template v-if="Number(bookingRetentionPercentage) > 0"><span class="font-mono">{{ bookingRetentionPercentage }} %</span> retenus par Bayo jusqu'au départ</template><template v-else>payés en entier à la réservation</template></li>
+              <li v-if="hasMonthly">Caution : <strong>{{ cautionMonths || 0 }} mois</strong> de loyer, gardée par Ekaaro · avance : <strong>{{ avanceMonths || 0 }} mois</strong><template v-if="Number(fraisDossier) > 0"> · frais de dossier : <span class="font-mono">{{ formatFcfa(Number(fraisDossier)) }}</span></template></li>
+              <li v-if="hasNightly">Séjours : <template v-if="Number(bookingRetentionPercentage) > 0"><span class="font-mono">{{ bookingRetentionPercentage }} %</span> retenus par Ekaaro jusqu'au départ</template><template v-else>payés en entier à la réservation</template></li>
             </ul>
           </div>
 
@@ -662,10 +662,10 @@ const summary = computed(() => {
                 <FormsInput v-model="avanceMonths" label="Avance (mois)" type="number" mono />
                 <FormsMoneyInput v-model="fraisDossier" label="Frais de dossier" />
               </div>
-              <p class="mb-0 mt-2 text-[14px] text-[var(--text-muted)]">La loi 2022-30 plafonne la caution et l'avance à 3 mois de loyer chacune. La caution est gardée par Bayo, jamais versée au propriétaire. Les frais de dossier ne passent pas par Bayo : le locataire vous les règle directement.</p>
+              <p class="mb-0 mt-2 text-[14px] text-[var(--text-muted)]">La loi 2022-30 plafonne la caution et l'avance à 3 mois de loyer chacune. La caution est gardée par Ekaaro, jamais versée au propriétaire. Les frais de dossier ne passent pas par Ekaaro : le locataire vous les règle directement.</p>
             </div>
             <div v-if="hasNightly">
-              <FormsInput v-model="bookingRetentionPercentage" label="Retenue de garantie sur les séjours (%)" type="number" mono placeholder="0" hint="Gardée par Bayo jusqu'au départ du voyageur, puis versée." class="sm:max-w-[320px]" />
+              <FormsInput v-model="bookingRetentionPercentage" label="Retenue de garantie sur les séjours (%)" type="number" mono placeholder="0" hint="Gardée par Ekaaro jusqu'au départ du voyageur, puis versée." class="sm:max-w-[320px]" />
               <div class="mt-3.5 rounded-md border border-[var(--border-subtle)] bg-white p-4">
                 <FormsToggle v-model="requiresBookingInventory" label="Exiger un état des lieux à l'arrivée" hint="La retenue n'est versée qu'une fois l'état des lieux d'arrivée fait." />
               </div>
