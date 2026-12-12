@@ -2,7 +2,9 @@
 
 Relevés par l'équipe frontend en testant la plateforme contre l'API de production (`https://immo-b89b.onrender.com/v1/api`). Chaque point a été reproduit en direct (curl ou navigateur) et, quand c'était possible, confirmé dans le code de `back-end-api-immo-app`. Le détail de chaque constat se trouve dans `INTEGRATION-TESTS.md` (numéro de lot indiqué).
 
-Mis à jour le 06/10/2026. Lot 56 (28/09/2026) puis **correctifs backend groupés** (05-06/10/2026, branche `fix/corrections-tests-front`, détail en bas de fichier). Statut : **ouvert** sauf mention contraire.
+Mis à jour le 11/12/2026. Lot 56 (28/09/2026), puis **correctifs backend groupés** (05-06/10/2026, branche `fix/corrections-tests-front`, détail en bas de fichier), puis **relecture de la doc de l'API** (11/12/2026, voir « Relecture de la doc de l'API » en bas de fichier). Statut : **ouvert** sauf mention contraire.
+
+Les statuts marqués « d'après la doc API » viennent de la doc Swagger de l'API de développement (`https://jorgo-immo-dev-api.duckdns.org/docs/v1-json`). Ils n'ont pas encore été rejoués en direct, et rien ne dit qu'ils sont déjà en production.
 
 **Légende de gravité** — 🔴 bloquant ou faille · 🟠 données incohérentes ou fonction manquante importante · 🟡 contrat d'API ou confort.
 
@@ -14,7 +16,7 @@ Mis à jour le 06/10/2026. Lot 56 (28/09/2026) puis **correctifs backend groupé
 |---|---|---|---|---|
 | 1 | 🔴 | Aucun email OTP envoyé en production — **en partie corrigé** (06/10/2026) : code aligné (`email-otp.provider` cohérent avec `EmailService`) ; en prod, aucun fournisseur email n'est encore configuré — reste une action d'infra (clé Resend/SMTP) | `POST /auth/request-otp` | 44 |
 | 2 | 🔴 | Code `000000` accepté en production — **en partie corrigé** (06/10/2026) : avertissement ajouté au démarrage si le contournement est actif hors local ; aucune exception levée (choix volontaire : la prod s'en sert encore pour les tests) | `POST /auth/verify-otp` | 44 |
-| 3 | 🔴 | Limite anti-spam OTP probablement commune à tous les utilisateurs | `request-otp`, `verify-otp` | 44 |
+| 3 | 🔴 | Limite anti-spam OTP probablement commune à tous les utilisateurs — **en partie corrigé** (11/12/2026, d'après la doc API) : `verify-otp` est limité à 5 essais / 10 min **par email** (plus par IP) ; la doc ne dit rien de la limite de `request-otp` | `request-otp`, `verify-otp` | 44 |
 | 4 | ✅ | ~~Invitation d'équipe en 500 après écriture ; jeton perdu, personne ne peut rejoindre (cause trouvée)~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /team/invite` | I2, 40, 53 |
 | 5 | ✅ | ~~Suppression d'un bien/logement occupé acceptée~~ — corrigé (06/10/2026, correctifs backend groupés) | `DELETE /property/:id`, `DELETE /property/:pid/units/:uid` | 45 |
 | 6 | 🟠 | Impossible de retirer une annonce de la recherche — décision produit : non traité dans ce lot (06/10/2026) | `GET /property/search` | 45 |
@@ -24,7 +26,7 @@ Mis à jour le 06/10/2026. Lot 56 (28/09/2026) puis **correctifs backend groupé
 | 10 | ✅ | ~~Équipements enregistrés mais jamais renvoyés au public~~ — corrigé (06/10/2026, correctifs backend groupés) | `GET /property/:id`, `GET /property/search` | 45 |
 | 11 | ✅ | ~~Écritures réussies malgré une réponse 500 (cause trouvée : email envoyé après l'enregistrement)~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /visits`, `PATCH /visits/:id/confirm` · `reject` · `cancel` | 40, 48 |
 | 12 | ✅ | ~~Premier paiement en échec si le wallet n'a jamais été lu~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /payment/verify-return` | 40 |
-| 13 | 🟠 | Pas de filtre « à la nuit / au mois » dans la recherche | `GET /property/search` | 41, 42 |
+| 13 | ✅ | ~~Pas de filtre « à la nuit / au mois » dans la recherche~~ — corrigé (11/12/2026, d'après la doc API) : paramètre `rental_mode=nightly\|monthly`, et `nightly_price` / `monthly_price` sur chaque unité ; branché côté front le 11/12/2026 | `GET /property/search` | 41, 42 |
 | 14 | ✅ | ~~Aucun endpoint pour enregistrer le téléphone après l'OTP~~ — corrigé (06/10/2026, correctifs backend groupés) | `/onboarding/draft`, `/user/update` | 44 |
 | 15 | ✅ | ~~`PATCH /promo-codes/:id` exige `id` dans le corps~~ — corrigé (06/10/2026, correctifs backend groupés) | `PATCH /promo-codes/:id` | IP (promo), revérifié 26/09 |
 | 16 | ✅ | ~~Doublons IFU/RCCM renvoyés en 403 au lieu de 409~~ — corrigé (06/10/2026, correctifs backend groupés) | `PATCH /profile/me` | 44 |
@@ -36,12 +38,12 @@ Mis à jour le 06/10/2026. Lot 56 (28/09/2026) puis **correctifs backend groupé
 | 22 | ✅ | ~~Devise « EUR » dans une notification~~ — corrigé (06/10/2026, correctifs backend groupés) | notifications de paiement | 40 |
 | 23 | ✅ | ~~`instructions.fr` du mode `redirect` rédigé pour un développeur~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /payment/checkout` | 8 |
 | 24 | 🟡 | Ni disponibilités d'artisan, ni date d'intervention — décision produit : non traité dans ce lot (06/10/2026) | — | 38, 54 |
-| 25 | 🟡 | Annulation d'une réservation courte durée confirmée non gérée | bookings | 40 |
+| 25 | ✅ | ~~Annulation d'une réservation courte durée confirmée non gérée~~ — corrigé (11/12/2026, d'après la doc API) : le voyageur annule avec remboursement sur son portefeuille (100 % jusqu'à 48 h avant l'arrivée), l'hôte avec `cancel-by-host` (remboursement intégral, motif obligatoire) ; déjà utilisé par le front | `PATCH /bookings/:id/cancel`, `PATCH /bookings/:id/cancel-by-host` | 40 |
 | 26 | ✅ | ~~Contexte d'équipe : `switch-context` ne renvoie pas une paire de jetons exploitable~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /auth/switch-context` | socle, I2 |
 | 27 | ✅ | ~~Liste d'attente : les inscrits ne sont jamais prévenus~~ — corrigé (06/10/2026, correctifs backend groupés) | `UnitWaitlistService.notifyWaitlist` | 46 |
 | 28 | ✅ | ~~Calendrier : ni l'id ni le motif d'un blocage ne sont relisibles~~ — corrigé (06/10/2026, correctifs backend groupés) | `GET /units/:id/availability` | 46 |
 | 29 | 🟡 | Deux sources de vérité pour le prix (prix de base / grille tarifaire) | `units.price`, `unit_pricing` | 46 |
-| 30 | 🟡 | Pas d'endpoint de devis pour une réservation | bookings | 46 |
+| 30 | ✅ | ~~Pas d'endpoint de devis pour une réservation~~ — corrigé (11/12/2026, d'après la doc API) : devis public, même calcul et mêmes refus que `POST /bookings`, sans option de 15 min ; déjà utilisé par le front | `GET /units/:id/quote` | 46 |
 | 31 | ✅ | ~~Tarif à 0 F ou décimal accepté ; message 409 avec le code brut~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST/PATCH /units/:id/pricing` | 46 |
 | 32 | ✅ | ~~Tarifs réservés au propriétaire, pas à l'équipe~~ — corrigé (06/10/2026, correctifs backend groupés) | `UnitPricingService.assertOwner` | 46 |
 | 33 | ✅ | ~~Un logement occupé peut être proposé à une demande~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /housing-requests/:id/respond` | 47 |
@@ -70,29 +72,29 @@ Mis à jour le 06/10/2026. Lot 56 (28/09/2026) puis **correctifs backend groupé
 | 56 | ✅ | ~~État des lieux réécrit après la signature de l'autre partie~~ — corrigé (06/10/2026, correctifs backend groupés) | `PATCH /inventories/:id` | 50 |
 | 57 | 🟠 | Aucune restitution de la caution (ni de l'avance, ni du prépayé) — décision produit : non traité dans ce lot (06/10/2026) | `terminate`, `cancel-unpaid` | 50 |
 | 58 | ✅ | ~~Un brouillon de bail bloque le calendrier et ne peut être ni supprimé ni annulé~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /leases`, `PATCH /leases/:id`, `cancel-unpaid` | 50 |
-| 59 | 🟠 | La fin de bail n'est jamais automatique ; la date de départ du préavis n'est pas renvoyée | facturation, `give-notice` | 50 |
+| 59 | 🟠 | La fin de bail n'est jamais automatique ; la date de départ du préavis n'est pas renvoyée — **en partie corrigé** (11/12/2026, d'après la doc API) : après un préavis, plus aucune échéance n'est facturée à partir du départ, le bail est clôturé automatiquement une fois la date passée, et `planned_departure_date` est renvoyée ; la doc ne dit rien d'un bail qui atteint `end_date` sans préavis | facturation, `give-notice` | 50 |
 | 60 | 🟠 | Le locataire ne peut pas résilier (garde de rôle), contrairement à la documentation — **en partie corrigé** (06/10/2026) : doc Swagger corrigée (résiliation réservée au propriétaire, confirmé conforme au code) | `PATCH /leases/:id/terminate` | 50 |
 | 61 | ✅ | ~~Doublons d'état des lieux ; un brouillon vide suffit à libérer la retenue d'un séjour~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /inventories`, retenue des réservations | 50 |
 | 62 | ✅ | ~~Création de bail : date invalide → 500, fin avant début, logement d'un autre bien acceptés~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /leases` | 50 |
 | 63 | ✅ | ~~États des lieux : aucune validation, messages en anglais, PDF d'un séjour incomplet~~ — corrigé (06/10/2026, correctifs backend groupés) | `/inventories`, `GET /pdf/inventories/:id` | 50 |
 | 64 | ✅ | ~~`auto-debit` sans `enabled` enregistre `null`~~ — corrigé (06/10/2026, correctifs backend groupés) | `PATCH /leases/:id/auto-debit` | 50 |
-| 65 | 🟡 | Pas de `GET /leases/:id` ; `/leases/my` mêle les deux rôles | `GET /leases/my` | 50 |
+| 65 | ✅ | ~~Pas de `GET /leases/:id` ; `/leases/my` mêle les deux rôles~~ — corrigé (11/12/2026, d'après la doc API) : `GET /leases/:id` (propriétaire, locataire, membre d'équipe, admin), champ `viewer_role`, brouillon non envoyé caché au locataire ; pas encore branché côté front | `GET /leases/my`, `GET /leases/:id` | 50 |
 | 66 | ✅ | ~~Candidatures : ni le propriétaire (nouvelle candidature) ni le candidat refusé ne sont prévenus~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /rental/requests`, `…/reject` | 51 |
 | 67 | ✅ | ~~Retenir un candidat crée un second bail sur un logement déjà engagé ; logement « loué » dès l'acceptation, sans retour possible~~ — corrigé (06/10/2026, correctifs backend groupés) | `PATCH /rental/requests/:id/accept` | 51 |
 | 68 | ✅ | ~~Bail préparé à l'acceptation : prépayé ignoré, notification trompeuse, id du bail non renvoyé~~ — corrigé (06/10/2026, correctifs backend groupés) | `PATCH /rental/requests/:id/accept` | 51 |
 | 69 | ✅ | ~~Le candidat ne peut pas retirer sa candidature ; refus sans motif ; statuts indiscernables~~ — corrigé (06/10/2026, correctifs backend groupés) | `/rental/requests` | 51 |
 | 70 | ✅ | ~~Candidature : date invalide → 500, date passée acceptée, message trop long sans détail ; équipe exclue~~ — corrigé (06/10/2026, correctifs backend groupés) | `/rental/requests` | 51 |
 | 71 | ✅ | ~~Photos d'état des lieux effacées à chaque modification~~ — corrigé (06/10/2026, correctifs backend groupés) | `GET` / `PATCH /inventories/:id` | 52 |
-| 72 | 🟠 | Le PDF de l'état des lieux n'a ni photos ni comparaison avec l'entrée ; la sortie n'alimente rien | `GET /pdf/inventories/:id` | 52 |
+| 72 | 🟠 | Le PDF de l'état des lieux n'a ni photos ni comparaison avec l'entrée ; la sortie n'alimente rien — **en partie corrigé** (11/12/2026, d'après la doc API) : le PDF imprime les photos et compare la sortie à l'entrée du même bail ou séjour ; la sortie ne déclenche toujours rien sur la caution (voir #57) | `GET /pdf/inventories/:id` | 52 |
 | 73 | ✅ | ~~État des lieux accepté sur une réservation annulée ; URL de photo relative → 500~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /inventories`, relais photo | 52 |
 | 74 | ✅ | ~~Un utilisateur déjà inscrit, invité dans une équipe, ne peut jamais accepter~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /team/invite` (branche `in_app`) | 53 |
 | 75 | ✅ | ~~Invitations et membres : ni annulation, ni relance, ni départ volontaire~~ — corrigé (06/10/2026, correctifs backend groupés) | `/team` | 53 |
-| 76 | 🟠 | Un mandat ne donne aucun accès ; sa fin laisse l'agent désigné sur les biens | `/agent-mandates`, `PATCH /property/:id` | 53 |
+| 76 | ✅ | ~~Un mandat ne donne aucun accès ; sa fin laisse l'agent désigné sur les biens~~ — corrigé (11/12/2026, d'après la doc API) : un mandat accepté donne l'accès gestionnaire aux biens où l'agent est désigné ; la fin du mandat le retire de ces biens ; un refus passe à `rejected` | `/agent-mandates`, `PATCH /property/:id` | 53 |
 | 77 | 🟡 | Équipe et mandats : permissions non appliquées, identités manquantes, refus indiscernable — décision produit : non traité dans ce lot (06/10/2026) | `/team`, `/agent-mandates` | 53 |
 | 78 | ✅ | ~~Après l'inscription, la session garde le rôle « tenant » (même rafraîchie) : 403 sur son propre espace~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /onboarding/finalize`, `POST /auth/refresh` | 54 |
 | 79 | ✅ | ~~`retained_amount` jamais remis à zéro une fois la retenue versée ou partagée~~ — corrigé (06/10/2026, correctifs backend groupés) | `artisan-requests` | 54 |
 | 80 | ✅ | ~~Offres d'artisan : prix 0 et retenue sans garantie acceptés ; « Données invalides » sans détail~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /artisan-requests/:id/offers`, `…/dispute` | 54 |
-| 81 | 🟡 | Interventions : ni lien avec le signalement d'origine, ni contact du demandeur pour l'artisan | `artisan-requests` | 54 |
+| 81 | 🟡 | Interventions : ni lien avec le signalement d'origine, ni contact du demandeur pour l'artisan — **en partie corrigé** (11/12/2026, d'après la doc API) : `signal_id` accepté à la création et renvoyé dans `GET /artisan-requests/my` (déjà utilisé par le front) ; l'artisan ne reçoit toujours que le nom du demandeur | `artisan-requests` | 54 |
 | 82 | ✅ | ~~Solde négatif : un paiement de logement ne vérifie que la tirelire, qui peut dépasser le total~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /bookings/:id/pay`, `/wallet/pay-rent`, `/leases/:id/entry-payment`, `PATCH /artisan-requests/:id/pay` | 55 |
 | 83 | ✅ | ~~Retrait en attente non réservé : le montant reste dépensable, `pending_amount` l'ignore~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /wallet/withdraw`, `GET /wallet/stats` | 55 |
 | 84 | ✅ | ~~Retrait : numéro et montant non validés (« abc » accepté, montant texte → 500), méthode en minuscules, aucune annulation~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /wallet/withdraw` | 55 |
@@ -141,6 +143,7 @@ Mis à jour le 06/10/2026. Lot 56 (28/09/2026) puis **correctifs backend groupé
 - **Constat** : le frontend passe par un relais serveur (Vercel) et le backend ne fait confiance qu'à un seul proxy (`app.set('trust proxy', 1)`). En test, mon IP personnelle était bloquée en appel direct alors que le relais passait encore : le backend voit donc l'IP de sortie de Vercel, pas celle de l'utilisateur.
 - **Impact** : en production réelle, quelques inscriptions simultanées bloqueraient tout le monde pendant une minute.
 - **Attendu** : journaliser `req.ip` pour confirmer, puis faire confiance à la chaîne complète (Vercel + Render) ou limiter par email plutôt que par IP.
+- **Mise à jour (11/12/2026, d'après la doc API)** : `verify-otp` annonce « 5 tentatives / 10 min / email (#3 — plus par IP) ». Pour `request-otp`, la doc ne précise que la réponse 429 : il reste à vérifier si l'envoi des codes est lui aussi limité par email.
 
 ### 4. `POST /team/invite` renvoie toujours une 500 — cause trouvée (Lot 53)
 
@@ -219,6 +222,11 @@ La recherche (`search-properties.handler.ts`) montre tout bien non suspendu ayan
 
 La recherche ne sait pas filtrer par fréquence de tarif (`billing_frequency`) ni par `min_duration_days`. Le frontend classe donc lui-même en lisant `GET /units/:id/pricing` pour chaque unité, jusqu'à 300 unités, ce qui coûte ~5 s sur l'accueil. Attendu : un paramètre `rental_mode=nightly|monthly` (ou `billing_frequency`) côté recherche, et idéalement le prix par nuit dans le résultat.
 
+**Mise à jour (11/12/2026, d'après la doc API)** : c'est fait.
+- `rental_mode=nightly|monthly` ne garde que les unités qui ont un prix dans ce mode ; `min_price`, `max_price` et le tri par prix portent alors sur ce prix.
+- Chaque unité porte `nightly_price` et `monthly_price` (nombre ou `null`), avec ou sans `rental_mode`.
+- **Front (11/12/2026)** : branché. La recherche envoie `rental_mode` et pagine côté serveur dans les trois modes ; elle ne charge plus jusqu'à 300 biens pour les classer elle-même. Les prix par mode sont lus dans la réponse ; la grille tarifaire n'est plus lue qu'en secours (favoris, ou réponse sans ces champs).
+
 ### 14. Aucun endpoint pour enregistrer le téléphone après l'OTP
 
 - `/onboarding/draft` retire silencieusement `phone_number`, alors que `finalize` le lit.
@@ -281,6 +289,10 @@ Une notification de paiement affiche « 120000 EUR » au lieu de FCFA : chaîne 
 - **Revérifié au Lot 49** : « …contactez le propriétaire directement ». L'hôte ne peut pas annuler non plus : il n'existe aucune route hôte.
 - Un séjour payé ne peut donc être annulé par personne sur la plateforme.
 - Le frontend l'explique au voyageur et propose d'écrire à l'hôte.
+- **Mise à jour (11/12/2026, d'après la doc API)** : corrigé.
+  - **Voyageur** (`PATCH /bookings/:id/cancel`, motif facultatif) : un hold non payé libère les dates ; un séjour payé est remboursé sur le portefeuille, à 100 % jusqu'à 48 h avant l'arrivée (00:00 heure du Bénin le jour du `check_in`). Refus 400 une fois l'heure d'arrivée passée.
+  - **Hôte** (`PATCH /bookings/:id/cancel-by-host`, motif obligatoire) : possible jusqu'à la fin du séjour. Le voyageur est remboursé à 100 %, d'abord sur la part retenue, puis sur le portefeuille du propriétaire. Refus 400 si ce portefeuille ne couvre pas la reprise.
+  - **Front** : les deux routes sont déjà utilisées (`useBookingsApi`).
 
 ### 26. Contexte d'équipe
 
@@ -321,6 +333,7 @@ Une notification de paiement affiche « 120000 EUR » au lieu de FCFA : chaîne 
 - Le frontend recopie `calculateBookingPrice` pour afficher un total avant de réserver, avec un risque de divergence si la règle change.
 - **Rappel de la règle** (vérifiée en live) : 10 nuits à 10 000 avec une semaine à 50 000 = 80 000 ; 35 nuits avec un mois à 150 000 = 200 000.
 - **Attendu** : `GET /units/:id/quote?check_in=…&check_out=…` renvoyant total, détail et éventuel refus (durée, dates prises).
+- **Mise à jour (11/12/2026, d'après la doc API)** : corrigé. `GET /units/:id/quote` est public. Il utilise la même fonction de calcul et les mêmes messages de refus que `POST /bookings`, sans créer de réservation ni poser d'option. Il renvoie `nights`, `total`, `saving` et le détail `lines`. Le front s'en sert déjà sur la fiche d'un logement.
 
 ### 31. 🟡 Tarif à 0 F ou décimal accepté
 
@@ -350,6 +363,7 @@ Une notification de paiement affiche « 120000 EUR » au lieu de FCFA : chaîne 
 - **Conséquences** : le propriétaire repropose, puis reçoit un 400 « déjà proposé » ; il ne retrouve pas ses propositions.
 - **Contournement frontend** : mémorisation sur l'appareil, et récupération de l'état à partir du 400.
 - **Attendu** : `GET /housing-requests/responses/mine` (demande, unité, conversation), ou un champ `my_response_unit_ids` dans `/open` quand l'appelant est authentifié.
+- **Front (11/12/2026)** : `/pro/demandes` lit maintenant `GET /housing-requests/responses/mine` ; la mémorisation sur l'appareil est retirée.
 
 ### 35. 🟠 Les critères d'une demande ne sont pas filtrables (sauf ville et fréquence)
 
@@ -358,6 +372,7 @@ Une notification de paiement affiche « 120000 EUR » au lieu de FCFA : chaîne 
 - **Non filtrables** : budget, quartier, type, chambres, ameublement, équipements.
 - **Constat au passage** : sur les 7 demandes ouvertes en production, **1 seule** avait une ville et 2 une fréquence. Le formulaire locataire ne les demandait pas ; corrigé côté frontend au Lot 47.
 - **Attendu** : filtres `neighborhood_id`, `max_budget` / `min_budget`, `unit_type_reference_id`, `min_bedrooms`, `desired_furnished_level` ; idéalement un filtre « compatible avec mes biens ».
+- **Front (11/12/2026)** : `/pro/demandes` propose aussi le quartier, le type de logement, et ce que le propriétaire peut offrir (chambres, ameublement, prix) ; le texte sous les filtres dit lesquels écartent une demande qui ne précise pas le critère.
 
 ### 36. 🟡 Cycle de vie d'une demande trop limité
 
@@ -558,6 +573,11 @@ La place de marché repose entièrement sur des propriétaires qui viennent cons
   - arrêter la facturation à la date de départ ou de fin ;
   - clôturer le bail (ou le proposer au propriétaire) ;
   - renvoyer `planned_departure_date`.
+- **Mise à jour (11/12/2026, d'après la doc API)** : en partie corrigé.
+  - `give-notice` enregistre `planned_departure_date`, renvoyée aussi dans `GET /leases/my` et `GET /leases/:id`. `cancel-notice` l'efface.
+  - D'après la doc, plus aucune échéance n'est facturée à partir du départ, et le bail est clôturé automatiquement une fois cette date passée.
+  - **Reste** : la doc ne dit rien d'un bail qui atteint `end_date` sans préavis, ni de `renewal_intent` après résiliation.
+  - **Front (11/12/2026)** : la date affichée au locataire et au propriétaire est `planned_departure_date` ; le calcul ne sert plus que pour un préavis donné avant ce champ. Le texte du propriétaire dit désormais que les loyers s'arrêtent et que le bail se clôt seul à cette date.
 
 ### 60. 🟠 Le locataire ne peut pas résilier
 
@@ -607,6 +627,11 @@ La place de marché repose entièrement sur des propriétaires qui viennent cons
 - La fiche d'un bail doit relire toute la liste. `/leases/my` renvoie indistinctement les baux où l'on est locataire et ceux où l'on est propriétaire, sans indicateur. Le frontend filtre par `tenant_id` / `landlord_id`.
 - Un membre d'équipe autorisé sur un bien (`team:leases:*`) ne voit pas ses baux dans `/leases/my`.
 - Le locataire voit les brouillons de son propriétaire avant leur envoi.
+- **Mise à jour (11/12/2026, d'après la doc API)** : corrigé.
+  - `GET /leases/:id` renvoie un bail sous la même forme qu'un élément de `/leases/my`. Il est lisible par le propriétaire, le locataire, un membre d'équipe ayant `team:leases:view` sur le bien, et un administrateur.
+  - Le champ `viewer_role` vaut `tenant`, `landlord`, `team` ou `admin`.
+  - Un brouillon pas encore envoyé n'est plus renvoyé au locataire (404 sur `GET /leases/:id`).
+  - **Front** : pas encore branché. La fiche d'un bail relit toujours `/leases/my`.
 
 ---
 
@@ -677,6 +702,10 @@ La place de marché repose entièrement sur des propriétaires qui viennent cons
 - **Sortie** : le PDF ne la compare pas à l'entrée. Le frontend affiche désormais les dégradations et la consommation des compteurs.
 - **Caution** : l'état des lieux de sortie ne déclenche rien (voir #57) : ni retenue proposée, ni restitution.
 - **Séjour court** : le PDF d'un état des lieux de séjour affiche « — » pour le bien et le logement (déjà signalé en #63).
+- **Mise à jour (11/12/2026, d'après la doc API)** : en partie corrigé.
+  - Le PDF imprime les photos de chaque élément, et un état des lieux de sortie est comparé à l'entrée du même bail ou séjour.
+  - `format=html` donne un aperçu immédiat ; le PDF est généré en tâche de fond (`GET /pdf-jobs/:id`), ce que le front utilise déjà.
+  - **Reste** : la sortie ne déclenche toujours rien sur la caution (#57, décision produit).
 
 ### 73. 🟡 Cas limites acceptés
 
@@ -731,6 +760,11 @@ La place de marché repose entièrement sur des propriétaires qui viennent cons
 - **Refus** : l'agent qui refuse fait passer le mandat à `revoked`, comme une fin de mandat.
 - **Attendu** : décider ce qu'un mandat autorise (idéalement, lier mandat et équipe) ; retirer `agent_id` des biens à la fin du mandat ; distinguer `rejected`.
 - En attendant, le frontend le dit clairement aux deux parties et retire lui-même l'agent des biens à la fin du mandat.
+- **Mise à jour (11/12/2026, d'après la doc API)** : corrigé.
+  - Un mandat accepté passe `active` : l'agent gère (droits de gestionnaire) les biens du mandant où celui-ci le désigne.
+  - Un refus passe `rejected` (depuis le 01/11/2026 ; avant, `revoked`).
+  - `revoke` retire l'agent (`agent_id = null`) de tous les biens du mandant. Refus 400 sur un mandat déjà `revoked` ou `rejected`.
+  - **Front** : il tient déjà compte de l'accès donné par le mandat et du statut `rejected` (depuis le 02/11/2026). Seul le retrait de l'agent que le front fait lui-même à la fin du mandat (`app/pages/pro/mandats.vue`) devient redondant.
 
 ### 77. 🟡 Équipe et mandats : écarts divers
 
@@ -783,6 +817,9 @@ La place de marché repose entièrement sur des propriétaires qui viennent cons
 - **Lien avec le signalement** : une demande d'intervention ne garde pas le signalement d'origine (pas de `signal_id`). Le frontend pré-remplit la demande depuis le signalement, puis passe celui-ci « En examen » avec l'artisan assigné. Mais le lien n'est pas conservé côté serveur.
 - **Contact du demandeur** : l'artisan ne reçoit que son nom, souvent vide (`first_name`/`last_name` nuls sur le compte de test), sans téléphone ni e-mail. Il doit passer par la conversation de la demande, et l'espace artisan n'avait **aucune page de messagerie** (ajoutée côté front).
 - **Demande par un locataire** : un locataire qui a un bail actif peut créer une demande d'intervention sur son logement (règle de l'API), mais aucun écran ne le propose. C'est une décision produit : qui paie, qui choisit l'artisan ?
+- **Mise à jour (11/12/2026, d'après la doc API)** : en partie corrigé.
+  - `signal_id` est accepté à la création. Il doit concerner le même logement, ou le même bien pour un signalement de parties communes. Il est renvoyé dans `GET /artisan-requests/my`, et le front l'envoie déjà.
+  - **Reste** : l'artisan ne reçoit toujours que le prénom et le nom du demandeur, sans téléphone ni email.
 
 ## Ajouts du Lot 55 — Wallet, signalements, messagerie
 
@@ -1010,6 +1047,8 @@ Dans cet ordre, avant le déploiement du code (ou juste après, elles sont idemp
 
 `#59` (fin de bail non automatique), `#65` (pas de `GET /leases/:id`), `#72` (PDF d'état des lieux sans photos/comparaison), `#76` (mandat sans accès réel), `#81` (intervention sans lien au signalement d'origine), et la première moitié de `#99` (rôle `tenant` absent pour un propriétaire qui loue, non retestée).
 
+**Mise à jour (11/12/2026, d'après la doc API)** : `#65` et `#76` sont corrigés ; `#59`, `#72` et `#81` le sont en partie (voir le tableau). La première moitié de `#99` n'a toujours pas été retestée.
+
 ## Demandes — audit « utilisateur le moins instruit » (09/12/2026)
 
 ### 102. 🟠 Connexion par numéro de téléphone
@@ -1032,3 +1071,45 @@ Dans cet ordre, avant le déploiement du code (ou juste après, elles sont idemp
 - **Conséquence** : l'annonce ajoutait ces frais au « Total à payer avant d'emménager », alors que la fenêtre de candidature et le paiement d'entrée ne les comptaient pas : deux totaux pour le même logement.
 - **Front (10/12/2026)** : les frais sont sortis du total et affichés à part, « à régler directement au propriétaire » ; le formulaire du propriétaire le dit aussi.
 - **À trancher** : si Bayo doit les encaisser, les ajouter au paiement d'entrée (et à l'aperçu de l'acceptation) ; sinon, rien à changer côté API.
+
+---
+
+## Relecture de la doc de l'API (11/12/2026)
+
+La doc Swagger de l'API de développement (`https://jorgo-immo-dev-api.duckdns.org/docs/v1-json`) a été comparée à la copie du dépôt, qui datait du 17/09/2026. Rien n'a été rejoué en direct.
+
+- **Bilan** : 330 routes contre 299, soit 31 nouvelles routes, 32 routes modifiées et aucune supprimée.
+- **Dans le dépôt** : `swagger.json` et `app/types/api.d.ts` ont été regénérés (`npm run api:sync`).
+- **Statuts mis à jour** dans le tableau :
+  - corrigés : #13, #25, #30, #65 et #76 ;
+  - en partie corrigés : #3, #59, #72 et #81.
+- **#102, #103, #104** : rien de nouveau.
+  - `request-otp` et `verify-otp` exigent toujours un email ; le téléphone reste « réservé au futur SMS/WhatsApp ».
+  - `POST /payment/checkout` n'a pas changé.
+
+### Nouveautés de l'API pas encore utilisées par le front
+
+- **Fiscalité foncière** : un module entier.
+  - **Propriétaire** :
+    - profil fiscal : `GET/PATCH /finance/tax/profile` ;
+    - dossier de l'année : `GET /finance/tax/dossier` ;
+    - barème applicable : `GET /finance/tax/rules` ;
+    - documents (état annoté des loyers, déclaration des locaux) : `GET /finance/tax/documents/:kind` ;
+    - saisies (loyer hors Bayo, retenue, avis TFU, paiement) : `POST/PATCH/DELETE /finance/tax/entries` ;
+    - réglage d'un bien : `PATCH /finance/tax/items` ;
+    - démarches faites : `PATCH /finance/tax/deadlines/:code` ;
+    - retenue à la source d'un locataire : `PATCH /finance/tax/tenants/:tenantId`.
+  - **Admin** :
+    - taux de TFU par commune : `/admin/finance/tax/commune-rates` ;
+    - barèmes fiscaux : `/admin/finance/tax/rule-sets`.
+- **Baux** : `GET /leases/:id` et `viewer_role` (#65).
+- **Signalements** : le filtre `GET /signals?as=author|landlord` et le champ `is_author` (#89).
+- **Photos** : `DELETE /property/:id/media/:mediaId`, annoncée le 06/10/2026.
+
+### Branché côté front le 11/12/2026
+
+- **Recherche** : `rental_mode`, `nightly_price` et `monthly_price` (#13), voir le détail de #13.
+- **Préavis** : `planned_departure_date` (#59), voir le détail de #59.
+- **Demandes de logement ouvertes** (`/pro/demandes`) :
+  - les filtres de #35 : quartier, type de logement, et ce que le propriétaire propose (chambres, ameublement, prix — le prix est envoyé en `min_budget` et `max_budget`) ;
+  - `GET /housing-requests/responses/mine` (#34) pour le badge « Déjà proposé », qui n'était gardé jusque-là que dans le navigateur.

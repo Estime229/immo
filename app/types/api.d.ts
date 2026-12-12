@@ -68,7 +68,7 @@ export interface paths {
         put?: never;
         /**
          * Verifier l'OTP et obtenir le JWT
-         * @description Email-first : valide le code OTP recu par email et retourne un token JWT + infos utilisateur. Cree le compte si premiere connexion (is_new_user=true). Limite : 5 tentatives / 10 min / IP.
+         * @description Email-first : valide le code OTP recu par email et retourne un token JWT + infos utilisateur. Cree le compte si premiere connexion (is_new_user=true). Limite : 5 tentatives / 10 min / email (#3 — plus par IP, falsifiable/partagee derriere un relais).
          */
         post: operations["AuthController_verifyOtp"];
         delete?: never;
@@ -194,7 +194,7 @@ export interface paths {
         put?: never;
         /**
          * Changer de contexte equipe
-         * @description Emet un nouveau JWT avec le team_id actif. Envoyer team_id=null pour revenir en mode personnel. Le backend verifie que l'utilisateur est bien membre actif de l'equipe.
+         * @description Emet une nouvelle paire de jetons avec le team_id actif. Envoyer team_id=null pour revenir en mode personnel. Le backend verifie que l'utilisateur est bien membre actif de l'equipe.
          */
         post: operations["AuthContextController_switchContext"];
         delete?: never;
@@ -1199,7 +1199,7 @@ export interface paths {
         put?: never;
         /**
          * Demander un retrait vers Mobile Money
-         * @description Cree une demande de retrait. Un admin doit l'approuver avant traitement. Minimum 500 FCFA, une seule demande en attente a la fois.
+         * @description Crée une demande de retrait ET débite immédiatement le wallet (#83, 05/10/2026 — avant ce correctif, le solde réservé restait dépensable ailleurs pendant qu'un admin n'avait pas encore traité la demande). Un admin doit ensuite approuver (confirme, ne re-débite pas) ou rejeter (recrédite) la demande. Minimum 500 FCFA, une seule demande en attente à la fois.
          */
         post: operations["WalletController_requestWithdrawal"];
         delete?: never;
@@ -1259,7 +1259,7 @@ export interface paths {
         put?: never;
         /**
          * Approuver une demande de retrait (Admin)
-         * @description Approuve et traite le retrait : debite le wallet du demandeur (ACID) et enregistre la transaction.
+         * @description Confirme le retrait : la transaction débitée À LA DEMANDE (#83) passe `completed`, SANS re-débiter le wallet. Compatibilité : une demande en attente créée AVANT ce correctif (sans transaction liée) est débitée ici, comme avant.
          */
         post: operations["WalletController_approveWithdrawal"];
         delete?: never;
@@ -1279,13 +1279,33 @@ export interface paths {
         put?: never;
         /**
          * Rejeter une demande de retrait (Admin)
-         * @description Rejette la demande avec un motif obligatoire. Le solde du wallet n'est pas debite.
+         * @description Rejette la demande avec un motif obligatoire. Recrédite le wallet (#83) si le débit avait déjà eu lieu à la demande — jamais la tirelire, uniquement le total.
          */
         post: operations["WalletController_rejectWithdrawal"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/api/wallet/withdrawals/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Annuler ma demande de retrait en attente
+         * @description #84 : nouvelle route — le demandeur peut annuler SA PROPRE demande tant qu'elle est encore `pending`. Recrédite le wallet (#83) si le débit avait déjà eu lieu à la demande.
+         */
+        patch: operations["WalletController_cancelWithdrawal"];
         trace?: never;
     };
     "/v1/api/property": {
@@ -1323,7 +1343,7 @@ export interface paths {
         put?: never;
         /**
          * Upload une image pour un bien
-         * @description Upload une image (max 5 Mo). Retourne l'URL à utiliser dans CreatePropertyCommand.images.
+         * @description Upload une image (max 5 Mo). Retourne l'URL à utiliser dans CreatePropertyCommand.images. Compte vérifié requis (#18) — avant, n'importe quel compte pouvait remplir le stockage.
          */
         post: operations["PropertyController_uploadImage"];
         delete?: never;
@@ -1624,6 +1644,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/api/property/{id}/media/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Supprimer un média isolé
+         * @description Retire une seule photo/vidéo d'un bien, sans recréer toute la liste. Propriétaire ou membre d'équipe autorisé (team:properties:edit). Promeut une autre photo en principale si celle supprimée l'était.
+         */
+        delete: operations["PropertyController_deleteMedia"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api/property/favorites/my": {
         parameters: {
             query?: never;
@@ -1704,26 +1744,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/api/leases/my": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Mes baux
-         * @description Retourne tous les baux (en tant que locataire ou proprietaire) de l'utilisateur connecte, avec les factures et infos du bien.
-         */
-        get: operations["LeaseController_findAllMyLeases"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/api/leases": {
         parameters: {
             query?: never;
@@ -1751,10 +1771,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Consulter un bail
+         * @description Retourne un bail avec ses relations, même forme qu'un élément de GET /leases/my. Lisible par le propriétaire (viewer_role 'landlord'), le locataire ('tenant' — 404 tant que le bail est un brouillon pas encore envoyé), un membre d'équipe ayant accès au bien avec team:leases:view ('team') et un administrateur ('admin').
+         */
+        get: operations["LeaseReadController_findOne"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Supprimer un bail brouillon
+         * @description Supprime (soft-delete) un bail encore en DRAFT et libère son éventuel blocage calendrier — seul moyen de nettoyer un brouillon créé par erreur (#58, avant : aucune sortie possible, ni suppression ni annulation). Réservé au propriétaire (ou un membre d'équipe autorisé, team:leases:create).
+         */
+        delete: operations["LeaseLifecycleController_remove"];
         options?: never;
         head?: never;
         /**
@@ -1784,66 +1812,6 @@ export interface paths {
         patch: operations["LeaseController_sendForSignature"];
         trace?: never;
     };
-    "/v1/api/leases/{id}/terminate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Résilier un bail
-         * @description Résilie un bail actif. Locataire, propriétaire, ou membre d'équipe autorisé côté propriétaire (team:leases:sign).
-         */
-        patch: operations["LeaseController_terminate"];
-        trace?: never;
-    };
-    "/v1/api/leases/{id}/give-notice": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Donner congé (préavis)
-         * @description Le locataire déclare vouloir quitter le logement. Calcule la date de départ prévue (aujourd'hui + notice_period mois du bail), passe l'unité en NOTICE_GIVEN avec available_from renseigné, et ferme le bloc de calendrier ouvert à cette date — les futurs candidats savent dès maintenant à partir de quand le logement sera libre.
-         */
-        post: operations["LeaseController_giveNotice"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/api/leases/{id}/cancel-notice": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Annuler un préavis
-         * @description Le locataire annule un préavis donné précédemment — il reste finalement dans le logement. Restaure unit_status=OCCUPIED, efface available_from, et rouvre le bloc de calendrier.
-         */
-        post: operations["LeaseController_cancelNotice"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/api/leases/{id}/sign": {
         parameters: {
             query?: never;
@@ -1864,6 +1832,86 @@ export interface paths {
         patch: operations["LeaseController_sign"];
         trace?: never;
     };
+    "/v1/api/leases/my": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes baux
+         * @description Retourne les baux de l'utilisateur connecté, comme locataire ou comme propriétaire, avec les factures, le bien, le logement, et le locataire/propriétaire réduits à id, first_name, last_name, avatar_url. Champ additif viewer_role : 'tenant' ou 'landlord' (les baux vus au seul titre d'une équipe ne sont pas listés ici, voir GET /leases/:id). Un brouillon pas encore envoyé n'est pas renvoyé au locataire. planned_departure_date : date de départ prévue d'un préavis (null sinon).
+         */
+        get: operations["LeaseReadController_findAllMyLeases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/leases/{id}/terminate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Résilier un bail
+         * @description Résilie un bail actif. Réservé au propriétaire (ou un membre d'équipe autorisé côté propriétaire, team:leases:sign). Le locataire ne résilie pas directement : il donne son préavis via POST /leases/:id/give-notice.
+         */
+        patch: operations["LeaseLifecycleController_terminate"];
+        trace?: never;
+    };
+    "/v1/api/leases/{id}/give-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Donner congé (préavis)
+         * @description Le locataire déclare vouloir quitter le logement. Calcule la date de départ prévue (aujourd'hui + notice_period mois du bail), l'enregistre dans planned_departure_date (renvoyée ici et dans GET /leases/my, GET /leases/:id), passe l'unité en NOTICE_GIVEN avec available_from renseigné, et ferme le bloc de calendrier ouvert à cette date — les futurs candidats savent dès maintenant à partir de quand le logement sera libre. renewal_intent_date est la date du préavis, pas celle du départ. Aucune échéance n'est facturée à partir du départ, et le bail est clôturé automatiquement une fois cette date passée.
+         */
+        post: operations["LeaseLifecycleController_giveNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/leases/{id}/cancel-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler un préavis
+         * @description Le locataire annule un préavis donné précédemment — il reste finalement dans le logement. Restaure unit_status=OCCUPIED, efface available_from et planned_departure_date, et rouvre le bloc de calendrier.
+         */
+        post: operations["LeaseLifecycleController_cancelNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api/leases/{id}/cancel-unpaid": {
         parameters: {
             query?: never;
@@ -1881,7 +1929,7 @@ export interface paths {
          * Annuler un bail signé jamais payé (propriétaire)
          * @description Réservé au propriétaire (ou un membre d'équipe autorisé, team:leases:sign). Possible seulement si le bail est SIGNED (double signature obtenue) ET que le délai de grâce de 72h depuis la signature du locataire est dépassé sans paiement d'entrée — voir LeaseEntryPaymentRemindersService qui informe le propriétaire dès que c'est possible. Jamais automatique : c'est toujours le propriétaire qui décide.
          */
-        patch: operations["LeaseController_cancelUnpaid"];
+        patch: operations["LeaseLifecycleController_cancelUnpaid"];
         trace?: never;
     };
     "/v1/api/leases/{id}/auto-debit": {
@@ -1899,9 +1947,9 @@ export interface paths {
         head?: never;
         /**
          * Activer/desactiver le prelevement automatique
-         * @description Le locataire peut activer/desactiver le prelevement automatique du loyer. Si active, le wallet est debite automatiquement a chaque echeance.
+         * @description Le locataire peut activer/desactiver le prelevement automatique du loyer. Si active, le wallet est debite automatiquement a chaque echeance. Uniquement sur un bail SIGNED ou ACTIVE (#64 — avant, un corps vide enregistrait `auto_debit_enabled: null` sans aucun contrôle de statut).
          */
-        patch: operations["LeaseController_toggleAutoDebit"];
+        patch: operations["LeaseLifecycleController_toggleAutoDebit"];
         trace?: never;
     };
     "/v1/api/leases/{id}/entry-payment": {
@@ -2071,7 +2119,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Blocages manuels — id et motif (#28)
+         * @description Réservé au propriétaire du logement (ou un membre d'équipe autorisé, team:units:edit) — même règle que la création d'un blocage. Renvoie id/note des blocages manuels, absents de GET :id/availability (lecture publique, volontairement limitée). Seuls les blocages blocked_by=manual sont retournés : un bail ou une réservation se consulte via leurs propres routes.
+         */
+        get: operations["AvailabilityController_getAvailabilityBlocks"];
         put?: never;
         /**
          * Bloquer des dates manuellement
@@ -2418,9 +2470,9 @@ export interface paths {
         };
         /**
          * Etat des lieux PDF
-         * @description Genere l'etat des lieux en HTML ou PDF.
+         * @description format=html : aperçu synchrone (aucun Puppeteer). format=pdf (défaut) : généré en asynchrone (voir GET /pdf-jobs/:id). Photos de chaque élément imprimées ; une sortie est comparée à l'entrée du même bail ou séjour (#72). Réservé au locataire ou au propriétaire.
          */
-        get: operations["PdfController_getInventoryPdf"];
+        get: operations["InventoryPdfController_getInventoryPdf"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2459,7 +2511,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Accepter ou refuser une invitation de mandat (agent) */
+        /**
+         * Accepter ou refuser une invitation de mandat (agent)
+         * @description `accept` → `active` : l'agent gère (preset gestionnaire) les biens du mandant où celui-ci le désigne. `reject` → `rejected` (depuis le 01/11/2026 ; avant : `revoked`).
+         */
         patch: operations["AgentMandateController_respond"];
         trace?: never;
     };
@@ -2476,7 +2531,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Mettre fin à un mandat (mandataire ou agent) */
+        /**
+         * Mettre fin à un mandat (mandataire ou agent)
+         * @description Passe le mandat à `revoked` et retire l'agent (`agent_id = null`) de tous les biens du mandant où il était désigné. Refusé (400) sur un mandat déjà `revoked` ou `rejected`.
+         */
         patch: operations["AgentMandateController_revoke"];
         trace?: never;
     };
@@ -2487,7 +2545,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Mes mandats (agent) — toutes agences/landlords pour qui je travaille */
+        /** Mes mandats (agent) — toutes agences/landlords pour qui je travaille. Renvoie [] pour un compte non-agent (#99 — l'espace pro appelle cette route pour un simple compteur, un 403 systématique le cassait). */
         get: operations["AgentMandateController_mine"];
         put?: never;
         post?: never;
@@ -2668,7 +2726,7 @@ export interface paths {
         head?: never;
         /**
          * Accepter une demande de location
-         * @description Le proprietaire accepte la demande. L'unite passe en OCCUPIED, les autres demandes en attente sont automatiquement refusees, et un bail peut etre cree.
+         * @description Le proprietaire (ou un membre d'équipe autorisé, team:requests:handle) accepte la demande. Un bail DRAFT est préparé — le logement ne passe OCCUPIED qu'à l'activation du bail (paiement d'entrée), pas ici.
          */
         patch: operations["RentalController_acceptRequest"];
         trace?: never;
@@ -2688,9 +2746,29 @@ export interface paths {
         head?: never;
         /**
          * Refuser une demande de location
-         * @description Le proprietaire refuse la demande. La conversation associee est archivee.
+         * @description Le proprietaire (ou un membre d'équipe autorisé, team:requests:handle) refuse la demande. La conversation associee est archivee, et le candidat est notifié.
          */
         patch: operations["RentalController_rejectRequest"];
+        trace?: never;
+    };
+    "/v1/api/rental/requests/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Retirer sa candidature (#69)
+         * @description Le candidat retire lui-même sa demande tant qu'elle est en attente (pending) — passe au statut withdrawn.
+         */
+        patch: operations["RentalController_withdrawRequest"];
         trace?: never;
     };
     "/v1/api/bookings/mine": {
@@ -2827,10 +2905,30 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Annuler une réservation
-         * @description Uniquement tant que la réservation n'est pas encore payée (pending_payment). Annuler une réservation déjà confirmée n'est pas pris en charge (impliquerait un remboursement, politique pas encore définie — pas de séquestre sur ce flux).
+         * Annuler une réservation (voyageur)
+         * @description Hold non payé (pending_payment) : simple libération des dates, rien n'est débité. Séjour payé (confirmed) : remboursement sur le portefeuille du voyageur — 100 % jusqu'à 48 h avant l'arrivée (00:00 heure du Bénin le jour du check_in) ; à moins de 48 h, l'hôte garde la première nuit (montant payé ÷ nombre de nuits, arrondi au franc inférieur) ; impossible après l'heure d'arrivée. L'argent vient d'abord de la part retenue encore gelée, puis du portefeuille de l'hôte.
          */
         patch: operations["BookingController_cancel"];
+        trace?: never;
+    };
+    "/v1/api/bookings/{id}/cancel-by-host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Annuler un séjour payé (hôte)
+         * @description Propriétaire du logement, ou membre d'équipe actif ayant la permission team:bookings:cancel sur le bien. Possible jusqu'à la fin du séjour (00:00 heure du Bénin le jour du check_out), même en cours de séjour. Le voyageur est remboursé à 100 % sur son portefeuille : d'abord avec la part retenue encore gelée, puis en reprenant le reste sur le portefeuille du propriétaire — refusé (400) si ce portefeuille ne couvre pas la reprise, aucun solde n'est jamais rendu négatif. Motif obligatoire, communiqué au voyageur.
+         */
+        patch: operations["BookingController_cancelByHost"];
         trace?: never;
     };
     "/v1/api/promo-codes": {
@@ -2909,6 +3007,26 @@ export interface paths {
          * @description format=html : aperçu synchrone (aucun Puppeteer). format=pdf (défaut) : généré en asynchrone (voir GET /pdf-jobs/:id). Disponible uniquement une fois la réservation payée (statut confirmed). Réservé au locataire ou au propriétaire de la réservation.
          */
         get: operations["BookingPdfController_downloadReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/units/{id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Devis de séjour courte durée
+         * @description Lecture publique, sans authentification. Calcule le prix exact que POST /bookings fixerait pour ces dates (même fonction de calcul, mêmes contrôles, mêmes messages), SANS créer de réservation ni poser de hold de 15 minutes. Le palier le moins cher parmi ceux configurés par le propriétaire (jour/semaine/mois...) est choisi automatiquement ; `saving` est l'économie par rapport au prix nuit par nuit. La disponibilité est celle de l'instant : seul le paiement bloque réellement les dates. Refus 400 (messages de POST /bookings) : « La date de départ doit être après la date d'arrivée. », « Impossible de réserver une date passée. », « Séjour minimum : N nuit(s). », « Séjour maximum : N nuit(s). », « Ce logement n'est pas proposé en réservation courte durée. » (aucun tarif journalier actif).
+         */
+        get: operations["BookingQuoteController_quote"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3555,9 +3673,29 @@ export interface paths {
         };
         /**
          * Demandes de logement ouvertes
-         * @description Lecture publique (22/07/2026) — n'importe qui peut parcourir les demandes comme une vitrine. Publier/répondre restent réservés.
+         * @description Lecture publique (22/07/2026) — n'importe qui peut parcourir les demandes comme une vitrine. Publier/répondre restent réservés. #35 : tous les critères structurés de la demande sont désormais filtrables (neighborhood_id/unit_type_reference_id en égalité stricte ; min_budget/max_budget/min_bedrooms/desired_furnished_level en préférences — une demande qui n'a pas renseigné le critère reste compatible).
          */
         get: operations["HousingRequestController_getOpen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/housing-requests/responses/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes réponses aux demandes de logement
+         * @description #34 : propositions envoyées par le propriétaire/agent/agence connecté, toutes demandes confondues, avec la demande et le logement proposé.
+         */
+        get: operations["HousingRequestController_getMyResponses"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3736,6 +3874,258 @@ export interface paths {
         patch: operations["CurrencyController_update"];
         trace?: never;
     };
+    "/v1/api/admin/finance/tax/rule-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les barèmes fiscaux fonciers */
+        get: operations["TaxAdminController_listRuleSets"];
+        put?: never;
+        /**
+         * Créer un barème fiscal
+         * @description Taux en pourcentage (12 = 12 %). Refusé (409) si un autre barème ACTIF du même pays couvre la même période ; refusé (400) si valid_to < valid_from ou si deux échéances partagent le même code.
+         */
+        post: operations["TaxAdminController_createRuleSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/admin/finance/tax/rule-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Détail d'un barème fiscal */
+        get: operations["TaxAdminController_getRuleSet"];
+        put?: never;
+        post?: never;
+        /** Supprimer un barème fiscal */
+        delete: operations["TaxAdminController_deleteRuleSet"];
+        options?: never;
+        head?: never;
+        /** Modifier un barème fiscal (PATCH) */
+        patch: operations["TaxAdminController_updateRuleSet"];
+        trace?: never;
+    };
+    "/v1/api/admin/finance/tax/commune-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les taux TFU communaux */
+        get: operations["TaxAdminController_listCommuneRates"];
+        put?: never;
+        /**
+         * Enregistrer les taux TFU d'une commune
+         * @description Réponse `{ rate, warnings }` — un taux hors fourchette légale est accepté avec avertissement.
+         */
+        post: operations["TaxAdminController_createCommuneRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/admin/finance/tax/commune-rates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer un taux TFU communal */
+        delete: operations["TaxAdminController_deleteCommuneRate"];
+        options?: never;
+        head?: never;
+        /** Modifier un taux TFU communal (PATCH) */
+        patch: operations["TaxAdminController_updateCommuneRate"];
+        trace?: never;
+    };
+    "/v1/api/finance/tax/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Barème fiscal applicable à une année
+         * @description `rule_set: null` si l'admin n'a configuré aucun barème pour l'année (à afficher comme « non disponible », jamais comme une erreur). Avec `city_id`, ajoute `tfu_rates` et leur origine (`commune`, `commune_previous_year`, `rule_set_default`, `none`).
+         */
+        get: operations["TaxController_getRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/finance/tax/dossier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon dossier fiscal (année)
+         * @description Biens (inclus ou non), registre des locataires, IRF, TFU, échéances, exposition aux pénalités et suggestions d'informations manquantes. Seuls les biens INCLUS comptent dans les totaux. Estimations uniquement : Immo ne déclare ni ne paie rien.
+         */
+        get: operations["TaxController_getDossier"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/finance/tax/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon profil fiscal
+         * @description `is_configured: false` tant que rien n'est enregistré ; `suggested_taxpayer_type` est une proposition.
+         */
+        get: operations["TaxController_getProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier mon profil fiscal (activer le suivi, statut, rappels) */
+        patch: operations["TaxController_updateProfile"];
+        trace?: never;
+    };
+    "/v1/api/finance/tax/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Régler un bien pour le dossier
+         * @description Exactement un de `property_id` / `unit_id` (logement autonome). Un bien d'autrui répond 404.
+         */
+        patch: operations["TaxController_upsertItem"];
+        trace?: never;
+    };
+    "/v1/api/finance/tax/tenants/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Préciser la retenue à la source d'un locataire */
+        patch: operations["TaxController_setTenant"];
+        trace?: never;
+    };
+    "/v1/api/finance/tax/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter une saisie (loyer hors Immo, retenue, avis TFU, paiement) */
+        post: operations["TaxController_createEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/finance/tax/entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer une saisie */
+        delete: operations["TaxController_deleteEntry"];
+        options?: never;
+        head?: never;
+        /** Modifier une saisie */
+        patch: operations["TaxController_updateEntry"];
+        trace?: never;
+    };
+    "/v1/api/finance/tax/deadlines/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Indiquer qu'une démarche est faite (ou non)
+         * @description Déclaratif : Immo ne vérifie rien auprès de l'administration.
+         */
+        patch: operations["TaxController_markDeadline"];
+        trace?: never;
+    };
+    "/v1/api/finance/tax/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document du dossier fiscal (état annoté des loyers / déclaration des locaux)
+         * @description `format=html` : aperçu immédiat (text/html). `format=pdf` (défaut) : 202 + job à suivre sur `GET /pdf-jobs/:id`. Seuls les biens inclus par le bailleur y figurent ; mise en page selon ses réglages PDF.
+         */
+        get: operations["TaxDocumentController_getDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api/health": {
         parameters: {
             query?: never;
@@ -3788,7 +4178,7 @@ export interface paths {
         put?: never;
         /**
          * Finaliser onboarding
-         * @description Transfère le brouillon Redis vers la DB (crée l'utilisateur si compte "pending", sinon met à jour), marque is_profile_complete=true, valide le format des champs KYC (ifu/rccm/cpi) pour la première fois, supprime le brouillon Redis.
+         * @description Transfère le brouillon Redis vers la DB, marque is_profile_complete=true, re-valide le rôle et le format des champs KYC (ifu/rccm/cpi), supprime le brouillon Redis. Renvoie une nouvelle paire de jetons avec le rôle choisi comme active_role (#78) — invalide aussi le cache de session.
          */
         post: operations["OnboardingController_finalize"];
         delete?: never;
@@ -3950,8 +4340,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Verifier le statut d'une transaction (par ID interne)
-         * @description `id` est l'UUID INTERNE de la ligne `TransactionModel` (ex: obtenu via GET /wallet/transactions), JAMAIS l'ID numérique renvoyé par une passerelle externe (ex: `id=488391` dans l'URL de retour FedaPay) — pour vérifier un paiement juste après le retour d'une passerelle, utiliser POST /payment/verify-return avec le `transactionId` reçu à l'étape checkout (voir docs/frontend-handoff/07-paiements-unifie.md).
+         * Verifier le statut d'une transaction (par ID interne OU référence fournisseur)
+         * @description `id` accepte soit l'UUID INTERNE de la ligne `TransactionModel` (ex: obtenu via GET /wallet/transactions), soit la référence fournisseur `gateway_ref` (le `transactionId` reçu à l'étape POST /payment/checkout) — utile juste après le retour d'une passerelle, avant même de connaître l'UUID interne (#86, 05/10/2026). Limité aux transactions du wallet de l'utilisateur authentifié (#86 — aucune vérification de propriétaire auparavant, n'importe quel utilisateur connecté pouvait lire le statut de n'importe quelle transaction).
          */
         get: operations["PaymentController_getTransactionStatus"];
         put?: never;
@@ -4089,7 +4479,7 @@ export interface paths {
         };
         /**
          * Récupérer les messages d'une conversation (paginé)
-         * @description Retourne les messages d'une conversation, paginés du plus ancien au plus récent. L'utilisateur connecté doit être participant de la conversation. La pagination est en DESC côté base puis inversée pour affichage chronologique.
+         * @description Pagination la plus récente en premier (#91 — l'ancien texte « oldest first » était trompeur) : la page 1 contient les messages les PLUS RÉCENTS, triés du plus ancien au plus récent À L'INTÉRIEUR de la page (prêts à afficher tels quels, en bas de conversation) ; la page 2 contient les messages précédents, etc. L'utilisateur connecté doit être participant de la conversation.
          */
         get: operations["MessagingController_getMessages"];
         put?: never;
@@ -4272,6 +4662,26 @@ export interface paths {
         patch: operations["TeamController_updateMember"];
         trace?: never;
     };
+    "/v1/api/team/invitations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Annuler une invitation (#75)
+         * @description Annule une invitation en attente. Reserve au proprietaire de l'equipe. Si l'invitation etait liee a un utilisateur deja inscrit (TeamMember PENDING pre-cree), ce membre est aussi revoque.
+         */
+        delete: operations["TeamController_cancelInvitation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/api/team/invitation/{token}": {
         parameters: {
             query?: never;
@@ -4326,6 +4736,26 @@ export interface paths {
         get: operations["TeamController_getMyMemberships"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/api/team/memberships/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quitter une équipe (#75)
+         * @description Un membre quitte l'equipe de lui-meme (meme effet qu'une revocation : status REVOKED, acces aux biens supprimes). Avant, seul le proprietaire pouvait retirer un membre.
+         */
+        post: operations["TeamController_leaveTeam"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4712,7 +5142,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lister mes signalements */
+        /**
+         * Lister mes signalements
+         * @description Par défaut, renvoie les deux côtés (#89) : les signalements dont je suis l'auteur, ET ceux reçus sur mes logements/biens — chaque élément porte `is_author` pour les distinguer. `?as=author` restreint aux miens, `?as=landlord` à ceux reçus.
+         */
         get: operations["SignalsController_findAll"];
         put?: never;
         /**
@@ -4760,7 +5193,18 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Mettre à jour un signalement */
+        /**
+         * Mettre à jour un signalement
+         * @description **Droits (#88)** : `resolution_notes`/`assigned_to` réservés au propriétaire (ou admin). L'annulation (`cancelled`) est réservée à l'auteur (ou admin) — le propriétaire dispose de `closed` pour clore sans suite.
+         *
+         *     **Matrice des transitions de statut** (`SIGNAL_STATUS_TRANSITIONS`, `signal.model.ts`) :
+         *     - `open` → `in_review`, `closed`, `cancelled`
+         *     - `in_review` → `resolved`, `open`, `closed` (clore sans suite un signalement déjà pris en charge)
+         *     - `resolved` → `closed`, `open`
+         *     - `closed`, `cancelled` : statuts finaux, aucune transition possible
+         *
+         *     Toute autre transition renvoie 400.
+         */
         patch: operations["SignalsController_update"];
         trace?: never;
     };
@@ -4795,7 +5239,7 @@ export interface paths {
         put?: never;
         /**
          * Ajouter des pièces jointes
-         * @description URLs uploadées via POST /files. Ajoutées dans attachments[].
+         * @description URLs de fichiers déposés via POST /files uniquement (#90) — 400 si une URL ne vient pas du stockage de la plateforme, ou si le tableau est vide/absent.
          */
         post: operations["SignalsController_addAttachments"];
         delete?: never;
@@ -5199,6 +5643,24 @@ export interface components {
             /** @description Raison du rejet */
             rejection_reason?: string;
         };
+        WithdrawRequestDto: {
+            /**
+             * @description Montant à retirer (minimum 500 FCFA).
+             * @example 25000
+             */
+            amount: number;
+            /**
+             * @description Numéro Mobile Money béninois — formats acceptés : +229XXXXXXXX, 01XXXXXXXX ou XXXXXXXX (8 chiffres). Normalisé en +229XXXXXXXX.
+             * @example +22961000000
+             */
+            phone_number: string;
+            /**
+             * @description Méthode de retrait (défaut : mtn_momo). Insensible à la casse.
+             * @example mtn_momo
+             * @enum {string}
+             */
+            method?: "mtn_momo" | "moov_money" | "bank_transfer";
+        };
         I18nDto: {
             /** @example Description en français */
             fr?: string;
@@ -5403,7 +5865,7 @@ export interface components {
         CreatePricingDto: {
             /** @enum {string} */
             billing_frequency: "daily" | "weekly" | "monthly" | "quarterly" | "semi_annual" | "annual";
-            /** @description Prix FCFA pour cette fréquence */
+            /** @description Prix FCFA pour cette fréquence (entier, franc CFA sans subdivision) */
             price: number;
             /**
              * @description Nombre minimum de périodes
@@ -5412,6 +5874,7 @@ export interface components {
             min_periods: number;
         };
         UpdatePricingDto: {
+            /** @description Prix FCFA (entier, franc CFA sans subdivision) */
             price?: number;
             /** @description Active/désactive cette fréquence */
             is_available?: boolean;
@@ -5517,6 +5980,20 @@ export interface components {
              */
             new_check_out: string;
         };
+        CancelBookingDto: {
+            /**
+             * @description Motif facultatif, transmis à l'hôte. Ignoré pour une réservation pas encore payée.
+             * @example Changement de programme
+             */
+            reason?: string;
+        };
+        CancelBookingByHostDto: {
+            /**
+             * @description Motif de l'annulation, communiqué au voyageur.
+             * @example Dégât des eaux dans le logement, il ne peut pas accueillir de voyageurs.
+             */
+            reason: string;
+        };
         PromoCodeConstraintsDto: {
             newTenantsOnly?: boolean;
             maxUsesPerTenant?: number;
@@ -5609,6 +6086,8 @@ export interface components {
              * @default false
              */
             restricted_to_partners: boolean;
+            /** @description UUID du signalement à l'origine de la demande (#81) — doit concerner le même logement (ou, pour un signalement de parties communes, le même bien). Renvoyé ensuite dans GET /artisan-requests/my. */
+            signal_id?: string;
         };
         ApplyToPublicArtisanRequestDto: {
             /** @example Disponible dès demain matin, je peux passer voir le souci. */
@@ -5716,6 +6195,242 @@ export interface components {
             message: string;
         };
         UpdateCurrencyRateDto: Record<string, never>;
+        LocalizedTextDto: {
+            /** @example Déclaration annuelle des loyers */
+            fr: string;
+            /** @example Annual rent statement */
+            en?: string;
+        };
+        TaxDeadlineDto: {
+            /**
+             * @description Clé stable snake_case
+             * @example irf_annual_statement
+             */
+            code: string;
+            /** @enum {string} */
+            tax: "irf" | "tfu";
+            /** @example 2 */
+            month: number;
+            /** @example 10 */
+            day: number;
+            /**
+             * @description 0 = même année que les revenus, 1 = année suivante
+             * @example 1
+             */
+            year_offset: number;
+            label: components["schemas"]["LocalizedTextDto"];
+            help: components["schemas"]["LocalizedTextDto"];
+            /** @example CGI 2026, art. 105 */
+            legal_ref?: string;
+            /** @example true */
+            enabled: boolean;
+        };
+        CreateTaxRuleSetDto: {
+            /** @description Pays (référentiel countries) */
+            country_id: string;
+            /** @example Bénin — CGI 2026 */
+            label: string;
+            /** @example 2026-01-01 */
+            valid_from: string;
+            /** @example null */
+            valid_to?: string;
+            /** @example true */
+            is_active?: boolean;
+            /** @example 12 */
+            irf_rate: number;
+            /** @example 4000 */
+            irf_fixed_fee?: number;
+            /** @example Redevance ORTB */
+            irf_fixed_fee_label?: string;
+            /** @example 4 */
+            irf_installments?: number;
+            /** @example 12 */
+            withholding_rate: number;
+            /** @example 10 */
+            withholding_rate_business: number;
+            /** @example 6 */
+            tfu_built_default_rate: number;
+            /** @example 5 */
+            tfu_unbuilt_default_rate: number;
+            /** @example 4 */
+            tfu_built_min_rate?: number;
+            /** @example 8 */
+            tfu_built_max_rate?: number;
+            /** @example 3 */
+            tfu_unbuilt_min_rate?: number;
+            /** @example 7 */
+            tfu_unbuilt_max_rate?: number;
+            /** @example true */
+            tfu_rent_as_rental_value?: boolean;
+            /** @example 20 */
+            penalty_late_rate: number;
+            /** @example 40 */
+            penalty_after_notice_rate: number;
+            deadlines?: components["schemas"]["TaxDeadlineDto"][];
+            /** @example Code général des impôts 2026, art. 101-107 et 151-165 */
+            legal_source?: string;
+            notes?: string;
+        };
+        UpdateTaxRuleSetDto: {
+            /** @description Pays (référentiel countries) */
+            country_id?: string;
+            /** @example Bénin — CGI 2026 */
+            label?: string;
+            /** @example 2026-01-01 */
+            valid_from?: string;
+            /** @example null */
+            valid_to?: string;
+            /** @example true */
+            is_active?: boolean;
+            /** @example 12 */
+            irf_rate?: number;
+            /** @example 4000 */
+            irf_fixed_fee?: number;
+            /** @example Redevance ORTB */
+            irf_fixed_fee_label?: string;
+            /** @example 4 */
+            irf_installments?: number;
+            /** @example 12 */
+            withholding_rate?: number;
+            /** @example 10 */
+            withholding_rate_business?: number;
+            /** @example 6 */
+            tfu_built_default_rate?: number;
+            /** @example 5 */
+            tfu_unbuilt_default_rate?: number;
+            /** @example 4 */
+            tfu_built_min_rate?: number;
+            /** @example 8 */
+            tfu_built_max_rate?: number;
+            /** @example 3 */
+            tfu_unbuilt_min_rate?: number;
+            /** @example 7 */
+            tfu_unbuilt_max_rate?: number;
+            /** @example true */
+            tfu_rent_as_rental_value?: boolean;
+            /** @example 20 */
+            penalty_late_rate?: number;
+            /** @example 40 */
+            penalty_after_notice_rate?: number;
+            deadlines?: components["schemas"]["TaxDeadlineDto"][];
+            /** @example Code général des impôts 2026, art. 101-107 et 151-165 */
+            legal_source?: string;
+            notes?: string;
+        };
+        CreateTfuCommuneRateDto: {
+            /** @description Commune (référentiel cities) */
+            city_id: string;
+            /** @example 2026 */
+            year: number;
+            /** @example 6 */
+            built_rate: number;
+            /** @example 5 */
+            unbuilt_rate: number;
+            /** @example Délibération du conseil municipal du 15/11/2025 */
+            source?: string;
+        };
+        UpdateTfuCommuneRateDto: {
+            /** @description Commune (référentiel cities) */
+            city_id?: string;
+            /** @example 2026 */
+            year?: number;
+            /** @example 6 */
+            built_rate?: number;
+            /** @example 5 */
+            unbuilt_rate?: number;
+            /** @example Délibération du conseil municipal du 15/11/2025 */
+            source?: string;
+        };
+        UpdateTaxProfileDto: {
+            /** @description Activer le suivi (rappels). Désactivable à tout moment. */
+            enabled?: boolean;
+            /** @enum {string|null} */
+            taxpayer_type?: "individual" | "business" | null;
+            reminders_enabled?: boolean;
+            /** @example 7 */
+            reminder_days_before?: number;
+        };
+        UpsertTaxItemSettingDto: {
+            /** @description Bien parent */
+            property_id?: string;
+            /** @description Logement autonome (sans bien parent) */
+            unit_id?: string;
+            /** @description Inclure ce bien dans le dossier fiscal */
+            included?: boolean;
+            /**
+             * @description null = déduit du type de bien
+             * @enum {string|null}
+             */
+            land_type?: "built" | "unbuilt" | null;
+            /**
+             * @description Valeur locative annuelle (FCFA)
+             * @example 1800000
+             */
+            rental_value?: number | null;
+            /**
+             * @description Taux TFU connu (%)
+             * @example 6
+             */
+            tfu_rate_override?: number | null;
+            /** @example 2024-05-12 */
+            acquired_on?: string | null;
+        };
+        SetTenantWithholdingDto: {
+            withholds: boolean;
+        };
+        CreateTaxManualEntryDto: {
+            /** @example 2026 */
+            year: number;
+            /** @enum {string} */
+            kind: "rent_income" | "withholding" | "tfu_paid_by_tenant" | "tfu_notice" | "irf_paid" | "tfu_paid";
+            /** @example 150000 */
+            amount: number;
+            /** @description Bien concerné (id de réglage fiscal, voir dossier.items[].setting_id) */
+            item_setting_id?: string;
+            /** @example 2026-03-05 */
+            occurred_on?: string;
+            /**
+             * @description Locataire hors Immo (chiffré en base)
+             * @example Boutique Akpakpa — M. Hounkpè
+             */
+            tenant_label?: string;
+            note?: string;
+            /** @description Preuve déjà uploadée via /files (vous appartenant) */
+            proof_file_id?: string;
+        };
+        UpdateTaxManualEntryDto: {
+            /** @enum {string} */
+            kind?: "rent_income" | "withholding" | "tfu_paid_by_tenant" | "tfu_notice" | "irf_paid" | "tfu_paid";
+            /** @example 150000 */
+            amount?: number;
+            /** @description Bien concerné (id de réglage fiscal, voir dossier.items[].setting_id) */
+            item_setting_id?: string;
+            /** @example 2026-03-05 */
+            occurred_on?: string;
+            /**
+             * @description Locataire hors Immo (chiffré en base)
+             * @example Boutique Akpakpa — M. Hounkpè
+             */
+            tenant_label?: string;
+            note?: string;
+            /** @description Preuve déjà uploadée via /files (vous appartenant) */
+            proof_file_id?: string;
+        };
+        MarkTaxDeadlineDto: {
+            /**
+             * @description Année des revenus de l'échéance
+             * @example 2026
+             */
+            year: number;
+            done: boolean;
+            /**
+             * @description Date de la démarche (défaut : maintenant)
+             * @example 2027-02-08
+             */
+            done_on?: string;
+            note?: string;
+            proof_file_id?: string;
+        };
         UpdateRoleDto: {
             /**
              * @description Nom du rôle
@@ -5758,6 +6473,7 @@ export interface components {
              */
             transactionId: string;
             /**
+             * @description Insensible à la casse (ex: "KKIAPYA" accepté, normalisé en "kkiapya").
              * @example fedapay
              * @enum {string}
              */
@@ -5936,11 +6652,11 @@ export interface components {
             /** @description Message content */
             content: string;
             /**
-             * @description Message type
+             * @description Message type — "system" réservé au serveur, jamais envoyable par un utilisateur
              * @default text
              * @enum {string}
              */
-            type: "text" | "system" | "image" | "document";
+            type: "text" | "image" | "document";
             /** @description Metadata (attachments, etc.) */
             metadata?: Record<string, never>;
             /**
@@ -6027,6 +6743,13 @@ export interface components {
             /** @description Explication de la résolution transmise au signalant */
             resolution_notes?: string;
         };
+        AddSignalAttachmentsDto: {
+            /** @description URLs des fichiers déposés via POST /files (max 10) */
+            attachments: string[];
+        };
+        CreateInventoryDto: Record<string, never>;
+        UpdateInventoryDto: Record<string, never>;
+        SignInventoryDto: Record<string, never>;
     };
     responses: never;
     parameters: never;
@@ -6434,7 +7157,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Nouveau JWT emis. */
+            /** @description Nouveaux jetons emis. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -9282,28 +10005,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    /**
-                     * @description Montant a retirer (min 500 FCFA)
-                     * @example 25000
-                     */
-                    amount: number;
-                    /**
-                     * @description Numero Mobile Money
-                     * @example +2290197654321
-                     */
-                    phone_number: string;
-                    /**
-                     * @description Methode de retrait (defaut: MTN_MOMO)
-                     * @example MTN_MOMO
-                     * @enum {string}
-                     */
-                    method?: "MTN_MOMO" | "MOOV_MONEY" | "BANK_TRANSFER";
-                };
+                "application/json": components["schemas"]["WithdrawRequestDto"];
             };
         };
         responses: {
-            /** @description Demande creee. */
+            /** @description Demande creee (et wallet débité). */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -9312,7 +10018,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Montant minimum de retrait : 500 FCFA */
+            /** @description Données invalides. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9474,6 +10180,56 @@ export interface operations {
             };
             /** @description Cette demande a déjà été traitée */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Demande non trouvée */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    WalletController_cancelWithdrawal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID de la demande de retrait */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Demande annulée. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Seule une demande en attente peut être annulée. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Vous ne pouvez annuler que vos propres demandes de retrait. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10056,6 +10812,8 @@ export interface operations {
                 meter_type?: string;
                 /** @description Scope à un seul propriétaire (vitrine publique, voir GET /public/owners/:userId) — implique automatiquement is_publicly_listed=true, jamais utilisé sur la recherche générale */
                 owner_id?: string;
+                /** @description #13 — `nightly` : logements avec un tarif journalier actif ; `monthly` : tarif mensuel actif, ou prix de base > 0 si l'unité a un tarif longue durée actif ou aucun tarif journalier actif. Seules restent les unités qui ont un prix dans ce mode ; min_price/max_price et le tri par prix portent alors sur ce prix (nightly_price ou monthly_price). */
+                rental_mode?: "nightly" | "monthly";
                 page?: number;
                 /** @description Max 100 */
                 limit?: number;
@@ -10066,7 +10824,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Résultats paginés — { data, total, page, limit, totalPages }. Fusionne aussi les unités "standalone" (sans bien parent) comme des biens virtuels dans `data` (`_virtual: true`). Un logement `occupied` n'apparaît jamais (ni le bien parent si toutes ses unités sont occupées) — un logement `notice_given` reste visible avec `available_from` (date informative, pas une garantie ferme). */
+            /** @description Résultats paginés — { data, total, page, limit, totalPages }. Fusionne aussi les unités "standalone" (sans bien parent) comme des biens virtuels dans `data` (`_virtual: true`). Un logement `occupied` n'apparaît jamais (ni le bien parent si toutes ses unités sont occupées) — un logement `notice_given` reste visible avec `available_from` (date informative, pas une garantie ferme). Chaque unité porte `nightly_price` et `monthly_price` (nombre ou null, #13), avec ou sans `rental_mode`. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -10692,6 +11450,58 @@ export interface operations {
             };
         };
     };
+    PropertyController_deleteMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID du bien */
+                id: string;
+                /** @description UUID du média à supprimer */
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Média supprimé. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Token JWT manquant ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Accès interdit — ni propriétaire, ni membre d'équipe autorisé (team:properties:edit). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Média introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     PropertyController_getMyFavorites: {
         parameters: {
             query?: never;
@@ -10804,27 +11614,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-        };
-    };
-    LeaseController_findAllMyLeases: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Baux retournes. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Non authentifie. */
+            /** @description Non authentifié. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10924,6 +11714,97 @@ export interface operations {
             };
             /** @description Role insuffisant, ou ni proprietaire ni membre d'equipe autorise (team:leases:create) sur ce bien. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    LeaseReadController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID du bail */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bail retourné. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Identifiant mal formé (UUID attendu). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Ni partie au bail, ni membre d'équipe autorisé, ni administrateur. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bail introuvable, ou brouillon pas encore envoyé au locataire. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    LeaseLifecycleController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID du bail */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bail supprimé. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Le bail n'est plus en brouillon, ou accès refusé. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bail introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11056,154 +11937,6 @@ export interface operations {
             };
         };
     };
-    LeaseController_terminate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description UUID du bail */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @example Fin de contrat */
-                    reason?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Bail résilié. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Accès refusé, ou bail non actif. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Bail introuvable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    LeaseController_giveNotice: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description UUID du bail */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Préavis enregistré. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Bail non actif, ou préavis déjà donné. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Seul le locataire de ce bail peut donner congé. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Bail introuvable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    LeaseController_cancelNotice: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description UUID du bail */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Préavis annulé. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Bail non actif, ou aucun préavis en cours. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Seul le locataire de ce bail peut annuler son préavis. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Bail introuvable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
     LeaseController_sign: {
         parameters: {
             query?: never;
@@ -11263,7 +11996,184 @@ export interface operations {
             };
         };
     };
-    LeaseController_cancelUnpaid: {
+    LeaseReadController_findAllMyLeases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Baux retournés. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Non authentifie. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    LeaseLifecycleController_terminate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID du bail */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example Fin de contrat */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Bail résilié. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Accès refusé, ou bail non actif. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bail introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    LeaseLifecycleController_giveNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID du bail */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Préavis enregistré. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bail non actif, ou préavis déjà donné. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Seul le locataire de ce bail peut donner congé. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bail introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    LeaseLifecycleController_cancelNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID du bail */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Préavis annulé. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bail non actif, ou aucun préavis en cours. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Seul le locataire de ce bail peut annuler son préavis. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bail introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    LeaseLifecycleController_cancelUnpaid: {
         parameters: {
             query?: never;
             header?: never;
@@ -11313,7 +12223,7 @@ export interface operations {
             };
         };
     };
-    LeaseController_toggleAutoDebit: {
+    LeaseLifecycleController_toggleAutoDebit: {
         parameters: {
             query?: never;
             header?: never;
@@ -11330,13 +12240,22 @@ export interface operations {
                      * @description true pour activer, false pour desactiver
                      * @example true
                      */
-                    enabled?: boolean;
+                    enabled: boolean;
                 };
             };
         };
         responses: {
             /** @description Mis a jour. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description enabled manquant/non booléen, ou bail ni SIGNED ni ACTIVE. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11731,6 +12650,47 @@ export interface operations {
             };
         };
     };
+    AvailabilityController_getAvailabilityBlocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID du logement */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Blocages manuels retournés. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Vous ne pouvez consulter que les blocages de vos propres logements. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Logement introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     AvailabilityController_blockAvailability: {
         parameters: {
             query?: never;
@@ -11756,7 +12716,11 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Données invalides. */
+            /**
+             * @description Impossible de bloquer une période passée.
+             *
+             *     Données invalides.
+             */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11783,7 +12747,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Cette période chevauche un bail ou une réservation déjà confirmée. */
+            /** @description Cette période chevauche un bail, une réservation ou un blocage existant. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12573,8 +13537,10 @@ export interface operations {
             query: {
                 /** @description YYYY-MM (ex: 2026-04) */
                 month: string;
-                /** @description csv = tableur, syscohada = plan comptable OHADA (comptes 411/521/706) */
+                /** @description csv = tableur, syscohada = journal OHADA en engagement : VE (411 / produit à l'échéance) + BQ (521 / 411 au paiement) */
                 format?: "html" | "pdf" | "csv" | "syscohada";
+                /** @description format=syscohada : compte de produit (défaut 707300 Locations ; 706000 si la location est l'activité principale) */
+                revenue_account?: "707300" | "706000";
             };
             header?: never;
             path?: never;
@@ -12633,7 +13599,7 @@ export interface operations {
             };
         };
     };
-    PdfController_getInventoryPdf: {
+    InventoryPdfController_getInventoryPdf: {
         parameters: {
             query?: {
                 format?: "html" | "pdf";
@@ -12647,11 +13613,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Aperçu HTML retourné (format=html uniquement). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Job PDF mis en file d'attente (format=pdf). */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description État des lieux introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
         };
     };
@@ -12747,6 +13734,15 @@ export interface operations {
         responses: {
             /** @description Mandat révoqué. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Mandat déjà révoqué ou refusé. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13308,6 +14304,15 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Un bail est déjà en préparation/en cours sur ce logement, ou la période n'est pas libre au calendrier. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
         };
     };
     RentalController_rejectRequest: {
@@ -13332,6 +14337,56 @@ export interface operations {
                 };
             };
             /** @description Pas le proprietaire. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Demande introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    RentalController_withdrawRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID de la demande */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Candidature retirée. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description La candidature n'est plus en attente. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Vous n'êtes pas l'auteur de cette candidature. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13632,9 +14687,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelBookingDto"];
+            };
+        };
         responses: {
-            /** @description Réservation annulée. */
+            /** @description Réservation annulée (avec `refund` si elle était payée). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -13643,7 +14702,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Réservation déjà payée, déjà annulée, ou payée entre-temps. */
+            /** @description Le séjour a commencé le 10/08/2026 : une réservation ne peut plus être annulée après l'heure d'arrivée. Contactez votre hôte. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13653,6 +14712,64 @@ export interface operations {
                 };
             };
             /** @description Seul le locataire de cette réservation peut l'annuler. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Réservation introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    BookingController_cancelByHost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID de la réservation */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelBookingByHostDto"];
+            };
+        };
+        responses: {
+            /** @description Séjour annulé et voyageur remboursé. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /**
+             * @description Solde insuffisant : 20 000 FCFA disponibles pour 75 000 FCFA à reprendre sur votre portefeuille afin de rembourser le voyageur. Rechargez votre portefeuille puis réessayez.
+             *
+             *     Données invalides.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Seul le propriétaire du logement, ou un membre de son équipe autorisé à annuler les réservations, peut annuler ce séjour. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13862,6 +14979,65 @@ export interface operations {
             };
             /** @description Réservation introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    BookingQuoteController_quote: {
+        parameters: {
+            query: {
+                /** @description Date d'arrivée (incluse), AAAA-MM-JJ */
+                check_in: string;
+                /** @description Date de départ (exclue), AAAA-MM-JJ */
+                check_out: string;
+            };
+            header?: never;
+            path: {
+                /** @description UUID du logement */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devis calculé. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /**
+             * @description Séjour minimum : 2 nuit(s).
+             *
+             *     Données invalides.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Logement introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Ce logement n'est pas disponible sur ces dates. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14256,7 +15432,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description trade_reference_id invalide. */
+            /** @description trade_reference_id invalide, ou signalement d'un autre logement. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14283,7 +15459,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Logement ou artisan introuvable. */
+            /** @description Logement, artisan ou signalement introuvable. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -15258,10 +16434,22 @@ export interface operations {
             query?: {
                 /** @description Filtrer par ville */
                 city_id?: string;
-                page?: string;
-                limit?: string;
+                /** @description Filtrer par quartier */
+                neighborhood_id?: string;
+                /** @description Budget minimum que je peux proposer (FCFA) — ne garde que les demandes dont le budget_max couvre au moins ce montant */
+                min_budget?: number;
+                /** @description Budget maximum que je peux proposer (FCFA) — ne garde que les demandes dont le budget_min reste sous ce montant */
+                max_budget?: number;
+                /** @description UUID de la référence UNIT_TYPE recherchée (ex: chambre_salon) */
+                unit_type_reference_id?: string;
+                /** @description Nombre de chambres que je peux proposer — ne garde que les demandes dont le min_bedrooms souhaité est satisfait */
+                min_bedrooms?: number;
+                /** @description Code FURNISHED_LEVEL que je peux proposer (voir GET /ref?type=FURNISHED_LEVEL) */
+                desired_furnished_level?: string;
                 /** @description Filtrer par fréquence souhaitée (daily/weekly/monthly...) */
                 desired_billing_frequency?: "daily" | "weekly" | "monthly" | "quarterly" | "semi_annual" | "annual";
+                page?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -15269,7 +16457,24 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Demandes ouvertes retournées, paginées. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HousingRequestController_getMyResponses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Réponses retournées. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15305,7 +16510,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Demande fermée, ou unité déjà proposée pour cette demande. */
+            /** @description Demande fermée, ou unité déjà proposée pour cette demande, ou logement non disponible (occupé/suspendu). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15765,6 +16970,554 @@ export interface operations {
             };
         };
     };
+    TaxAdminController_listRuleSets: {
+        parameters: {
+            query?: {
+                country_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Barèmes, plus récents d'abord. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permission requise : view:tax. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxAdminController_createRuleSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTaxRuleSetDto"];
+            };
+        };
+        responses: {
+            /** @description Barème créé. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Données invalides. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Chevauchement avec un barème actif. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxAdminController_getRuleSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Barème introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxAdminController_deleteRuleSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Barème introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxAdminController_updateRuleSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTaxRuleSetDto"];
+            };
+        };
+        responses: {
+            /** @description Barème introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Chevauchement avec un barème actif. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxAdminController_listCommuneRates: {
+        parameters: {
+            query?: {
+                year?: number;
+                city_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxAdminController_createCommuneRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTfuCommuneRateDto"];
+            };
+        };
+        responses: {
+            /** @description Commune introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Taux déjà enregistrés pour cette commune et cette année. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxAdminController_deleteCommuneRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taux introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxAdminController_updateCommuneRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTfuCommuneRateDto"];
+            };
+        };
+        responses: {
+            /** @description Taux ou commune introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxController_getRules: {
+        parameters: {
+            query?: {
+                /** @description Défaut : année en cours */
+                year?: number;
+                /** @description Commune pour obtenir ses taux TFU */
+                city_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Barème public de l'année. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token JWT manquant ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxController_getDossier: {
+        parameters: {
+            query?: {
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Token JWT manquant ou invalide. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxController_getProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxController_updateProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTaxProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TaxController_upsertItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertTaxItemSettingDto"];
+            };
+        };
+        responses: {
+            /** @description Aucune ou deux cibles. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bien introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxController_setTenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTenantWithholdingDto"];
+            };
+        };
+        responses: {
+            /** @description Locataire introuvable parmi vos baux. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxController_createEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTaxManualEntryDto"];
+            };
+        };
+        responses: {
+            /** @description Avis TFU sans bien, ou validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bien ou preuve introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxController_deleteEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saisie introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxController_updateEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTaxManualEntryDto"];
+            };
+        };
+        responses: {
+            /** @description Saisie introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxController_markDeadline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkTaxDeadlineDto"];
+            };
+        };
+        responses: {
+            /** @description Échéance inconnue pour cette année. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TaxDocumentController_getDocument: {
+        parameters: {
+            query?: {
+                year?: number;
+                format?: "html" | "pdf";
+            };
+            header?: never;
+            path: {
+                kind: "rent-statement" | "premises-statement";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aperçu HTML (format=html). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Job PDF créé. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Document, année ou format invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     HealthController_getHealth: {
         parameters: {
             query?: never;
@@ -15854,15 +17607,21 @@ export interface operations {
                      */
                     avatar_url?: string;
                     /**
+                     * @description Jamais "admin" — 400 sinon (voir ADDABLE_ROLES)
                      * @example tenant
                      * @enum {string}
                      */
                     role?: "tenant" | "landlord" | "agent" | "agency" | "artisan";
+                    /**
+                     * @description Format E.164, normalisé par PhoneValidationService. 400 si invalide, 409 si déjà utilisé par un autre compte.
+                     * @example +22901234567
+                     */
+                    phone_number?: string;
                     /** @description landlord/agent uniquement */
                     company?: string;
-                    /** @description landlord/agent — format vérifié seulement à la finalisation (13 chiffres) */
+                    /** @description landlord/agent — format vérifié dès cet appel (13 chiffres) */
                     ifu?: string;
-                    /** @description landlord/agent — format vérifié seulement à la finalisation */
+                    /** @description landlord/agent — format vérifié dès cet appel (format béninois) */
                     rccm?: string;
                     /** @description tenant uniquement */
                     preferred_zones?: string[];
@@ -15876,9 +17635,9 @@ export interface operations {
                     cpi?: string;
                     /** @description agency uniquement */
                     agency_company_name?: string;
-                    /** @description agency — format vérifié seulement à la finalisation */
+                    /** @description agency — format vérifié dès cet appel */
                     agency_ifu?: string;
-                    /** @description agency — format vérifié seulement à la finalisation */
+                    /** @description agency — format vérifié dès cet appel */
                     agency_rccm?: string;
                     /** @description artisan uniquement — voir GET /ref?type=ARTISAN_TRADE */
                     artisan_trade_reference_id?: string;
@@ -15940,7 +17699,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Finalisé — ne renvoie PAS l'objet user à jour, appeler GET /auth/me ensuite. */
+            /** @description Finalisé — renvoie désormais token/refresh_token/active_role à jour (plus besoin d'appeler switch-role après finalize). */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -15949,7 +17708,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Brouillon vide/absent, session d'inscription expirée (compte "pending" Redis >2h), ou champ KYC mal formaté (ifu/rccm/cpi). */
+            /** @description Brouillon vide/absent, rôle invalide, ou champ KYC mal formaté (ifu/rccm/cpi). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15960,6 +17719,15 @@ export interface operations {
             };
             /** @description Token JWT manquant ou invalide. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Profil déjà finalisé (is_profile_complete=true), ou IFU/RCCM/téléphone déjà utilisé par un autre compte. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16520,7 +18288,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description UUID interne de la transaction (colonne TransactionModel.id) */
+                /** @description UUID interne de la transaction (TransactionModel.id) OU gateway_ref (transactionId de checkout) */
                 id: string;
             };
             cookie?: never;
@@ -16545,7 +18313,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Transaction non trouvee (ou id fourni n'est pas un UUID valide). */
+            /** @description Transaction non trouvee (ou non liée à votre wallet). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -17512,6 +19280,47 @@ export interface operations {
             };
         };
     };
+    TeamController_cancelInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID de l'invitation (team_invitations.id) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitation annulee. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Non autorise, ou invitation deja traitee. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Invitation introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     TeamController_getInvitation: {
         parameters: {
             query?: never;
@@ -17614,6 +19423,47 @@ export interface operations {
             };
             /** @description Non authentifie. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    TeamController_leaveTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID de l'adhesion (team_members.id) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Equipe quittee. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Ce n'est pas votre adhesion. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Adhesion introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17776,7 +19626,7 @@ export interface operations {
             query?: {
                 /** @description Forcer le contexte (defaut: tenant si non precise) */
                 role?: "tenant" | "landlord";
-                status?: "pending" | "confirmed" | "rejected" | "cancelled" | "completed";
+                status?: "pending" | "confirmed" | "rejected" | "cancelled" | "completed" | "expired";
             };
             header?: never;
             path?: never;
@@ -17834,7 +19684,7 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Donnees invalides ou visite deja en attente. */
+            /** @description Données invalides ou visite déjà en attente. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18374,6 +20224,8 @@ export interface operations {
             query?: {
                 signal_type?: "maintenance_plomberie" | "maintenance_electricite" | "maintenance_serrurerie" | "maintenance_peinture" | "maintenance_autre" | "dispute_landlord" | "dispute_neighbor" | "nuisance_sonore" | "insalubrite" | "infrastructure_commune" | "tenant_leaving" | "renewal_request" | "autre";
                 status?: "open" | "in_review" | "resolved" | "closed" | "cancelled";
+                /** @description Filtre explicite — par défaut, les deux côtés sont inclus. */
+                as?: "author" | "landlord";
             };
             header?: never;
             path?: never;
@@ -18490,6 +20342,15 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description Droits insuffisants pour ce changement (statut, assignation ou notes de résolution). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
         };
     };
     SignalsController_getAttachment: {
@@ -18545,13 +20406,20 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSignalAttachmentsDto"];
+            };
+        };
         responses: {
-            201: {
+            /** @description Tableau vide, ou une URL ne vient pas du stockage de la plateforme. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": unknown;
+                };
             };
         };
     };
@@ -18562,7 +20430,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInventoryDto"];
+            };
+        };
         responses: {
             /** @description Etat des lieux cree. */
             201: {
@@ -18645,7 +20517,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInventoryDto"];
+            };
+        };
         responses: {
             /** @description Mis a jour. */
             200: {
@@ -18747,7 +20623,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInventoryDto"];
+            };
+        };
         responses: {
             /** @description Signe. */
             200: {
@@ -18836,6 +20716,8 @@ export interface operations {
                 meter_type?: string;
                 /** @description Scope à un seul propriétaire (vitrine publique, voir GET /public/owners/:userId) — implique automatiquement is_publicly_listed=true, jamais utilisé sur la recherche générale */
                 owner_id?: string;
+                /** @description Type de location : `nightly` = logements avec un tarif journalier actif ; `monthly` = tarif mensuel actif, ou prix de base > 0 si l'unité a un tarif longue durée ou n'a pas de tarif journalier. Avec ce filtre, min_price/max_price et le tri par prix utilisent le prix de ce mode (nightly_price ou monthly_price). */
+                rental_mode?: "nightly" | "monthly";
                 page?: number;
                 limit?: number;
             };
