@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { ArrowRight, Check, ChevronLeft, ChevronRight, ClipboardCheck, MapPin, Search, ShieldCheck, Smartphone } from '@lucide/vue'
+import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronLeft, ChevronRight, ClipboardCheck, KeyRound, LayoutGrid, MapPin, Plus, Search, X } from '@lucide/vue'
 import type { PropertySearchResult } from '~/types/property'
 import { flattenSearchResults, type ListingCard } from '~/utils/propertyListing'
 import { classifyRental, mapLimited, modeFromCard, type RentalMode } from '~/utils/rentalMode'
-import { buildSearchQuery, digitsOnly } from '~/utils/searchPill'
 import { normalizeCity, rankCities } from '~/utils/geo'
 import { displayName } from '~/utils/displayName'
 import { recentCities } from '~/utils/recentActivity'
@@ -13,42 +12,11 @@ const searchApi = usePropertySearchApi()
 const refData = useReferenceData()
 const favorites = usePropertyFavorites()
 
-/* ---- Barre de recherche (ordinateur seulement : sur mobile, la pilule de l'en-tête et sa feuille suffisent) ---- */
-const query = ref('')
-const cityName = ref('')
-/** Chiffres seuls (« 100 000 F » → 100000), comme la feuille de recherche mobile : `/recherche` fait `Number(budget)`. */
-const budget = ref('')
-const budgetDisplay = computed(() => (budget.value ? Number(budget.value).toLocaleString('fr-FR') : ''))
-function onBudgetInput(e: Event) {
-  const input = e.target as HTMLInputElement
-  budget.value = digitsOnly(input.value)
-  // Une lettre tapée ne change pas `budget` : sans cette ligne, elle resterait affichée dans le champ.
-  input.value = budgetDisplay.value
-}
+/* ---- Héros façon Veep : photos réelles inclinées autour du titre (purement décoratif) ---- */
+const HERO_PHOTOS = { left: photos[0], leftLow: photos[6], right: photos[2] }
+
+/** Villes du référentiel : raccourcis « Explorer par ville » et fenêtre « Toutes les villes ». */
 const cities = ref<{ id: string; name: string }[]>([])
-
-/** Le sélecteur nuit / mois fait partie du formulaire : la recherche suit le mode affiché sur la page. */
-function runSearch() {
-  navigateTo({ path: '/recherche', query: buildSearchQuery({ q: query.value, city: cityName.value, budget: budget.value, mode: activeRental.value }) })
-}
-
-const popularChips = computed(() => rankedCities.value.slice(0, 4).map(c => ({ label: `Logements à ${displayName(c.name)}`, city: c.name })))
-function pickPopular(chip: { city: string }) {
-  navigateTo(cityLink(chip.city))
-}
-
-/* ---- Héros — carrousel (purement décoratif, aucune donnée à intégrer) ---- */
-const HERO_PHOTO_INDEXES = [0, 2, 6]
-const heroIndex = ref(0)
-let heroTimer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  heroTimer = setInterval(() => { heroIndex.value = (heroIndex.value + 1) % HERO_PHOTO_INDEXES.length }, 5000)
-})
-onUnmounted(() => clearInterval(heroTimer))
-/** Entrées de `photos` : valeurs de la propriété `background` (image ou aplat), taille et cadrage remis après le raccourci. */
-function heroStyle(idx: number, i: number) {
-  return { background: photos[idx], backgroundSize: 'cover', backgroundPosition: 'center', opacity: heroIndex.value === i ? 1 : 0 }
-}
 
 /* ---- Catégories réelles — comptées via GET /property/search?unit_type_id=..., un vrai type de logement par catégorie ---- */
 /**
@@ -105,6 +73,16 @@ async function loadCategories() {
   }
 }
 
+/** Tuiles pastel façon Veep, une teinte de la palette Bayo par catégorie (voir les jetons `tile-*`). */
+const TILE_TONES = [
+  'bg-tile-green text-tile-green-ink',
+  'bg-tile-clay text-tile-clay-ink',
+  'bg-tile-sky text-tile-sky-ink',
+  'bg-tile-sun text-tile-sun-ink',
+  'bg-tile-rose text-tile-rose-ink',
+  'bg-tile-sand text-tile-sand-ink'
+]
+
 function pickCategory(c: CategoryTile) {
   if (!c.unitTypeId) return
   navigateTo({ path: '/recherche', query: { unit_type_id: c.unitTypeId } })
@@ -116,9 +94,9 @@ const listingsLoading = ref(true)
 /** Recherche ou classement en échec : un bandeau d'erreur, jamais « Aucun logement publié ». */
 const listingsError = ref(false)
 /**
- * Le classement nuit / mois coûte un `GET /units/:id/pricing` par logement : on se limite aux
- * 30 annonces les plus récentes, et chaque classement obtenu est gardé pour la session —
- * revenir sur l'accueil ne relance que les tarifs des logements nouveaux.
+ * Le classement nuit / mois vient de la recherche (`nightly_price` / `monthly_price`, #13). Sans
+ * eux, il coûterait un `GET /units/:id/pricing` par logement : on se limite donc aux 30 annonces
+ * les plus récentes, et chaque classement obtenu est gardé pour la session.
  */
 const LISTING_LIMIT = 30
 const rentalModeCache = useState<Record<string, RentalMode>>('homeRentalModes', () => ({}))
@@ -267,7 +245,7 @@ function setCityRail(index: number, el: unknown) {
   cityRails.value[index] = el as HTMLElement | null
 }
 function scrollCity(index: number, dir: 1 | -1) {
-  cityRails.value[index]?.scrollBy({ left: dir * 464, behavior: 'smooth' })
+  cityRails.value[index]?.scrollBy({ left: dir * 596, behavior: 'smooth' })
 }
 function stackPhoto(group: CityGroup, index: 0 | 1) {
   return (group.units[index] ?? group.units[0])?.photoUrl ?? null
@@ -295,7 +273,6 @@ async function onFavorite(l: ListingCard) {
  * chargées plus haut. Une ville sans annonce n'envoie pas sur une recherche vide : elle propose
  * aux propriétaires d'y publier.
  */
-const rankedCities = computed(() => rankCities(cities.value, [...rentalUnits.value.nuit, ...rentalUnits.value.mois].map(u => u.cityName).filter(Boolean)))
 interface CityStats { count: number; from: number }
 const cityStats = computed(() => {
   const stats = new Map<string, CityStats>()
@@ -337,10 +314,36 @@ function openAllCities() {
 }
 
 /* ---- Confiance (contenu éditorial, aligné sur ce que l'application fait réellement) ---- */
-const TRUST_ITEMS = [
-  { tint: 'bg-green-50', ink: 'text-green-700', icon: ShieldCheck, title: 'Caution gardée par Bayo', text: "La caution est versée à Bayo, pas au propriétaire : ni lui ni vous ne pouvez y toucher pendant le bail. Son montant est visible des deux côtés." },
-  { tint: 'bg-clay-100', ink: 'text-clay-700', icon: ClipboardCheck, title: 'État des lieux signé', text: "Pièce par pièce, photos à l'appui, signé par le locataire et le propriétaire dans l'application." },
-  { tint: 'bg-info-bg', ink: 'text-info-fg', icon: Smartphone, title: 'Mobile Money suivi', text: 'MTN et Moov acceptés ; chaque paiement laisse une trace consultable des deux côtés.' }
+/**
+ * « Sans Bayo / Avec Bayo » : ce qu'on craint en louant, face à ce que Bayo fait. La colonne « Avec »
+ * ne promet rien que l'application ne fasse : la caution est gardée pendant le bail (sa restitution
+ * n'est pas encore gérée en ligne, #57), l'état des lieux est signé dans l'application, les paiements
+ * passent par Mobile Money, et un propriétaire ne publie qu'une fois son identité vérifiée.
+ */
+const COMPARE_ROWS = [
+  {
+    without: { title: 'Caution remise de main à main', text: 'Rien ne garantit de la revoir à la fin du bail.' },
+    with: { title: 'Caution gardée par Bayo', text: 'Versée à Bayo, pas au propriétaire : personne n’y touche pendant le bail.' }
+  },
+  {
+    without: { title: 'Pas d’état des lieux écrit', text: 'À la sortie, c’est votre parole contre la sienne.' },
+    with: { title: 'État des lieux signé', text: 'Pièce par pièce, photos à l’appui, signé des deux côtés dans l’application.' }
+  },
+  {
+    without: { title: 'Loyer payé en espèces', text: 'Sans reçu, impossible de prouver ce qui a été payé.' },
+    with: { title: 'Mobile Money suivi', text: 'MTN et Moov acceptés ; chaque paiement laisse une trace des deux côtés.' }
+  },
+  {
+    without: { title: 'Annonce sans vérification', text: 'Vous ne savez pas vraiment à qui vous avez affaire.' },
+    with: { title: 'Propriétaires vérifiés', text: 'L’équipe Bayo contrôle leur identité avant qu’ils puissent publier.' }
+  }
+]
+
+/* Trois étapes, de la recherche aux clés (pendant du « Trois minutes, de l'envie au billet » de Veep). */
+const STEPS = [
+  { tone: 'bg-tile-clay text-tile-clay-ink', title: 'Cherchez', text: 'Par ville, quartier et budget, à la nuit ou au mois. Les propriétaires sont vérifiés avant de publier.' },
+  { tone: 'bg-tile-green text-tile-green-ink', title: 'Réservez ou candidatez', text: 'Un séjour se réserve et se paie en ligne. Pour une location, demandez une visite ou envoyez votre candidature.' },
+  { tone: 'bg-tile-sky text-tile-sky-ink', title: 'Emménagez serein', text: 'Bail signé dans l’application, caution gardée par Bayo, état des lieux signé par vous et le propriétaire.' }
 ]
 
 const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Money', 'Caution gardée par Bayo pendant le bail']
@@ -348,103 +351,70 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
 
 <template>
   <!--
-    Colonne flexible : sur mobile (< md), les annonces passent juste sous le héros compact
-    (`max-md:order-*` sur les catégories et la fin de page), pour qu'elles se voient dès le
-    premier écran (390 × 844). Sur ordinateur, l'ordre du document est l'ordre affiché.
+    Accueil sur le modèle de Veep : héros centré entouré de photos inclinées, tuiles pastel par type
+    de logement, annonces avec puces nuit / mois, section sombre « Pourquoi Bayo », trois étapes, bloc
+    propriétaires. Colonne flexible : sur mobile (< md), les annonces passent juste sous le héros
+    (`max-md:order-*` sur les catégories et la fin de page), pour qu'elles se voient dès le premier
+    écran. Sur ordinateur, l'ordre du document est l'ordre affiché.
   -->
   <div class="flex animate-[im-fade_.35s_ease_backwards] flex-col">
     <div>
-      <!-- Héros : compact sur mobile (titre court, sans formulaire), carrousel et formulaire sur ordinateur -->
-      <section class="mx-auto max-w-[1240px] px-[26px] pt-4 md:pt-5">
-        <div class="relative flex min-h-[150px] items-end overflow-hidden rounded-3xl md:min-h-[430px]">
-          <div
-            v-for="(idx, i) in HERO_PHOTO_INDEXES"
-            :key="idx"
-            class="absolute inset-0 transition-opacity duration-[900ms] ease-in-out"
-            :style="heroStyle(idx, i)"
-          />
-          <!-- Voile sombre sur la photo : lisibilité du titre blanc. -->
-          <div class="absolute inset-0 bg-[image:linear-gradient(180deg,rgba(18,60,41,0)_32%,rgba(18,60,41,.74)_100%)]" />
-          <div class="relative w-full p-5 md:p-10 md:pb-16">
-            <h1 v-reveal="{ y: 32, duration: .9 }" class="m-0 max-w-[620px] text-balance font-display text-[27px] font-extrabold leading-[1.08] tracking-hero text-white md:text-hero">
-              <span class="md:hidden">Louez en confiance au Bénin.</span>
-              <span class="hidden md:inline">Louez en toute confiance au Bénin.</span>
-            </h1>
-            <p v-reveal="{ y: 24, delay: .15, duration: .9 }" class="mb-0 mt-3.5 hidden max-w-[500px] text-[16.5px] leading-[1.5] text-white/90 md:block">
-              Caution gardée par Bayo pendant le bail, état des lieux signé des deux côtés, propriétaires vérifiés.
-            </p>
-          </div>
-          <div class="absolute bottom-[34px] right-[30px] z-[3] hidden gap-2 md:flex">
-            <span
-              v-for="(idx, i) in HERO_PHOTO_INDEXES"
-              :key="idx"
-              class="h-2 cursor-pointer rounded-pill transition-all"
-              :style="{ width: heroIndex === i ? '26px' : '8px', background: heroIndex === i ? '#fff' : 'rgba(255,255,255,.45)' }"
-              @click="heroIndex = i"
-            />
-          </div>
-        </div>
+      <section class="relative overflow-hidden">
+        <!-- Formes douces en fond, comme les vagues pastel de Veep -->
+        <div class="pointer-events-none absolute -left-40 top-10 hidden h-[560px] w-[420px] rotate-[18deg] rounded-[200px] bg-green-50 md:block" aria-hidden="true" />
+        <div class="pointer-events-none absolute -bottom-40 -right-24 hidden h-[420px] w-[420px] rounded-full bg-clay-50 md:block" aria-hidden="true" />
 
-        <div class="relative z-20 mx-auto mt-4 max-w-[940px] md:-mt-6">
-          <!-- Barre de recherche : ordinateur seulement (sur mobile, l'en-tête « Où cherchez-vous ? » ouvre la même recherche) -->
-          <div class="hidden rounded-pill border border-[var(--border-subtle)] bg-white py-2 pl-2.5 pr-2 shadow-panel md:flex md:items-stretch">
-            <label class="flex flex-[1.6] cursor-text flex-col justify-center px-5 py-1.5">
-              <span class="text-[13px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Où</span>
-              <input v-model="query" placeholder="Nom, description…" class="mt-0.5 w-full border-0 bg-transparent text-[16px] font-semibold text-[var(--text-primary)] outline-none" @keydown.enter="runSearch">
-            </label>
-            <div class="my-2 w-px bg-sand-300" />
-            <label class="relative flex flex-1 flex-col justify-center px-5 py-1.5">
-              <span class="text-[13px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Ville</span>
-              <select v-model="cityName" class="mt-0.5 cursor-pointer appearance-none border-0 bg-transparent text-[16px] font-semibold text-[var(--text-primary)] outline-none">
-                <option value="">Toutes</option>
-                <option v-for="c in cities" :key="c.id" :value="c.name">{{ displayName(c.name) }}</option>
-              </select>
-            </label>
-            <div class="my-2 w-px bg-sand-300" />
-            <label class="flex flex-1 cursor-text flex-col justify-center px-5 py-1.5">
-              <span class="text-[13px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Budget max</span>
-              <span class="mt-0.5 flex items-baseline gap-1.5">
-                <input :value="budgetDisplay" inputmode="numeric" placeholder="Peu importe" aria-label="Budget maximum en FCFA" class="w-full min-w-0 border-0 bg-transparent font-mono text-[16px] font-semibold text-[var(--text-primary)] outline-none placeholder:font-body" @input="onBudgetInput" @keydown.enter="runSearch">
-                <span v-if="budget" class="text-[13px] font-bold text-[var(--text-muted)]">FCFA</span>
-              </span>
-            </label>
-            <button
-              type="button"
-              class="flex items-center justify-center gap-2.5 rounded-pill bg-[image:var(--action-primary)] px-7 text-[16px] font-bold text-white shadow-action transition-transform hover:scale-[1.03]"
-              @click="runSearch"
-            >
-              <Search class="h-[18px] w-[18px] flex-none" :stroke-width="2.2" />Rechercher
-            </button>
-          </div>
-
-          <!-- Le seul sélecteur nuit / mois de la page : il règle la recherche ci-dessus et les annonces ci-dessous. -->
-          <div class="flex flex-col gap-2 md:mt-5 md:flex-row md:items-center md:justify-center md:gap-4">
-            <div class="grid grid-cols-2 gap-1 rounded-pill bg-sand-200 p-1 md:inline-grid" role="radiogroup" aria-label="Séjour ou location">
-              <button
-                v-for="key in RENTAL_KEYS"
-                :key="key"
-                type="button"
-                role="radio"
-                :aria-checked="activeRental === key"
-                class="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-pill px-3 py-2.5 text-[15px] font-bold transition-all duration-[var(--duration-base)] md:gap-2 md:px-5 md:text-[15px]"
-                :class="activeRental === key ? 'bg-white text-green-800 shadow-card' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
-                @click="chooseRental(key)"
-              >
-                <span class="h-2 w-2 flex-none rounded-pill" :class="RENTAL_META[key].swatch" aria-hidden="true" />{{ RENTAL_META[key].label }}
-              </button>
+        <div class="relative mx-auto max-w-[1240px] px-[26px] pb-8 pt-7 md:pb-24 md:pt-20 xl:min-h-[560px]">
+          <!-- Photos inclinées autour du titre (à partir de 1280 px : en dessous, elles recouvriraient le titre) -->
+          <div class="pointer-events-none absolute inset-0 hidden xl:block" aria-hidden="true">
+            <div class="absolute left-[26px] top-14 -rotate-[6deg]">
+              <div class="h-[196px] w-[252px] rounded-[26px] border-[5px] border-white shadow-lift" :style="{ background: HERO_PHOTOS.left, backgroundSize: 'cover', backgroundPosition: 'center' }" />
+              <span class="absolute -bottom-3 left-2 rotate-[4deg] rounded-pill bg-clay-100 px-3.5 py-1.5 text-[13px] font-bold text-clay-700 shadow-soft">Caution gardée</span>
             </div>
-            <p class="m-0 hidden text-[15px] text-[var(--text-muted)] md:block">{{ RENTAL_META[activeRental].hint }}</p>
+            <div class="absolute left-[70px] top-[318px] rotate-[5deg]">
+              <div class="h-[168px] w-[190px] rounded-[26px] border-[5px] border-white shadow-lift" :style="{ background: HERO_PHOTOS.leftLow, backgroundSize: 'cover', backgroundPosition: 'center' }" />
+              <span class="absolute -right-4 -top-4 grid h-12 w-12 place-items-center rounded-full bg-green-700 text-white shadow-lift"><BadgeCheck class="h-6 w-6" :stroke-width="2" /></span>
+              <span class="absolute -bottom-3 left-5 -rotate-[3deg] rounded-pill bg-green-950 px-3.5 py-1.5 text-[13px] font-bold text-white shadow-soft">Propriétaires vérifiés</span>
+            </div>
+            <div class="absolute right-[26px] top-12 rotate-[4deg]">
+              <div class="h-[196px] w-[252px] rounded-[26px] border-[5px] border-white shadow-lift" :style="{ background: HERO_PHOTOS.right, backgroundSize: 'cover', backgroundPosition: 'center' }" />
+              <span class="absolute -left-4 -top-4 grid h-12 w-12 place-items-center rounded-full bg-clay-500 text-white shadow-lift"><KeyRound class="h-6 w-6" :stroke-width="2" /></span>
+            </div>
+            <div class="absolute right-[60px] top-[318px] -rotate-[4deg] rounded-[22px] bg-white p-4 shadow-lift">
+              <div class="flex items-center gap-3">
+                <span class="grid h-10 w-10 place-items-center rounded-xl bg-tile-sun text-tile-sun-ink"><ClipboardCheck class="h-5 w-5" :stroke-width="2" /></span>
+                <span>
+                  <span class="block text-[14.5px] font-bold text-[var(--text-primary)]">État des lieux</span>
+                  <span class="block text-[13px] text-[var(--text-muted)]">signé des deux côtés</span>
+                </span>
+              </div>
+              <div class="mt-3 flex items-center gap-2">
+                <span class="h-1.5 w-16 rounded-pill bg-green-100" />
+                <span class="grid h-5 w-5 place-items-center rounded-full bg-green-600 text-white"><Check class="h-3 w-3" :stroke-width="3" /></span>
+                <span class="h-1.5 w-16 rounded-pill bg-green-100" />
+                <span class="grid h-5 w-5 place-items-center rounded-full bg-green-600 text-white"><Check class="h-3 w-3" :stroke-width="3" /></span>
+              </div>
+              <span class="absolute -bottom-3 left-6 rotate-[3deg] rounded-pill bg-green-950 px-3.5 py-1.5 text-[13px] font-bold text-white shadow-soft">Sans surprise</span>
+            </div>
           </div>
 
-          <div v-if="popularChips.length" class="mt-4 hidden flex-wrap items-center justify-center gap-2 md:flex">
-            <span class="text-[14px] font-semibold text-[var(--text-faint)]">Populaire :</span>
-            <button
-              v-for="chip in popularChips"
-              :key="chip.label"
-              type="button"
-              class="rounded-pill border border-[var(--border-default)] bg-white/70 px-3.5 py-2 text-[14px] font-semibold text-[var(--text-secondary)] transition-all hover:border-green-600 hover:text-green-700"
-              @click="pickPopular(chip)"
-            >{{ chip.label }}</button>
+          <div class="relative mx-auto max-w-[640px] text-center">
+            <h1 v-reveal="{ y: 32, duration: .9 }" class="m-0 text-balance font-display text-[36px] font-extrabold leading-[1.04] tracking-[-.04em] text-[var(--text-primary)] md:text-[64px]">
+              Louez <span class="text-green-600">en toute confiance</span> au Bénin
+            </h1>
+            <p v-reveal="{ y: 24, delay: .12, duration: .9 }" class="mx-auto mb-0 mt-4 max-w-[500px] text-pretty text-[16px] leading-[1.6] text-[var(--text-secondary)] md:mt-5 md:text-[17.5px]">
+              Studios, chambres-salon et maisons, à la nuit ou au mois. Caution gardée par Bayo, état des lieux signé des deux côtés.
+            </p>
+            <div v-reveal="{ y: 18, delay: .2, duration: .9 }" class="mt-6 flex flex-wrap items-center justify-center gap-3 md:mt-8">
+              <NuxtLink
+                :to="{ path: '/recherche', query: { mode: activeRental } }"
+                class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03]"
+              ><Search class="h-[18px] w-[18px]" :stroke-width="2.2" />Trouver un logement</NuxtLink>
+              <NuxtLink
+                to="/louer"
+                class="hidden items-center rounded-pill border sm:inline-flex border-[var(--border-default)] bg-white px-7 py-3.5 text-[16px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700"
+              >Publier mon bien</NuxtLink>
+            </div>
           </div>
         </div>
       </section>
@@ -453,90 +423,118 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
     <!-- Connecté : « Bon retour » — loyer à payer, dernière recherche, logements vus (audit Airbnb F7) -->
     <HomeResumeActivity />
 
-    <!-- Catégories — pictogrammes de plan, une tuile par type de logement (après les annonces sur mobile) -->
+    <!-- Catégories — tuiles pastel façon Veep, une par type de logement (après les annonces sur mobile) -->
     <div class="max-md:order-1">
-      <section v-reveal v-if="categoriesLoading || categories.length" class="mx-auto max-w-[1240px] px-[26px] pt-12">
-        <h2 class="mb-5 mt-0 font-display text-title-2 font-bold tracking-title-2">Trouvez le lieu qui vous correspond</h2>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <section v-reveal v-if="categoriesLoading || categories.length" class="mx-auto max-w-[1240px] px-[26px] pt-12 md:pt-10">
+        <h2 class="mb-6 mt-0 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-.035em] md:text-[34px]">Trouvez le lieu <span class="text-green-600">qui vous correspond</span></h2>
+        <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:grid-cols-7">
           <template v-if="categoriesLoading">
-            <DataSkeletonCard v-for="i in 6" :key="i" :height="164" :lines="0" />
+            <DataSkeletonCard v-for="i in 7" :key="i" :height="170" :lines="0" />
           </template>
           <template v-else>
             <button
-              v-for="c in categories"
+              v-for="(c, i) in categories"
               :key="c.code"
               type="button"
-              class="group flex flex-col items-start gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-4.5 text-left transition-[transform,border-color] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:border-green-600"
+              class="group relative flex h-[170px] flex-col items-start justify-start overflow-hidden rounded-card p-4 text-left transition-transform duration-[var(--duration-base)] hover:-translate-y-1"
+              :class="[TILE_TONES[i % TILE_TONES.length], c.empty ? 'opacity-75' : '']"
               @click="pickCategory(c)"
             >
-              <span class="grid h-[72px] w-[72px] place-items-center rounded-xl" :class="c.empty ? 'bg-sand-100 text-[var(--text-faint)]' : 'bg-green-50 text-green-700'">
-                <SearchCategoryIcon :code="c.code" class="h-14 w-14" />
-              </span>
-              <span>
-                <span class="block text-[16px] font-bold text-[var(--text-primary)]">{{ c.label }}</span>
-                <span class="mt-0.5 block text-[14px] text-[var(--text-muted)]">{{ c.empty ? 'Aucune annonce pour l’instant' : 'Voir les logements' }}</span>
-              </span>
+              <span class="block text-[11px] font-extrabold uppercase tracking-[.07em] opacity-75">{{ c.empty ? 'Aucune annonce' : 'À louer' }}</span>
+              <span class="mt-1 block font-display text-[18px] font-extrabold leading-[1.12] tracking-[-.02em]">{{ c.label }}</span>
+              <span class="absolute bottom-4 left-4 grid h-8 w-8 place-items-center rounded-full bg-white shadow-soft transition-transform group-hover:translate-x-0.5"><ArrowRight class="h-4 w-4" :stroke-width="2.2" /></span>
+              <SearchCategoryIcon :code="c.code" class="pointer-events-none absolute -bottom-2 -right-2 h-[80px] w-[80px] -rotate-[8deg] opacity-90" aria-hidden="true" />
             </button>
+            <NuxtLink
+              to="/recherche"
+              class="flex h-[170px] flex-col items-center justify-center gap-1.5 rounded-card border-2 border-[var(--border-subtle)] bg-white text-center transition-[transform,border-color] duration-[var(--duration-base)] hover:-translate-y-1 hover:border-green-600"
+            >
+              <LayoutGrid class="h-6 w-6 text-[var(--text-primary)]" :stroke-width="1.9" />
+              <span class="mt-1 font-display text-[15px] font-extrabold uppercase tracking-[.02em] text-[var(--text-primary)]">Tout voir</span>
+              <span class="inline-flex items-center gap-1 text-[13px] font-bold text-green-700">Tous les logements<ArrowRight class="h-3.5 w-3.5" :stroke-width="2.2" /></span>
+            </NuxtLink>
           </template>
         </div>
       </section>
     </div>
 
-    <!-- Annonces du mode choisi, par ville -->
+    <!-- Annonces du mode choisi, par ville — le seul sélecteur nuit / mois de la page est ici, en puces façon Veep -->
     <div>
-      <!-- Erreur, ou aucun logement dans le mode choisi -->
-      <section v-reveal v-if="!rentalLoading && (listingsError || !rentalUnits[activeRental].length)" class="mx-auto max-w-[1240px] px-[26px] pt-8 md:pt-11">
-        <FeedbackAlertBanner v-if="listingsError" tone="danger">
-          Impossible de charger les logements pour le moment.
-          <button type="button" class="ml-2 font-bold underline" @click="loadListings">Réessayer</button>
-        </FeedbackAlertBanner>
-        <div v-else class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-5 py-8 text-center">
-          <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Search class="h-5 w-5" :stroke-width="1.9" /></span>
-          <p class="mb-0 mt-3 text-[15px] text-[var(--text-muted)]">Aucune annonce de {{ modeNoun }} parmi les plus récentes.</p>
-          <NuxtLink :to="{ path: '/recherche', query: { mode: activeRental } }" class="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-green-700">Chercher dans toutes les annonces<ArrowRight class="h-4 w-4" :stroke-width="1.9" /></NuxtLink>
+      <section class="mx-auto max-w-[1240px] px-[26px] pt-10 md:pt-16">
+        <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2 class="m-0 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-.035em] md:text-[34px]">
+              Logements <span class="text-green-600">{{ RENTAL_META[activeRental].unit }}</span>
+            </h2>
+            <p class="mb-0 mt-1.5 text-[15px] text-[var(--text-muted)]">{{ RENTAL_META[activeRental].hint }}</p>
+          </div>
+          <div class="flex gap-2" role="radiogroup" aria-label="Séjour ou location">
+            <button
+              v-for="key in RENTAL_KEYS"
+              :key="key"
+              type="button"
+              role="radio"
+              :aria-checked="activeRental === key"
+              class="whitespace-nowrap rounded-pill border px-4 py-2.5 text-[14px] font-bold transition-colors duration-[var(--duration-base)]"
+              :class="activeRental === key ? 'border-green-900 bg-green-900 text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-green-600 hover:text-green-700'"
+              @click="chooseRental(key)"
+            >{{ RENTAL_META[key].label }}</button>
+          </div>
         </div>
-      </section>
 
-      <!-- Squelette pendant le chargement -->
-      <section v-reveal v-if="listingsLoading || rentalLoading" class="mx-auto max-w-[1240px] px-[26px] pt-8 md:pt-11">
-        <div class="mb-[18px] h-[23px] w-[220px] animate-[im-shimmer_1.3s_linear_infinite] rounded-pill bg-[linear-gradient(90deg,var(--color-sand-200)_25%,var(--color-sand-100)_50%,var(--color-sand-200)_75%)] bg-[length:460px_100%]" />
-        <div class="flex gap-[18px] overflow-x-auto pb-1">
-          <div v-for="i in 5" :key="i" class="w-[214px] flex-none">
-            <DataSkeletonCard :height="186" />
+        <!-- Erreur, ou aucun logement dans le mode choisi -->
+        <template v-if="!rentalLoading && (listingsError || !rentalUnits[activeRental].length)">
+          <FeedbackAlertBanner v-if="listingsError" tone="danger">
+            Impossible de charger les logements pour le moment.
+            <button type="button" class="ml-2 font-bold underline" @click="loadListings">Réessayer</button>
+          </FeedbackAlertBanner>
+          <div v-else class="rounded-card border-2 border-dashed border-[var(--border-default)] bg-white px-5 py-10 text-center">
+            <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Search class="h-5 w-5" :stroke-width="1.9" /></span>
+            <p class="mb-0 mt-3 text-[15px] text-[var(--text-muted)]">Aucune annonce de {{ modeNoun }} parmi les plus récentes.</p>
+            <NuxtLink :to="{ path: '/recherche', query: { mode: activeRental } }" class="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-green-700">Chercher dans toutes les annonces<ArrowRight class="h-4 w-4" :stroke-width="1.9" /></NuxtLink>
           </div>
-        </div>
-      </section>
+        </template>
 
-      <section v-reveal v-for="(group, gi) in (rentalLoading ? [] : cityGroups)" :key="`${activeRental}-${group.name}`" class="mx-auto max-w-[1240px] px-[26px] pt-8 md:pt-11">
-        <div class="mb-[18px] flex items-center justify-between">
-          <div class="flex min-w-0 items-center gap-3">
-            <h2 class="m-0 truncate font-display text-[23px] font-bold tracking-[-.025em]">{{ displayName(group.name) }}</h2>
-            <button type="button" class="grid h-[30px] w-[30px] flex-none place-items-center rounded-pill border border-[var(--border-default)] bg-white text-[15px] text-sand-900" :aria-label="`Toutes les annonces de ${modeNoun} à ${displayName(group.name)}`" @click="seeAllCity(group.name)"><ArrowRight class="h-4 w-4" :stroke-width="1.9" /></button>
-          </div>
-          <div class="flex gap-2.5">
-            <button type="button" class="grid h-11 w-11 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-[15px] text-sand-900" aria-label="Précédents" @click="scrollCity(gi, -1)"><ChevronLeft class="h-4 w-4" :stroke-width="1.9" /></button>
-            <button type="button" class="grid h-11 w-11 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-[15px] text-sand-900" aria-label="Suivants" @click="scrollCity(gi, 1)"><ChevronRight class="h-4 w-4" :stroke-width="1.9" /></button>
+        <!-- Squelette pendant le chargement -->
+        <div v-if="listingsLoading || rentalLoading" class="flex gap-5 overflow-x-auto pb-2">
+          <div v-for="i in 4" :key="i" class="w-[280px] flex-none">
+            <DataSkeletonCard :height="200" />
           </div>
         </div>
-        <div :ref="(el) => setCityRail(gi, el)" class="flex gap-[18px] overflow-x-auto pb-1" style="scrollbar-width: none">
-          <div v-for="u in group.units" :key="u.unitId" class="w-[214px] flex-none">
-            <SearchPropertyCard
-              :listing="u"
-              :price-suffix="RENTAL_META[activeRental].suffix"
-              :favorite="u.propertyId ? favorites.isFavoriteProperty(u.propertyId) : false"
-              @open="openListing(u)"
-              @favorite="onFavorite(u)"
-            />
-          </div>
-          <div
-            class="flex h-[286px] w-[214px] flex-none cursor-pointer flex-col items-center justify-center gap-3.5 rounded-xl border border-[var(--border-subtle)] bg-white transition-shadow hover:shadow-raised"
-            @click="seeAllCity(group.name)"
-          >
-            <div class="relative h-[52px] w-16">
-              <div class="absolute left-2 top-0 h-11 w-11 rotate-[-8deg] rounded-sm bg-cover bg-center shadow-[0_2px_6px_rgba(0,0,0,.14)]" :style="stackPhoto(group, 0) ? { backgroundImage: `url(${stackPhoto(group, 0)})` } : {}" />
-              <div class="absolute left-4 top-1.5 h-11 w-11 rotate-[7deg] rounded-sm bg-cover bg-center shadow-[0_2px_6px_rgba(0,0,0,.14)]" :style="stackPhoto(group, 1) ? { backgroundImage: `url(${stackPhoto(group, 1)})` } : {}" />
+
+        <div v-for="(group, gi) in (rentalLoading ? [] : cityGroups)" :key="`${activeRental}-${group.name}`" v-reveal :class="gi ? 'pt-8' : ''">
+          <div class="mb-4 flex items-center justify-between">
+            <NuxtLink :to="cityLink(group.name)" class="group flex min-w-0 items-center gap-2.5" :aria-label="`Toutes les annonces de ${modeNoun} à ${displayName(group.name)}`">
+              <h3 class="m-0 truncate font-display text-[21px] font-bold tracking-[-.025em]">{{ displayName(group.name) }}</h3>
+              <span class="grid h-7 w-7 flex-none place-items-center rounded-pill bg-white text-sand-900 shadow-soft transition-colors group-hover:bg-green-700 group-hover:text-white"><ArrowRight class="h-3.5 w-3.5" :stroke-width="2.2" /></span>
+            </NuxtLink>
+            <div class="hidden gap-2 sm:flex">
+              <button type="button" class="grid h-10 w-10 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-sand-900 transition-colors hover:border-green-600" aria-label="Précédents" @click="scrollCity(gi, -1)"><ChevronLeft class="h-4 w-4" :stroke-width="2" /></button>
+              <button type="button" class="grid h-10 w-10 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-sand-900 transition-colors hover:border-green-600" aria-label="Suivants" @click="scrollCity(gi, 1)"><ChevronRight class="h-4 w-4" :stroke-width="2" /></button>
             </div>
-            <span class="text-[16px] font-bold text-sand-900">Tout afficher</span>
+          </div>
+          <!-- Marges négatives : l'ombre des cartes n'est pas coupée par le défilement horizontal. -->
+          <div :ref="(el) => setCityRail(gi, el)" class="-mx-3 -my-3 flex gap-5 overflow-x-auto px-3 py-3" style="scrollbar-width: none">
+            <div v-for="u in group.units" :key="u.unitId" class="w-[280px] flex-none">
+              <SearchPropertyCard
+                :listing="u"
+                :price-suffix="RENTAL_META[activeRental].suffix"
+                :favorite="u.propertyId ? favorites.isFavoriteProperty(u.propertyId) : false"
+                @open="openListing(u)"
+                @favorite="onFavorite(u)"
+              />
+            </div>
+            <button
+              type="button"
+              class="flex min-h-[300px] w-[200px] flex-none flex-col items-center justify-center gap-3.5 rounded-card border-2 border-[var(--border-subtle)] bg-white transition-[border-color,transform] duration-[var(--duration-base)] hover:-translate-y-1 hover:border-green-600"
+              @click="seeAllCity(group.name)"
+            >
+              <div class="relative h-[52px] w-16">
+                <div class="absolute left-2 top-0 h-11 w-11 rotate-[-8deg] rounded-[10px] bg-sand-200 bg-cover bg-center shadow-[0_2px_6px_rgba(0,0,0,.14)]" :style="stackPhoto(group, 0) ? { backgroundImage: `url(${stackPhoto(group, 0)})` } : {}" />
+                <div class="absolute left-4 top-1.5 h-11 w-11 rotate-[7deg] rounded-[10px] bg-sand-200 bg-cover bg-center shadow-[0_2px_6px_rgba(0,0,0,.14)]" :style="stackPhoto(group, 1) ? { backgroundImage: `url(${stackPhoto(group, 1)})` } : {}" />
+              </div>
+              <span class="text-[15px] font-bold text-sand-900">Tout afficher</span>
+            </button>
           </div>
         </div>
       </section>
@@ -544,25 +542,25 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
 
     <div class="max-md:order-2">
       <!-- Explorer par ville : un lien par ville, dans le mode de la page -->
-      <section v-reveal v-if="cities.length" class="mx-auto max-w-[1240px] px-[26px] pt-14">
-        <div class="mb-5">
-          <h2 class="m-0 font-display text-title-2 font-bold tracking-title-2">Explorer par ville</h2>
-          <p class="mb-0 mt-1.5 text-[16px] leading-[1.5] text-[var(--text-muted)]">
+      <section v-reveal v-if="cities.length" class="mx-auto max-w-[1240px] px-[26px] pt-14 md:pt-20">
+        <div class="mb-6">
+          <h2 class="m-0 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-.035em] md:text-[34px]">Explorer <span class="text-green-600">par ville</span></h2>
+          <p class="mb-0 mt-1.5 text-[15px] leading-[1.5] text-[var(--text-muted)]">
             Logements proposés en {{ modeNoun }}, {{ RENTAL_META[activeRental].unit }}.
           </p>
         </div>
-        <div v-if="rentalLoading" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-for="i in 6" :key="i" :class="{ 'max-sm:hidden': i > 4 }" class="h-[82px] animate-[im-pulse_1.6s_ease-in-out_infinite] rounded-2xl bg-sand-100" />
+        <div v-if="rentalLoading" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div v-for="i in 6" :key="i" :class="{ 'max-sm:hidden': i > 4 }" class="h-[84px] animate-[im-pulse_1.6s_ease-in-out_infinite] rounded-card bg-sand-100" />
         </div>
-        <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div v-else class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           <template v-for="(c, i) in exploreCities" :key="`${activeRental}-${c.id}`">
             <!-- Aucune annonce dans ce mode (compte sûr) : pas de lien vers une recherche vide -->
             <div
               v-if="statsReliable && !cityStats(c.name).count"
               :class="{ 'max-sm:hidden': i >= 4 }"
-              class="flex items-center gap-4 rounded-2xl border border-dashed border-[var(--border-default)] p-4"
+              class="flex items-center gap-4 rounded-card border-2 border-dashed border-[var(--border-default)] p-4"
             >
-              <span class="grid h-12 w-12 flex-none place-items-center rounded-xl bg-sand-100 text-[var(--text-faint)]">
+              <span class="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-sand-100 text-[var(--text-faint)]">
                 <MapPin class="h-5 w-5" :stroke-width="1.9" />
               </span>
               <span class="min-w-0 flex-1">
@@ -576,10 +574,10 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
               v-else
               :to="cityLink(c.name)"
               :class="{ 'max-sm:hidden': i >= 4 }"
-              class="group flex items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-4 transition-[border-color,box-shadow] duration-[var(--duration-base)] hover:border-green-600 hover:shadow-card"
+              class="group flex items-center gap-4 rounded-card bg-white p-4 shadow-soft transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:shadow-lift"
             >
-              <span class="grid h-12 w-12 flex-none place-items-center rounded-xl bg-green-50 text-green-700">
-                <MapPin class="h-5 w-5" :stroke-width="1.9" />
+              <span class="grid h-12 w-12 flex-none place-items-center rounded-2xl" :class="TILE_TONES[i % TILE_TONES.length]">
+                <MapPin class="h-5 w-5" :stroke-width="2" />
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[16px] font-bold text-[var(--text-primary)]">{{ displayName(c.name) }}</span>
@@ -587,8 +585,8 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
                   {{ statsReliable ? plural(cityStats(c.name).count, 'logement') : 'Voir les logements' }}<template v-if="cityStats(c.name).from"> · dès <strong class="font-bold text-[var(--text-primary)]">{{ formatFcfaShort(cityStats(c.name).from) }}</strong> {{ RENTAL_META[activeRental].suffix }}</template>
                 </span>
               </span>
-              <span class="grid h-9 w-9 flex-none place-items-center rounded-pill bg-sand-100 text-[var(--text-secondary)] transition-colors group-hover:bg-green-600 group-hover:text-white">
-                <ArrowRight class="h-4 w-4" :stroke-width="1.9" />
+              <span class="grid h-9 w-9 flex-none place-items-center rounded-pill bg-sand-100 text-[var(--text-secondary)] transition-colors group-hover:bg-green-700 group-hover:text-white">
+                <ArrowRight class="h-4 w-4" :stroke-width="2" />
               </span>
             </NuxtLink>
           </template>
@@ -596,7 +594,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
         <button
           v-if="cities.length > exploreCities.length"
           type="button"
-          class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700"
+          class="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700"
           @click="openAllCities"
         >
           <MapPin class="h-4 w-4" :stroke-width="2" />Toutes les villes ({{ cities.length }})
@@ -628,47 +626,111 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
         </div>
       </CoreModal>
 
-      <!-- Confiance : l'argument à gauche, les trois protections en liste à droite -->
-      <section v-reveal class="mx-auto max-w-[1240px] px-[26px] pt-14">
-        <div class="grid grid-cols-1 gap-8 rounded-3xl border border-[var(--border-subtle)] bg-white p-6 sm:p-10 lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] lg:gap-14">
-          <div>
-            <p class="m-0 text-[14px] font-black uppercase tracking-[.08em] text-clay-500">Pourquoi Bayo</p>
-            <h2 class="mb-0 mt-2.5 font-display text-title-2 font-bold tracking-title-2 text-[var(--text-primary)]">Louer, sans la peur de se faire avoir</h2>
-            <p class="mb-0 mt-3 max-w-[420px] text-[16px] leading-[1.6] text-[var(--text-secondary)]">
-              Trois protections concrètes contre la caution que le propriétaire ne rend pas et l'état des lieux contesté.
-            </p>
+      <!--
+        Pourquoi Bayo : ce qu'on craint en louant (« Sans Bayo ») face à ce que Bayo change (« Avec Bayo »).
+        Sur grand écran, les deux colonnes partagent leurs lignes (sous-grille) : chaque crainte est en face
+        de sa réponse, quelle que soit la longueur des textes. Sur mobile, les deux cartes s'empilent.
+      -->
+      <section v-reveal class="relative mt-16 overflow-hidden bg-green-950 py-14 md:mt-24 md:py-24">
+        <div class="pointer-events-none absolute -left-48 -top-56 h-[620px] w-[620px] rounded-full border-[80px] border-white/[.035]" aria-hidden="true" />
+        <div class="relative mx-auto max-w-[1120px] px-[26px]">
+          <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p class="m-0 text-[13px] font-extrabold uppercase tracking-[.08em] text-clay-300">Pourquoi Bayo</p>
+              <h2 class="mb-0 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-.035em] text-white md:text-[42px]">Louer, sans la peur<br>de se faire avoir.</h2>
+            </div>
+            <p class="m-0 max-w-[340px] text-[15.5px] leading-[1.55] text-white/60 md:text-right">Ce qui inquiète quand on loue, et ce que Bayo change pour vous.</p>
           </div>
-          <ul class="m-0 flex list-none flex-col divide-y divide-[var(--border-subtle)] p-0">
-            <li v-for="t in TRUST_ITEMS" :key="t.title" class="flex gap-4 py-5 first:pt-0 last:pb-0">
-              <span class="grid h-11 w-11 flex-none place-items-center rounded-lg" :class="[t.tint, t.ink]"><component :is="t.icon" class="h-5 w-5" :stroke-width="1.9" /></span>
-              <div>
-                <p class="m-0 font-display text-lg font-bold tracking-[-.02em] text-[var(--text-primary)]">{{ t.title }}</p>
-                <p class="mb-0 mt-1.5 text-[15px] leading-[1.6] text-[var(--text-muted)]">{{ t.text }}</p>
+
+          <div class="mt-9 grid gap-4 md:mt-12 md:grid-cols-2 md:grid-rows-[auto_repeat(4,auto)] md:gap-x-5 md:gap-y-0">
+            <!-- Sans Bayo -->
+            <div class="rounded-card bg-white/[.05] p-6 ring-1 ring-inset ring-white/10 md:row-span-5 md:grid md:grid-rows-subgrid md:p-8">
+              <h3 class="m-0 flex items-center gap-2.5 text-[13px] font-extrabold uppercase tracking-[.08em] text-white/55">
+                <span class="grid h-7 w-7 place-items-center rounded-pill bg-white/10 text-[#f3b9a8]"><X class="h-4 w-4" :stroke-width="2.4" /></span>Sans Bayo
+              </h3>
+              <div v-for="(r, i) in COMPARE_ROWS" :key="r.without.title" class="flex gap-3.5 pt-5" :class="i ? 'mt-5 border-t border-white/10' : 'mt-1'">
+                <X class="mt-1 h-[18px] w-[18px] flex-none text-[#f3b9a8]" :stroke-width="2.2" aria-hidden="true" />
+                <div>
+                  <p class="m-0 text-[16.5px] font-bold text-white/85">{{ r.without.title }}</p>
+                  <p class="mb-0 mt-1 text-[14.5px] leading-[1.5] text-white/55">{{ r.without.text }}</p>
+                </div>
               </div>
-            </li>
-          </ul>
+            </div>
+
+            <!-- Avec Bayo -->
+            <div class="rounded-card bg-tile-green p-6 text-tile-green-ink shadow-lift md:row-span-5 md:grid md:grid-rows-subgrid md:p-8">
+              <h3 class="m-0 flex items-center gap-2.5 text-[13px] font-extrabold uppercase tracking-[.08em] text-green-700">
+                <img src="/images/logo.png" alt="" class="h-7 w-7 rounded-lg" width="28" height="28">Avec Bayo
+              </h3>
+              <div v-for="(r, i) in COMPARE_ROWS" :key="r.with.title" class="flex gap-3.5 pt-5" :class="i ? 'mt-5 border-t border-green-700/15' : 'mt-1'">
+                <span class="mt-0.5 grid h-[22px] w-[22px] flex-none place-items-center rounded-pill bg-green-700 text-white" aria-hidden="true"><Check class="h-3.5 w-3.5" :stroke-width="3" /></span>
+                <div>
+                  <p class="m-0 font-display text-[18px] font-extrabold tracking-[-.02em]">{{ r.with.title }}</p>
+                  <p class="mb-0 mt-1 text-[14.5px] font-semibold leading-[1.5] opacity-80">{{ r.with.text }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-9 flex justify-center md:mt-12">
+            <NuxtLink
+              :to="{ path: '/recherche', query: { mode: activeRental } }"
+              class="inline-flex items-center gap-3 rounded-pill bg-clay-100 py-1.5 pl-6 pr-1.5 text-[16px] font-bold text-green-950 transition-colors hover:bg-[#f9e6c4]"
+            >
+              Trouver un logement
+              <span class="grid h-10 w-10 place-items-center rounded-pill bg-clay-500 text-white" aria-hidden="true"><ArrowUpRight class="h-5 w-5" :stroke-width="2.2" /></span>
+            </NuxtLink>
+          </div>
         </div>
       </section>
 
-      <!-- CTA bailleur -->
-      <section v-reveal class="mx-auto max-w-[1240px] px-[26px] pt-11">
-        <div class="relative overflow-hidden rounded-3xl bg-green-900 p-7 sm:p-10">
-          <SearchCategoryIcon code="maison" class="pointer-events-none absolute -bottom-12 -right-8 h-[280px] w-[280px] text-white/[.06]" />
-          <div class="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p class="m-0 text-[14px] font-black uppercase tracking-[.08em] text-clay-300">Propriétaires</p>
-              <h2 class="mb-0 mt-2.5 font-display text-[30px] font-bold tracking-[-.03em] text-white">Vous avez un bien à louer ?</h2>
-              <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 p-0 sm:flex-row sm:flex-wrap sm:gap-x-6">
-                <li v-for="point in LANDLORD_POINTS" :key="point" class="flex items-center gap-2.5 text-[16px] text-white/[.86]">
-                  <span class="grid h-5 w-5 flex-none place-items-center rounded-pill bg-white/[.12] text-clay-300"><Check class="h-3 w-3" :stroke-width="3" /></span>
-                  {{ point }}
-                </li>
-              </ul>
+      <!-- Trois étapes, de la recherche aux clés -->
+      <section v-reveal class="mx-auto max-w-[1120px] px-[26px] pt-16 md:pt-24">
+        <h2 class="m-0 text-center font-display text-[28px] font-extrabold leading-[1.1] tracking-[-.035em] md:text-[34px]">Trois étapes, <span class="text-green-600">de la recherche aux clés</span></h2>
+        <ol class="m-0 mt-10 grid list-none grid-cols-1 gap-9 p-0 md:mt-12 md:grid-cols-3 md:gap-12">
+          <li v-for="(step, i) in STEPS" :key="step.title" class="relative">
+            <span class="grid h-11 w-11 place-items-center rounded-full font-display text-[16px] font-extrabold" :class="step.tone">{{ i + 1 }}</span>
+            <!-- Trait pointillé vers l'étape suivante -->
+            <svg v-if="i < STEPS.length - 1" class="absolute left-[64px] top-[6px] hidden h-8 w-[calc(100%-40px)] md:block" viewBox="0 0 200 32" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 22 C 60 -4, 140 -4, 200 22" fill="none" stroke="var(--color-sand-400)" stroke-width="1.6" stroke-dasharray="5 6" vector-effect="non-scaling-stroke" />
+            </svg>
+            <h3 class="mb-0 mt-5 font-display text-[21px] font-bold tracking-[-.025em]">{{ step.title }}</h3>
+            <p class="mb-0 mt-2 text-[15px] leading-[1.6] text-[var(--text-muted)]">{{ step.text }}</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Propriétaires : bloc pêche, illustration à gauche, appel à l'action à droite (comme « Vous avez un lieu ? » de Veep) -->
+      <section v-reveal class="mx-auto max-w-[1240px] px-[26px] pt-16 md:pt-24">
+        <div class="grid items-center overflow-hidden rounded-[32px] bg-clay-50 lg:grid-cols-[1fr_1.15fr]">
+          <div class="relative hidden h-[360px] md:block" aria-hidden="true">
+            <div class="absolute left-[12%] top-12 -rotate-[7deg]">
+              <div class="h-[230px] w-[200px] rounded-[26px] border-[5px] border-white shadow-lift" :style="{ background: HERO_PHOTOS.right, backgroundSize: 'cover', backgroundPosition: 'center' }" />
+              <span class="absolute -top-3 left-5 rotate-[4deg] rounded-pill bg-green-700 px-3 py-1 text-[12.5px] font-bold text-white shadow-soft">Publiée</span>
             </div>
-            <NuxtLink
-              to="/louer"
-              class="inline-flex items-center gap-2 self-start whitespace-nowrap rounded-md bg-clay-500 px-7 py-4 text-[16px] font-bold text-white shadow-accent transition-transform hover:scale-[1.03] lg:self-auto"
-            >Publier une annonce<ArrowRight class="h-4 w-4" :stroke-width="2.2" /></NuxtLink>
+            <div class="absolute left-[44%] top-24 w-[230px] rotate-[4deg] rounded-[22px] bg-white p-4 shadow-lift">
+              <p class="m-0 text-[11px] font-extrabold uppercase tracking-[.07em] text-[var(--text-faint)]">Nouveau logement</p>
+              <div class="mt-3 space-y-2.5">
+                <div class="h-2.5 w-[85%] rounded-pill bg-sand-200" />
+                <div class="h-2.5 w-[60%] rounded-pill bg-sand-200" />
+                <div class="flex gap-2"><div class="h-9 flex-1 rounded-xl bg-tile-green" /><div class="h-9 flex-1 rounded-xl bg-tile-sun" /><div class="h-9 flex-1 rounded-xl bg-tile-sky" /></div>
+              </div>
+              <span class="mt-3.5 flex items-center justify-center gap-1.5 rounded-pill bg-green-950 py-2 text-[12.5px] font-bold text-white"><Plus class="h-3.5 w-3.5" :stroke-width="2.6" />Ajouter un logement</span>
+            </div>
+          </div>
+          <div class="p-7 sm:p-10 lg:py-14 lg:pl-4 lg:pr-14">
+            <p class="m-0 text-[13px] font-extrabold uppercase tracking-[.08em] text-clay-700">Propriétaires</p>
+            <h2 class="mb-0 mt-2.5 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-.035em] text-[var(--text-primary)] md:text-[40px]">Vous avez un bien<br>à louer ?</h2>
+            <ul class="m-0 mt-5 flex list-none flex-col gap-2.5 p-0">
+              <li v-for="point in LANDLORD_POINTS" :key="point" class="flex items-center gap-2.5 text-[16px] text-[var(--text-secondary)]">
+                <span class="grid h-5 w-5 flex-none place-items-center rounded-pill bg-green-700 text-white"><Check class="h-3 w-3" :stroke-width="3" /></span>
+                {{ point }}
+              </li>
+            </ul>
+            <div class="mt-7 flex flex-wrap gap-3">
+              <NuxtLink to="/louer" class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03]">Publier une annonce<ArrowRight class="h-4 w-4" :stroke-width="2.2" /></NuxtLink>
+              <NuxtLink to="/contact" class="inline-flex items-center rounded-pill bg-white px-7 py-3.5 text-[16px] font-bold text-[var(--text-primary)] transition-colors hover:text-green-700">Parler à l’équipe</NuxtLink>
+            </div>
           </div>
         </div>
       </section>

@@ -14,7 +14,7 @@ import { localTodayIso } from '~/utils/dateRangeCalendar'
 import { recallSearch } from '~/utils/searchPill'
 import { roleHomePath } from '~/utils/roleRoutes'
 import { personName } from '~/utils/avatar'
-import { classifyRental, displayPrice, mapLimited } from '~/utils/rentalMode'
+import { classifyRental, displayPrice, mapLimited, modeFromCard } from '~/utils/rentalMode'
 import { displayName } from '~/utils/displayName'
 import { groupFeatures, hasFeatureCategories, type FeatureRefEntry } from '~/utils/featureGroups'
 import { frDate } from '~/utils/dates'
@@ -135,6 +135,8 @@ const featurePreview = computed(() => featureGroups.value.flatMap(g => g.items).
 const featureHeadings = computed(() => hasFeatureCategories(featureGroups.value))
 const featuresOpen = ref(false)
 
+/** Pastilles pastel des caractéristiques, comme les pictos sur fond coloré des fiches Veep. */
+const SPEC_TONES = ['bg-tile-green text-tile-green-ink', 'bg-tile-clay text-tile-clay-ink', 'bg-tile-sky text-tile-sky-ink', 'bg-tile-sun text-tile-sun-ink', 'bg-tile-rose text-tile-rose-ink', 'bg-tile-sand text-tile-sand-ink']
 const specs = computed(() => {
   const u = selectedUnit.value
   if (!u) return []
@@ -678,8 +680,12 @@ watch(property, async p => {
   try {
     const res = await searchApi.search({ city: p.city?.name, limit: 8 })
     const cards = flattenSearchResults((res.data as PropertySearchResult[]).filter(x => x.id !== p.id)).slice(0, 4)
-    // Prix et unité (« / nuit », « / mois ») lus dans la grille de chaque logement, comme dans la recherche.
-    const modes = await mapLimited(cards, 4, c => searchApi.fetchPricing(c.unitId).then(rows => classifyRental(rows, c.price)).catch(() => undefined))
+    // Prix et unité (« / nuit », « / mois ») renvoyés par la recherche (#13) ; la grille du logement n'est lue que s'ils manquent.
+    const modes = await mapLimited(cards, 4, async c => {
+      const known = modeFromCard(c)
+      if (known) return known
+      return searchApi.fetchPricing(c.unitId).then(rows => classifyRental(rows, c.price)).catch(() => undefined)
+    })
     similar.value = cards.map((c, i) => {
       const d = displayPrice(modes[i], c.price)
       return { listing: { ...c, price: d.price }, suffix: d.suffix }
@@ -720,11 +726,11 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
       </div>
     </div>
 
-    <div v-else-if="pageState === 'notfound'" class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
+    <div v-else-if="pageState === 'notfound'" class="rounded-card border-2 border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
       <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><House class="h-5 w-5" :stroke-width="1.9" /></div>
       <p class="mb-0 mt-4 text-[16px] font-bold">Ce logement n'est plus en ligne</p>
       <p class="mx-auto mb-4.5 mt-1.5 max-w-[440px] text-[15px] text-[var(--text-muted)]">Le lien est peut-être incomplet, ou l'annonce a été retirée par son propriétaire. D'autres logements sont disponibles dans la recherche.</p>
-      <NuxtLink :to="backTo" class="inline-block rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">Voir les logements</NuxtLink>
+      <NuxtLink :to="backTo" class="inline-block rounded-pill bg-[image:var(--action-primary)] px-6 py-3 text-[15px] font-bold text-white shadow-cta">Voir les logements</NuxtLink>
     </div>
 
     <FeedbackAlertBanner v-else-if="pageState === 'error' || !property || !selectedUnit" tone="danger">
@@ -736,7 +742,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
       <!-- Photos -->
       <div class="relative">
         <div class="sm:hidden">
-          <div v-if="photos.length" class="flex h-[260px] snap-x snap-mandatory overflow-x-auto rounded-2xl bg-sand-200 [scrollbar-width:none]" @scroll.passive="onCarouselScroll">
+          <div v-if="photos.length" class="flex h-[260px] snap-x snap-mandatory overflow-x-auto rounded-card bg-sand-200 [scrollbar-width:none]" @scroll.passive="onCarouselScroll">
             <button
               v-for="(url, i) in photos"
               :key="url"
@@ -747,19 +753,19 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
               @click="openLightbox(i)"
             />
           </div>
-          <div v-else class="grid h-[220px] place-items-center rounded-2xl bg-sand-200 text-[var(--text-muted)]">
+          <div v-else class="grid h-[220px] place-items-center rounded-card bg-sand-200 text-[var(--text-muted)]">
             <span class="flex flex-col items-center gap-2 text-[14px] font-semibold"><ImageOff class="h-6 w-6" :stroke-width="1.6" />Pas encore de photo</span>
           </div>
           <span v-if="photos.length > 1" class="absolute bottom-3.5 left-3.5 rounded-pill bg-black/55 px-2.5 py-1 font-mono text-[13px] font-bold text-white">{{ carouselIndex + 1 }}/{{ photos.length }}</span>
         </div>
 
-        <div v-if="mosaic === 'single'" class="hidden h-[380px] overflow-hidden rounded-2xl bg-sand-200 sm:block">
+        <div v-if="mosaic === 'single'" class="hidden h-[400px] overflow-hidden rounded-[28px] bg-sand-200 sm:block">
           <button v-if="photos.length" type="button" class="h-full w-full bg-cover bg-center" :style="{ backgroundImage: `url(${photos[0]})` }" aria-label="Agrandir la photo" @click="openLightbox(0)" />
           <div v-else class="grid h-full place-items-center text-[var(--text-muted)]">
             <span class="flex flex-col items-center gap-2 text-[14px] font-semibold"><ImageOff class="h-7 w-7" :stroke-width="1.6" />Pas encore de photo</span>
           </div>
         </div>
-        <div v-else class="hidden h-[380px] grid-rows-2 gap-[9px] overflow-hidden rounded-2xl sm:grid" :class="mosaic === 'full' ? 'grid-cols-[1.9fr_1fr_1fr]' : 'grid-cols-[1.9fr_1fr]'">
+        <div v-else class="hidden h-[400px] grid-rows-2 gap-[10px] overflow-hidden rounded-[28px] sm:grid" :class="mosaic === 'full' ? 'grid-cols-[1.9fr_1fr_1fr]' : 'grid-cols-[1.9fr_1fr]'">
           <button type="button" class="row-span-2 bg-sand-200 bg-cover bg-center transition-[filter] hover:brightness-95" :style="{ backgroundImage: `url(${photos[0]})` }" aria-label="Agrandir la photo 1" @click="openLightbox(0)" />
           <button
             v-for="(url, i) in mosaicTiles"
@@ -777,14 +783,14 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
         </button>
       </div>
 
-      <div v-if="shareOpen" class="mt-3.5 flex animate-[im-rise_.25s_ease_both] flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white px-5 py-4">
+      <div v-if="shareOpen" class="mt-3.5 flex animate-[im-rise_.25s_ease_both] flex-wrap items-center gap-4 rounded-card bg-white px-5 py-4 shadow-soft">
         <div class="min-w-0 flex-1 basis-[200px]">
           <p class="m-0 text-[16px] font-bold">Partager cette annonce</p>
           <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)]">Le lien ouvre ce logement, avec le choix en cours.</p>
         </div>
         <div class="flex flex-wrap gap-2.5">
-          <a :href="`https://wa.me/?text=${encodeURIComponent(shareUrl)}`" target="_blank" rel="noopener" class="rounded-md bg-whatsapp px-4 py-2.5 text-[14px] font-bold text-white">WhatsApp</a>
-          <button type="button" class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-4 py-2.5 text-[14px] font-bold" @click="copyLink">
+          <a :href="`https://wa.me/?text=${encodeURIComponent(shareUrl)}`" target="_blank" rel="noopener" class="rounded-pill bg-whatsapp px-4 py-2.5 text-[14px] font-bold text-white">WhatsApp</a>
+          <button type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-2.5 text-[14px] font-bold" @click="copyLink">
             <Check v-if="linkCopied" class="h-4 w-4 text-ok-fg" :stroke-width="2.4" />{{ linkCopied ? 'Lien copié' : 'Copier le lien' }}
           </button>
         </div>
@@ -794,7 +800,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
         <div class="min-w-0">
           <div v-reveal="{ y: 16 }" class="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
             <div class="min-w-0">
-              <h1 class="m-0 font-display text-title-1 font-bold tracking-title-1">{{ unitTitle }}</h1>
+              <h1 class="m-0 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-.035em] sm:text-[38px]">{{ unitTitle }}</h1>
               <p class="mb-0 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] text-[var(--text-secondary)]">
                 <span class="inline-flex items-center gap-1.5"><MapPin class="h-4 w-4 text-[var(--text-faint)]" :stroke-width="1.9" />{{ placeLabel || 'Localisation non précisée' }}</span>
                 <template v-if="reviewStats && reviewStats.count > 0">
@@ -809,8 +815,8 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
           </div>
 
           <div class="mt-[22px] flex flex-wrap gap-2.5">
-            <div v-for="s in specs" :key="s.label" class="flex items-center gap-2.5 rounded-md border border-[var(--border-subtle)] bg-white px-3.5 py-3">
-              <span class="grid h-8 w-8 flex-none place-items-center rounded-pill bg-sand-100 text-green-700"><component :is="s.icon" class="h-4 w-4" :stroke-width="1.9" /></span>
+            <div v-for="(s, i) in specs" :key="s.label" class="flex items-center gap-3 rounded-2xl bg-white py-3 pl-3 pr-4.5 shadow-soft">
+              <span class="grid h-10 w-10 flex-none place-items-center rounded-xl" :class="SPEC_TONES[i % SPEC_TONES.length]"><component :is="s.icon" class="h-4 w-4" :stroke-width="1.9" /></span>
               <div>
                 <p class="m-0 text-[13px] font-bold uppercase tracking-[.05em] text-[var(--text-faint)]">{{ s.label }}</p>
                 <p class="mb-0 mt-0.5 text-[15px] font-semibold">{{ s.value }}</p>
@@ -819,8 +825,8 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
           </div>
 
           <template v-if="featureCount">
-            <div class="my-[30px] h-px bg-sand-300" />
-            <h2 class="mb-3 mt-0 font-display text-[19px] font-bold tracking-[-.02em]">Équipements</h2>
+            <div class="my-9 h-px bg-sand-300/70" />
+            <h2 class="mb-3 mt-0 font-display text-[22px] font-extrabold tracking-[-.03em]">Équipements</h2>
             <!-- Aperçu : les premiers équipements (Essentiel d'abord), la liste complète dans la fenêtre. -->
             <ul class="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-2.5 p-0 sm:grid-cols-2">
               <li v-for="f in featurePreview" :key="f.code" class="flex items-center gap-2.5 text-[15px] text-[var(--text-secondary)]">
@@ -847,15 +853,15 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
           </CoreModal>
 
           <template v-if="description">
-            <div class="my-[30px] h-px bg-sand-300" />
-            <h2 class="mb-3 mt-0 font-display text-[19px] font-bold tracking-[-.02em]">À propos du logement</h2>
+            <div class="my-9 h-px bg-sand-300/70" />
+            <h2 class="mb-3 mt-0 font-display text-[22px] font-extrabold tracking-[-.03em]">À propos du logement</h2>
             <!-- Markdown léger des propriétaires (**gras**, puces) mis en forme, sans HTML injecté. -->
             <DataRichText :text="description" class="max-w-[640px] text-[16px] leading-[1.65] text-[var(--text-secondary)]" />
           </template>
 
           <template v-if="owner">
-            <div class="my-[30px] h-px bg-sand-300" />
-            <NuxtLink :to="`/vitrine/${property.owner_id}`" class="group flex items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-5 transition-shadow hover:shadow-card">
+            <div class="my-9 h-px bg-sand-300/70" />
+            <NuxtLink :to="`/vitrine/${property.owner_id}`" class="group flex items-center gap-4 rounded-card bg-white p-5 shadow-soft transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-lift">
               <CoreAvatar :name="owner.display_name" :avatar-url="owner.avatar_url" :size="52" color="var(--color-green-50)" class="!text-green-700" />
               <div class="min-w-0 flex-1">
                 <p class="m-0 flex flex-wrap items-center gap-2 text-[16px] font-bold">
@@ -869,11 +875,11 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
             </NuxtLink>
           </template>
 
-          <div class="my-[30px] h-px bg-sand-300" />
-          <h2 class="mb-4 mt-0 font-display text-[19px] font-bold tracking-[-.02em]">Avis des locataires</h2>
+          <div class="my-9 h-px bg-sand-300/70" />
+          <h2 class="mb-4 mt-0 font-display text-[22px] font-extrabold tracking-[-.03em]">Avis des locataires</h2>
           <p v-if="!reviews.length" class="m-0 text-[15px] text-[var(--text-muted)]">Aucun avis pour l'instant : ce logement n'a pas encore été noté par un locataire.</p>
           <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div v-for="r in reviews" :key="r.id" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5">
+            <div v-for="r in reviews" :key="r.id" class="rounded-card bg-white p-5 shadow-soft">
               <div class="flex items-center gap-2.5">
                 <CoreAvatar :name="personName(r.reviewer.first_name, r.reviewer.last_name) || 'Locataire'" :avatar-url="r.reviewer.avatar_url" :size="36" color="var(--color-green-600)" />
                 <div class="min-w-0 flex-1">
@@ -886,12 +892,12 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
             </div>
           </div>
 
-          <div class="my-[30px] h-px bg-sand-300" />
-          <h2 class="mb-4 mt-0 font-display text-[19px] font-bold tracking-[-.02em]">Localisation</h2>
-          <div v-if="mapMarkers.length" class="relative isolate h-[280px] overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
+          <div class="my-9 h-px bg-sand-300/70" />
+          <h2 class="mb-4 mt-0 font-display text-[22px] font-extrabold tracking-[-.03em]">Localisation</h2>
+          <div v-if="mapMarkers.length" class="relative isolate h-[300px] overflow-hidden rounded-card shadow-soft">
             <MapView :markers="mapMarkers" :active-id="property.id" :zone-radius="mapZone.radius" :zone-zoom="mapZone.zoom" />
           </div>
-          <div v-else class="grid h-[120px] place-items-center rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 text-center text-[15px] text-[var(--text-muted)]">
+          <div v-else class="grid h-[120px] place-items-center rounded-card border-2 border-dashed border-[var(--border-default)] bg-white px-6 text-center text-[15px] text-[var(--text-muted)]">
             {{ placeLabel || 'Localisation non précisée' }}
           </div>
           <p v-if="placeLabel" class="mb-0 mt-2.5 flex items-center gap-1.5 text-[15px] font-semibold text-[var(--text-secondary)]"><MapPin class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />{{ placeLabel }}</p>
@@ -903,7 +909,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
 
           <p class="mb-2.5 mt-5 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">Aux alentours</p>
           <p v-if="!pois.length" class="m-0 text-[15px] text-[var(--text-muted)]">Aucun point d'intérêt signalé pour l'instant.</p>
-          <div v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5">
+          <div v-else class="rounded-card bg-white px-5 shadow-soft">
             <div v-for="p in pois" :key="p.id" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0">
               <span class="grid h-8 w-8 flex-none place-items-center rounded-pill bg-sand-100 text-[var(--text-secondary)]"><component :is="poiIcon(p.poi_type)" class="h-4 w-4" :stroke-width="1.9" /></span>
               <div class="min-w-0 flex-1">
@@ -917,7 +923,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
         </div>
 
         <aside ref="panelEl" class="scroll-mt-[84px] lg:sticky lg:top-[94px]" aria-label="Réserver ou candidater">
-          <div v-reveal="{ y: 20, delay: .1 }" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 shadow-panel sm:p-6">
+          <div v-reveal="{ y: 20, delay: .1 }" class="rounded-card bg-white p-5.5 shadow-lift sm:p-6">
             <div v-if="property.units.length > 1" class="mb-4">
               <p class="mb-2 mt-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ property.units.length }} logements dans ce bien</p>
               <div class="flex flex-wrap gap-1.5">
@@ -1081,7 +1087,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
 
       <div v-if="similar.length" class="mt-[52px]">
         <div class="mb-[18px] flex items-end justify-between gap-3">
-          <h2 class="m-0 font-display text-[22px] font-bold tracking-[-.025em]">Vous pourriez aussi aimer</h2>
+          <h2 class="m-0 font-display text-[26px] font-extrabold tracking-[-.035em]">Vous pourriez <span class="text-green-600">aussi aimer</span></h2>
           <NuxtLink :to="similarLink" class="inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-bold text-green-700">Tout voir <ArrowRight class="h-3.5 w-3.5" :stroke-width="2" /></NuxtLink>
         </div>
         <div class="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
@@ -1100,7 +1106,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
       <!-- Barre d'action mobile : le panneau est sous tout le contenu ; elle le rend atteignable d'un geste. -->
       <Transition enter-from-class="translate-y-4 opacity-0" leave-to-class="translate-y-4 opacity-0" enter-active-class="transition duration-200" leave-active-class="transition duration-150">
         <div v-if="!panelVisible && pricingState !== 'error'" class="fixed inset-x-0 bottom-[var(--mobile-tabbar-space)] z-20 px-3 pb-2 lg:hidden">
-          <div class="mx-auto flex max-w-[480px] items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-white/[.97] px-4 py-3 shadow-panel backdrop-blur">
+          <div class="mx-auto flex max-w-[480px] items-center gap-3 rounded-pill bg-white/[.97] py-2.5 pl-5 pr-2.5 shadow-lift backdrop-blur">
             <div class="min-w-0 flex-1">
               <p v-if="holdActive && holdClock" class="m-0 font-mono text-[16px] font-bold text-warn-fg-deep">{{ holdClock }}</p>
               <p v-else-if="panelPrice !== null" class="m-0 truncate">

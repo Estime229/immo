@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { budgetFit, daysAgoLabel, notificationTarget, requestBudgetLabel, validateRequestForm } from '../app/utils/housingRequest'
+import {
+  answeredFromResponses, budgetFit, daysAgoLabel, hasOpenRequestFilter, notificationTarget, openRequestFilterHint, openRequestFilters, requestBudgetLabel,
+  validateRequestForm, type OpenRequestCriteria
+} from '../app/utils/housingRequest'
 
 const base = { description: 'Studio meublé à Cotonou', budgetMin: '', budgetMax: '', moveInDate: '', minBedrooms: '' }
 
@@ -95,5 +98,46 @@ describe('daysAgoLabel', () => {
     expect(daysAgoLabel('2026-09-26T08:00:00Z', now)).toBe('hier')
     expect(daysAgoLabel('2026-09-20T08:00:00Z', now)).toBe('il y a 7 jours')
     expect(daysAgoLabel('2026-07-20T08:00:00Z', now)).toBe('il y a 2 mois')
+  })
+})
+
+describe('answeredFromResponses — propositions lues dans l\'API (#34)', () => {
+  it('regroupe par demande, sans doublon d\'unité, et garde la première conversation', () => {
+    expect(answeredFromResponses([
+      { housing_request_id: 'r1', unit_id: 'u1', conversation_id: 'c1' },
+      { housing_request_id: 'r1', unit_id: 'u2', conversation_id: 'c1' },
+      { housing_request_id: 'r1', unit_id: 'u1', conversation_id: 'c1' },
+      { housing_request_id: 'r2', unit_id: 'u3', conversation_id: null }
+    ])).toEqual({
+      r1: { unitIds: ['u1', 'u2'], conversationId: 'c1' },
+      r2: { unitIds: ['u3'], conversationId: null }
+    })
+  })
+})
+
+describe('filtres des demandes ouvertes (#35)', () => {
+  const none: OpenRequestCriteria = { city: '', neighborhood: '', unitType: '', frequency: '', bedrooms: '', furnished: '', rent: '' }
+
+  it('sans critère : aucun filtre envoyé, aucune explication', () => {
+    expect(hasOpenRequestFilter(none)).toBe(false)
+    expect(Object.values(openRequestFilters(none)).every(v => v === undefined)).toBe(true)
+    expect(openRequestFilterHint(none)).toBeNull()
+  })
+
+  it('le prix proposé borne la fourchette des deux côtés ; chambres en nombre', () => {
+    const f = openRequestFilters({ ...none, city: 'c1', rent: '85000', bedrooms: '2', furnished: 'meuble', unitType: 'ut-1' })
+    expect(f).toMatchObject({ city_id: 'c1', min_budget: 85000, max_budget: 85000, min_bedrooms: 2, desired_furnished_level: 'meuble', unit_type_reference_id: 'ut-1' })
+  })
+
+  it('un prix vide ou nul n\'est pas envoyé', () => {
+    expect(openRequestFilters({ ...none, rent: '0' }).min_budget).toBeUndefined()
+    expect(openRequestFilters({ ...none, rent: 'abc' }).max_budget).toBeUndefined()
+  })
+
+  it('dit ce que les filtres stricts écartent et ce que les autres gardent', () => {
+    expect(openRequestFilterHint({ ...none, city: 'c1', frequency: 'monthly' }))
+      .toBe("Les demandes qui ne précisent pas la ville ou le choix entre séjour et location n'apparaissent pas avec ce filtre.")
+    expect(openRequestFilterHint({ ...none, neighborhood: 'n1', city: 'c1' })).toContain('ne précisent pas le quartier')
+    expect(openRequestFilterHint({ ...none, bedrooms: '2', rent: '50000' })).toBe('Une demande qui ne précise pas les chambres ou le budget reste affichée.')
   })
 })

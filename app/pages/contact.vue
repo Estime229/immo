@@ -84,11 +84,11 @@ const CHANNELS = [
 
 <template>
   <div class="mx-auto max-w-[1000px] animate-[im-fade_.3s_ease_backwards] px-[26px] pb-[70px] pt-[26px]">
-    <h1 class="m-0 font-display text-[30px] font-bold tracking-[-.03em]">Nous contacter</h1>
+    <h1 class="m-0 font-display text-[32px] font-extrabold leading-[1.08] tracking-[-.04em] sm:text-[40px]">Nous contacter</h1>
     <p class="mb-5.5 mt-2 text-[15px] text-[var(--text-muted)]">Une question sur une annonce, un paiement ou votre compte ? Écrivez-nous : la réponse arrive à l'adresse email que vous indiquez.</p>
 
     <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <div class="rounded-card bg-white shadow-soft p-5.5">
         <template v-if="!sent">
           <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div>
@@ -132,7 +132,7 @@ const CHANNELS = [
         </div>
       </div>
 
-      <aside class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5.5 py-2 lg:sticky lg:top-[94px]">
+      <aside class="rounded-card bg-white shadow-soft px-5.5 py-2 lg:sticky lg:top-[94px]">
         <a
           v-for="c in CHANNELS"
           :key="c.key"

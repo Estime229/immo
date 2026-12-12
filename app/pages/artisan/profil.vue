@@ -171,7 +171,7 @@ async function removePhoto(mediaId: string) {
 
     <!-- Informations : résumé à gauche (fixe sur grand écran), formulaires à droite -->
     <div v-else-if="tab === 'infos'" class="grid max-w-[680px] grid-cols-1 items-start gap-4.5 xl:max-w-[1100px] xl:grid-cols-[320px_minmax(0,1fr)]">
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 xl:sticky xl:top-[94px]">
+      <section class="rounded-card bg-white shadow-soft p-5.5 xl:sticky xl:top-[94px]">
         <div class="flex flex-col items-center text-center">
           <div class="relative">
             <CoreAvatar :name="displayName" :avatar-url="currentUser?.avatar_url" :size="88" />
@@ -220,7 +220,7 @@ async function removePhoto(mediaId: string) {
       <div class="flex min-w-0 flex-col gap-4.5">
         <LayoutAccountNameForm />
 
-        <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="rounded-card bg-white shadow-soft p-5.5">
           <h2 class="m-0 text-[16px] font-bold">Mon activité</h2>
 
           <!-- Métier : obligatoire, c'est lui qui décide des postes ouverts proposés -->
@@ -269,7 +269,7 @@ async function removePhoto(mediaId: string) {
       </div>
     </div>
 
-    <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+    <section v-else class="rounded-card bg-white shadow-soft p-5.5">
       <h2 class="m-0 text-[16px] font-bold">Portfolio</h2>
       <p class="mb-4 mt-1 text-[14px] text-[var(--text-muted)]">Photos de vos réalisations, rattachées à votre profil d'artisan.</p>
       <p v-if="portfolioNotice" class="mb-3.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ portfolioNotice }}</p>

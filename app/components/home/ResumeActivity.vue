@@ -79,7 +79,7 @@ const SUFFIX = { nuit: '/ nuit', mois: '/ mois' } as const
       <NuxtLink
         v-if="search"
         :to="search.path"
-        class="group flex items-center gap-3.5 rounded-2xl border border-[var(--border-subtle)] bg-white p-4 transition-[border-color,box-shadow] duration-[var(--duration-base)] hover:border-green-600 hover:shadow-card"
+        class="group flex items-center gap-3.5 rounded-card bg-white p-4 shadow-soft transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:shadow-lift"
       >
         <span class="grid h-11 w-11 flex-none place-items-center rounded-md bg-green-50 text-green-700"><Search class="h-5 w-5" :stroke-width="1.9" /></span>
         <span class="min-w-0 flex-1">
@@ -98,7 +98,7 @@ const SUFFIX = { nuit: '/ nuit', mois: '/ mois' } as const
           v-for="l in listings"
           :key="`${l.propertyId}-${l.unitId}`"
           :to="recentListingLink(l)"
-          class="group w-[176px] flex-none overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white transition-shadow hover:shadow-card"
+          class="group w-[176px] flex-none overflow-hidden rounded-2xl bg-white shadow-soft transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-lift"
         >
           <span class="relative block aspect-[4/3] bg-sand-100">
             <img v-if="l.photoUrl" :src="l.photoUrl" :alt="displayName(l.title)" class="h-full w-full object-cover" loading="lazy">

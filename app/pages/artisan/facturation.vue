@@ -105,7 +105,7 @@ function retryAll() {
     <FeedbackPartialError v-if="somethingFailed" class="mb-4.5" @retry="retryAll" />
     <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
       <!-- Solde -->
-      <section class="rounded-2xl bg-[var(--surface-inverse)] p-5.5 text-white sm:p-6">
+      <section class="rounded-card bg-[var(--surface-inverse)] p-5.5 text-white sm:p-6">
         <p class="m-0 text-[13px] font-bold uppercase tracking-label text-white/60">Solde disponible</p>
         <div v-if="wallet.state.value === 'idle' || wallet.state.value === 'loading'" class="mt-3 h-[38px] w-[180px] animate-pulse rounded-md bg-white/20" aria-label="Chargement du solde" />
         <template v-else-if="wallet.state.value === 'error'">
@@ -119,7 +119,7 @@ function retryAll() {
       </section>
 
       <!-- Retenues -->
-      <section class="rounded-2xl border border-[var(--border-escrow)] bg-[var(--surface-escrow)] p-5.5 sm:p-6">
+      <section class="rounded-card bg-tile-clay p-5.5 sm:p-6">
         <p class="m-0 inline-flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-label text-clay-700">
           <Lock class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" />Retenu en garantie
         </p>
@@ -143,7 +143,7 @@ function retryAll() {
     <p v-if="openError" class="mb-0 mt-4.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ openError }}</p>
 
     <!-- Paiements par intervention -->
-    <section class="mt-4.5 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+    <section class="mt-4.5 rounded-card bg-white shadow-soft p-5.5">
       <h2 class="m-0 text-[16px] font-bold">Paiements par intervention</h2>
       <p class="mb-3 mt-1 text-[14px] text-[var(--text-muted)]">Une facture par intervention payée.</p>
       <div v-if="missionsBlock.state.value === 'idle' || missionsBlock.state.value === 'loading'" class="flex flex-col gap-2.5">

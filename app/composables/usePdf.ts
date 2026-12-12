@@ -1,3 +1,5 @@
+import { accountingQuery, type RevenueAccount } from '~/utils/accountingExport'
+
 export type PdfLogoPosition = 'left' | 'center' | 'right'
 export type PdfFontFamily = 'Inter' | 'Roboto' | 'Playfair Display' | 'Poppins' | 'Lato' | 'Montserrat' | 'Source Serif Pro'
 export type PdfLayoutVariant = 'classic' | 'modern' | 'minimal'
@@ -102,9 +104,12 @@ export function usePdf() {
     return normalize(await apiFetch<RawPdfSettings>('/pdf/settings', { method: 'PATCH', body: data }))
   }
 
-  /** Rapport du compte connecté. `pdf` part en tâche asynchrone : passer par usePdfDocument. */
-  function fetchAccountingReport(month: string, format: AccountingFormat) {
-    return apiFetch<string>('/pdf/accounting', { query: { month, format } })
+  /**
+   * Rapport du compte connecté. `pdf` part en tâche asynchrone : passer par usePdfDocument.
+   * `revenueAccount` (SYSCOHADA seulement) : compte de produit des écritures, 707300 par défaut côté API.
+   */
+  function fetchAccountingReport(month: string, format: AccountingFormat, revenueAccount?: RevenueAccount) {
+    return apiFetch<string>('/pdf/accounting', { query: accountingQuery(month, format, revenueAccount) })
   }
 
   return { fetchSettings, updateSettings, fetchAccountingReport }

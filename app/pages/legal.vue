@@ -86,7 +86,7 @@ const contactLink = { path: '/contact', query: { sujet: 'Conditions et données 
       </nav>
 
       <article class="max-w-[680px]">
-        <h1 class="m-0 font-display text-[30px] font-bold tracking-[-.03em] sm:text-[34px]">{{ TITLES.confidentialite }}</h1>
+        <h1 class="m-0 font-display text-[32px] font-extrabold leading-[1.08] tracking-[-.04em] sm:text-[40px]">{{ TITLES.confidentialite }}</h1>
         <div class="my-5.5 h-px bg-sand-300" />
         <section v-for="s in SECTIONS" :id="s.id" :key="s.id" class="mb-7 scroll-mt-[94px]">
           <h2 class="mb-3 mt-0 font-display text-xl font-bold tracking-[-.02em]">{{ s.heading }}</h2>
@@ -101,8 +101,8 @@ const contactLink = { path: '/contact', query: { sujet: 'Conditions et données 
 
     <!-- Conditions d'utilisation et mentions légales : pas encore de texte validé -->
     <article v-else class="max-w-[680px]">
-      <h1 class="m-0 font-display text-[30px] font-bold tracking-[-.03em] sm:text-[34px]">{{ TITLES[docKey] }}</h1>
-      <div class="mt-5.5 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <h1 class="m-0 font-display text-[32px] font-extrabold leading-[1.08] tracking-[-.04em] sm:text-[40px]">{{ TITLES[docKey] }}</h1>
+      <div class="mt-5.5 rounded-card bg-white shadow-soft p-5.5">
         <div class="flex items-start gap-4">
           <span class="grid h-[46px] w-[46px] flex-none place-items-center rounded-pill bg-green-50 text-green-700"><FilePenLine class="h-5 w-5" :stroke-width="1.9" /></span>
           <div class="min-w-0 flex-1">

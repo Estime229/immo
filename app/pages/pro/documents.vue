@@ -199,7 +199,7 @@ async function openDoc(row: DocRow) {
         <button v-if="hasFilters" type="button" class="mt-2 font-bold text-green-700 underline" @click="clearFilters">Effacer la recherche et le filtre</button>
       </div>
 
-      <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5.5 py-2">
+      <section v-else class="rounded-card bg-white shadow-soft px-5.5 py-2">
         <div v-for="d in filtered" :key="d.key" class="border-b border-sand-200 py-3 last:border-b-0">
           <div class="flex items-center gap-3">
             <div class="grid h-9 w-9 flex-none place-items-center rounded-md bg-sand-200 text-[var(--text-secondary)]">

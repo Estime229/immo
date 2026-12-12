@@ -4,7 +4,7 @@ interface ButtonProps {
   /** primary = dégradé vert (une seule par vue) ; accent = terracotta ; secondary = contour ; danger = impayé/litige ; ghost = tertiaire */
   tone?: 'primary' | 'accent' | 'secondary' | 'danger' | 'ghost'
   size?: 'sm' | 'md' | 'lg'
-  /** Force le rayon pilule — obligatoire dans les barres de filtres et les en-têtes */
+  /** Rayon pilule. Depuis la refonte sur le modèle de Veep (déc. 2026), toutes les tailles sont en pilule ; la prop reste pour ne rien casser. */
   pill?: boolean
   disabled?: boolean
   fullWidth?: boolean
@@ -28,8 +28,8 @@ const TONE = {
 
 const SIZE = {
   sm: { text: 'text-[14px]', pad: 'px-4 py-3', radius: 'rounded-pill' },
-  md: { text: 'text-[15px]', pad: 'px-5 py-3', radius: 'rounded-md' },
-  lg: { text: 'text-[16px]', pad: 'px-7 py-4', radius: 'rounded-md' }
+  md: { text: 'text-[15px]', pad: 'px-5 py-3', radius: 'rounded-pill' },
+  lg: { text: 'text-[16px]', pad: 'px-7 py-4', radius: 'rounded-pill' }
 } as const
 </script>
 

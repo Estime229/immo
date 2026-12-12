@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import type { Component } from 'vue'
+import { Building2, CircleUserRound, Handshake, KeyRound, LayoutGrid, MessageSquare } from '@lucide/vue'
 import { visitBucket } from '~/utils/visits'
 import type { MobileTab } from '~/utils/mobileNav'
-import { navBadgeLabel, navKeyForPath, proGroupOf, TENANT_TABS, tenantsBadgeCount, visibleProGroups } from '~/utils/proNav'
+import { navBadgeLabel, navKeyForPath, proGroupOf, TENANT_TABS, tenantsBadgeCount, visibleProGroups, type ProGroup } from '~/utils/proNav'
 import { groupBadge } from '~/utils/tenantNav'
 const route = useRoute()
 const currentUser = useAuthUser()
@@ -131,6 +133,29 @@ const subTabs = computed(() => (currentGroup.value?.items ?? []).flatMap((i) => 
   return [{ key: i.key, label: i.label, to, active: currentKey.value === i.key, badge: liveCount(i.key), locked: !identityVerified.value && LOCKED_NAV.has(i.key) }]
 }))
 
+/** Barre latérale (grand écran) : une entrée par page, chacune avec sa tuile pastel. */
+const GROUP_LOOK: Record<ProGroup['key'], { icon: Component; tone: string }> = {
+  apercu: { icon: LayoutGrid, tone: 'bg-tile-green text-tile-green-ink' },
+  biens: { icon: Building2, tone: 'bg-tile-clay text-tile-clay-ink' },
+  activite: { icon: KeyRound, tone: 'bg-tile-sky text-tile-sky-ink' },
+  reseau: { icon: Handshake, tone: 'bg-tile-rose text-tile-rose-ink' },
+  messages: { icon: MessageSquare, tone: 'bg-tile-sun text-tile-sun-ink' },
+  compte: { icon: CircleUserRound, tone: 'bg-tile-sand text-tile-sand-ink' }
+}
+const sidebarItems = computed(() => navGroups.value.map(g => ({
+  key: g.key,
+  label: g.label,
+  to: groupTo(g),
+  ...GROUP_LOOK[g.key],
+  badge: groupBadge(g, liveCount),
+  active: currentGroup.value?.key === g.key
+})))
+/** Carte d'identité de la barre latérale : l'équipe pour laquelle on agit, sinon le rôle du compte. */
+const identitySubtitle = computed(() => {
+  const team = teamSwitch.activeTeam.value
+  return team ? `Pour l'équipe ${team.team.name}` : roleLabel.value
+})
+
 watch(() => route.path, () => { drawerOpen.value = false })
 
 /** Barre d'onglets mobile — même principe que l'espace locataire (quatre raccourcis + « Menu »). */
@@ -153,8 +178,9 @@ const mobileTabs = computed<MobileTab[]>(() => {
 </script>
 
 <template>
-  <!-- Espace pro sans barre latérale (grand écran) : en-tête du site, titre, pages en bande, rubriques en onglets. Sous lg : inchangé (tiroir « Menu »). -->
-  <div class="min-h-screen bg-[var(--surface-page)] [--inbox-offset:290px]">
+  <!-- Grand écran : barre latérale façon Veep (une entrée par page), barre de titre, rubriques en onglets soulignés.
+  Sous lg : tiroir « Menu » et barre d'onglets du bas. -->
+  <div class="min-h-screen bg-[var(--surface-page)] [--inbox-offset:164px]">
     <div v-if="drawerOpen" class="fixed inset-0 z-40 bg-black/50 lg:hidden" @click="drawerOpen = false" />
 
     <aside
@@ -198,48 +224,40 @@ const mobileTabs = computed<MobileTab[]>(() => {
       </div>
     </aside>
 
-    <main class="min-w-0">
-      <LayoutAppDownloadBanner />
-      <!-- Grand écran : l'en-tête du site. `contents` garde l'en-tête collant relatif à <main>. -->
-      <div class="hidden lg:contents"><LayoutSiteHeader /></div>
+    <LayoutSpaceSidebar
+      class="hidden lg:block"
+      space="pro"
+      brand="Pro"
+      :name="displayName"
+      :subtitle="identitySubtitle"
+      :avatar-url="currentUser?.avatar_url"
+      :items="sidebarItems"
+      label="Espace pro"
+    />
 
-      <div class="lg:mx-auto lg:max-w-[1240px] lg:px-[26px]">
-      <div class="hidden max-w-[460px] pt-6 lg:block"><LayoutVerificationCard space="pro" /></div>
-      <header class="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[rgba(250,248,244,.9)] px-4 backdrop-blur-[12px] sm:px-8 lg:static lg:h-auto lg:border-0 lg:bg-transparent lg:px-0 lg:pb-1 lg:pt-5 lg:backdrop-blur-none">
+    <main class="min-w-0 lg:pl-[264px]">
+      <LayoutAppDownloadBanner />
+      <header class="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[rgba(250,248,244,.9)] px-4 backdrop-blur-[12px] sm:px-8 lg:h-[76px]">
         <div class="flex min-w-0 items-center gap-3.5">
-          <h1 class="m-0 line-clamp-2 font-display text-[19px] font-bold leading-[1.15] tracking-[-.025em] sm:text-[22px] lg:text-title-1">{{ pageTitle }}</h1>
+          <h1 class="m-0 line-clamp-2 font-display text-[19px] font-bold leading-[1.15] tracking-[-.025em] sm:text-[22px] lg:text-[28px] lg:font-extrabold lg:tracking-[-.03em]">{{ pageTitle }}</h1>
         </div>
         <div class="flex flex-none items-center gap-3">
           <LayoutTeamSwitcher />
           <LayoutNotificationBell />
-          <!-- Grand écran : le menu du compte est celui de l'en-tête du site. -->
-          <LayoutAccountMenu class="lg:hidden" :name="displayName" color="var(--color-green-700)" />
+          <LayoutAccountMenu :name="displayName" color="var(--color-green-700)" />
         </div>
       </header>
 
-      <!-- Grand écran : les pages de l'espace en une bande horizontale (remplace la barre latérale). -->
-      <nav class="hidden items-center gap-1 overflow-x-auto pb-2 pt-3 lg:flex" aria-label="Espace pro">
-        <NuxtLink
-          v-for="g in navGroups"
-          :key="g.key"
-          :to="groupTo(g)"
-          class="flex flex-none items-center gap-2 whitespace-nowrap rounded-pill px-4 py-2.5 text-[15px] font-bold transition-colors"
-          :class="currentGroup?.key === g.key ? 'bg-white text-green-800 shadow-card' : 'text-[var(--text-secondary)] hover:bg-sand-100'"
-          :aria-current="currentGroup?.key === g.key ? 'page' : undefined"
-        >
-          {{ g.label }}
-          <span v-if="groupBadge(g, liveCount)" class="rounded-pill bg-clay-500 px-1.5 py-px text-[12px] font-black text-white">{{ groupBadge(g, liveCount) }}</span>
-        </NuxtLink>
-      </nav>
-
-      <!-- Rubriques de la page (tous écrans) : onglets du groupe courant, quand il en a plusieurs. -->
-      <nav v-if="currentGroup && subTabs.length > 1" class="flex items-center gap-1 overflow-x-auto px-4 pt-3 sm:px-8 lg:px-0 lg:pt-1" :aria-label="currentGroup.label">
+      <div class="lg:max-w-[1240px] lg:px-8">
+      <!-- Rubriques de la page (tous écrans) : onglets soulignés du groupe courant, quand il en a plusieurs.
+      Soulignés et non en pastilles : les pastilles restent réservées aux filtres, à l'intérieur des pages. -->
+      <nav v-if="currentGroup && subTabs.length > 1" class="flex items-center gap-6 overflow-x-auto border-b border-[var(--border-subtle)] px-4 sm:px-8 lg:px-0 lg:pt-2" :aria-label="currentGroup.label">
         <NuxtLink
           v-for="t in subTabs"
           :key="t.key"
           :to="t.to"
-          class="flex flex-none items-center gap-1.5 whitespace-nowrap rounded-pill px-3.5 py-2 text-[14px] font-bold transition-colors"
-          :class="t.active ? 'bg-green-700 text-white' : 'bg-sand-200 text-[var(--text-secondary)] hover:bg-sand-300'"
+          class="-mb-px flex flex-none items-center gap-1.5 whitespace-nowrap border-b-[2.5px] pb-3 pt-3.5 text-[15px] font-bold transition-colors"
+          :class="t.active ? 'border-green-700 text-green-900' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'"
           :aria-current="t.active ? 'page' : undefined"
         >
           {{ t.label }}
@@ -248,7 +266,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
         </NuxtLink>
       </nav>
 
-      <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px] lg:pt-5">
+      <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px]">
         <p v-if="teamSwitch.activeTeam.value" class="mb-5 mt-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-green-200 bg-green-50 px-4 py-2.5 text-[14px] text-green-900">
           <span>Vous agissez pour l'équipe <strong>{{ teamSwitch.activeTeam.value.team.name }}</strong> : seuls les biens qui vous sont assignés apparaissent.</span>
           <button type="button" class="cursor-pointer font-bold text-green-700 underline underline-offset-2" :disabled="teamSwitch.switching.value" @click="teamSwitch.switchTo(null)">Revenir à mon espace</button>

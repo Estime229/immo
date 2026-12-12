@@ -131,6 +131,33 @@
 
   /* ---- Mouvement ---- */
   --ease-standard: cubic-bezier(0.2, 0.8, 0.3, 1);
+
+  /* ---- Refonte sur le modèle de Veep (décembre 2026) ----
+     On reprend les formes de Veep, pas ses couleurs : cartes blanches plus rondes, posées sur une
+     ombre douce au lieu d'une bordure, bouton principal légèrement auréolé, tuiles pastel. Les
+     pastels sont des teintes de la palette Bayo (vert, terracotta, bleu d'information, ocre,
+     brique, sable) : aucune couleur nouvelle. Chaque teinte a son encre, lisible dessus (≥ 7:1). */
+  --radius-card: 24px;
+  --shadow-soft: 0 3px 14px rgba(26, 23, 20, 0.06);
+  --shadow-lift: 0 14px 34px rgba(26, 23, 20, 0.12);
+  --shadow-cta: 0 8px 22px rgba(31, 111, 74, 0.28);
+  --color-tile-green: #dcefe1;
+  --color-tile-green-ink: #1a5d3e;
+  --color-tile-clay: #f8e3cf;
+  --color-tile-clay-ink: #7a3f14;
+  --color-tile-sky: #dceaf0;
+  --color-tile-sky-ink: #1f4a5a;
+  --color-tile-sun: #f6eac4;
+  --color-tile-sun-ink: #5e400c;
+  --color-tile-rose: #f6ded6;
+  --color-tile-rose-ink: #7d2d18;
+  --color-tile-sand: #ece5da;
+  --color-tile-sand-ink: #453d32;
+
+  /* ---- Île de navigation du site public (décembre 2026) ----
+     Pour se démarquer de Veep : l'en-tête devient une pilule vert forêt qui flotte au-dessus de la
+     page, se resserre au défilement et s'ouvre en panneau (menu). Ombre teintée de vert, pas de noir. */
+  --shadow-island: 0 18px 40px rgba(13, 44, 30, 0.26);
 }
 
 :root {
@@ -257,14 +284,8 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-
-/* Pilule de recherche de l'en-tête (SiteHeader) : apparition douce quand le héros de l'accueil est dépassé. */
-.im-pill-enter-active,
-.im-pill-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.im-pill-enter-from,
-.im-pill-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
+/* Le menu de l'île s'ouvre depuis la pilule : le panneau part de sa taille (62 px de haut, centré) et se déplie. */
+@keyframes im-island-open {
+  from { clip-path: inset(0 24% calc(100% - 62px) 24% round 31px); }
+  to { clip-path: inset(0 0 0 0 round 30px); }
 }

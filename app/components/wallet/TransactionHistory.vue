@@ -75,7 +75,7 @@ function formatDate(iso: string) {
 </script>
 
 <template>
-  <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+  <section class="rounded-card bg-white shadow-soft p-5.5">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
       <h2 class="m-0 text-[16px] font-bold">Historique</h2>
       <!-- Rien à filtrer tant que l'historique n'est pas chargé. -->

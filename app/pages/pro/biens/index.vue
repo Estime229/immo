@@ -110,7 +110,7 @@ function firstPhoto(p: PropertySearchResult) {
     </div>
 
     <div v-else class="grid grid-cols-1 gap-4.5 sm:grid-cols-2 lg:grid-cols-3">
-      <article v-for="p in filtered" :key="p.id" class="flex flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white transition-shadow hover:shadow-raised" data-testid="property-card">
+      <article v-for="p in filtered" :key="p.id" class="flex flex-col overflow-hidden rounded-card bg-white shadow-soft transition-shadow hover:shadow-raised" data-testid="property-card">
         <NuxtLink :to="`/pro/biens/fiche?id=${p.id}`" class="block flex-1">
           <div class="relative grid h-[150px] place-items-center bg-sand-200 bg-cover bg-center" :style="firstPhoto(p) ? { backgroundImage: `url(${firstPhoto(p)})` } : {}">
             <ImageOff v-if="!firstPhoto(p)" class="h-6 w-6 text-[var(--text-faint)]" :stroke-width="1.9" />

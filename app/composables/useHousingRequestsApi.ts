@@ -1,4 +1,4 @@
-import type { HousingRequestOpenItem, HousingRequestResponse, HousingRequestRespondResult, HousingRequestSummary, PaginatedResult } from '~/types/tenant'
+import type { HousingRequestOpenItem, HousingRequestResponse, HousingRequestRespondResult, HousingRequestSummary, MyHousingRequestResponse, PaginatedResult } from '~/types/tenant'
 
 export interface CreateHousingRequestPayload {
   description: string
@@ -13,10 +13,26 @@ export interface CreateHousingRequestPayload {
   desired_furnished_level?: string
 }
 
-/** Seuls filtres que l'API applique réellement (ville, fréquence) — les autres critères ne sont pas filtrables côté serveur. */
+/**
+ * Filtres de `GET /housing-requests/open` (#35). Ville, quartier, type de logement
+ * et fréquence : égalité stricte, une demande qui ne les précise pas est écartée.
+ * Loyer, chambres et ameublement décrivent ce que le propriétaire peut proposer :
+ * une demande qui ne précise pas le critère reste affichée.
+ */
 export interface OpenHousingRequestsFilters {
   city_id?: string
+  neighborhood_id?: string
+  /** UUID de la référence UNIT_TYPE (pas le code). */
+  unit_type_reference_id?: string
   desired_billing_frequency?: string
+  /** Ne garde que les demandes dont le budget max couvre au moins ce montant. */
+  min_budget?: number
+  /** Ne garde que les demandes dont le budget min reste sous ce montant. */
+  max_budget?: number
+  /** Chambres proposées : ne garde que les demandes qui n'en veulent pas plus. */
+  min_bedrooms?: number
+  /** Code FURNISHED_LEVEL proposé. */
+  desired_furnished_level?: string
   page?: number
   limit?: number
 }
@@ -58,5 +74,10 @@ export function useHousingRequestsApi() {
     return api.post<HousingRequestRespondResult>(`/housing-requests/${id}/respond`, { unit_id: unitId, ...(message ? { message } : {}) })
   }
 
-  return { fetchMine, create, fetchResponses, close, fetchOpen, respond }
+  /** Propositions envoyées par le propriétaire (ou l'agent) connecté, toutes demandes confondues (#34). */
+  async function fetchMyResponses() {
+    return api.get<MyHousingRequestResponse[]>('/housing-requests/responses/mine')
+  }
+
+  return { fetchMine, create, fetchResponses, close, fetchOpen, respond, fetchMyResponses }
 }

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import type { Component } from 'vue'
+import { CircleUserRound, Hammer, LayoutGrid, MessageSquare, Receipt } from '@lucide/vue'
 import type { MobileTab } from '~/utils/mobileNav'
-import { ARTISAN_GROUPS, artisanGroupOf } from '~/utils/artisanNav'
+import { ARTISAN_GROUPS, artisanGroupOf, type ArtisanGroup } from '~/utils/artisanNav'
 import { groupBadge } from '~/utils/tenantNav'
 
 const route = useRoute()
@@ -46,6 +48,23 @@ const itemByKey = (key: string) => ARTISAN_NAV_ITEMS.find(n => n.key === key)!
 const groupTo = (g: { items: { key: string }[] }) => itemByKey(g.items[0]!.key).to
 const countOfKey = (key: string) => navCount({ key })
 
+/** Barre latérale (grand écran) : une entrée par page, chacune avec sa tuile pastel. */
+const GROUP_LOOK: Record<ArtisanGroup['key'], { icon: Component; tone: string }> = {
+  apercu: { icon: LayoutGrid, tone: 'bg-tile-green text-tile-green-ink' },
+  interventions: { icon: Hammer, tone: 'bg-tile-clay text-tile-clay-ink' },
+  facturation: { icon: Receipt, tone: 'bg-tile-sun text-tile-sun-ink' },
+  messages: { icon: MessageSquare, tone: 'bg-tile-sky text-tile-sky-ink' },
+  compte: { icon: CircleUserRound, tone: 'bg-tile-sand text-tile-sand-ink' }
+}
+const sidebarItems = computed(() => ARTISAN_GROUPS.map(g => ({
+  key: g.key,
+  label: g.label,
+  to: groupTo(g),
+  ...GROUP_LOOK[g.key],
+  badge: groupBadge(g, countOfKey),
+  active: currentGroup.value?.key === g.key
+})))
+
 /** Barre d'onglets mobile — l'artisan n'a pas de messagerie : Planning et Facturation à la place. */
 const MOBILE_SHORTCUTS = [
   { key: 'apercu', label: 'Aperçu', icon: 'grid' },
@@ -82,8 +101,9 @@ const identitySubtitle = computed(() => {
 </script>
 
 <template>
-  <!-- Espace artisan sans barre latérale (grand écran) : en-tête du site, titre, pages en bande, rubriques en onglets. Sous lg : inchangé (tiroir « Menu »). -->
-  <div class="min-h-screen bg-[var(--surface-page)] [--inbox-offset:290px]">
+  <!-- Grand écran : barre latérale façon Veep (une entrée par page), barre de titre, rubriques en onglets soulignés.
+  Sous lg : tiroir « Menu » et barre d'onglets du bas. -->
+  <div class="min-h-screen bg-[var(--surface-page)] [--inbox-offset:164px]">
     <div v-if="drawerOpen" class="fixed inset-0 z-40 bg-black/50 lg:hidden" @click="drawerOpen = false" />
 
     <aside
@@ -126,47 +146,39 @@ const identitySubtitle = computed(() => {
       </div>
     </aside>
 
-    <main class="min-w-0">
-      <LayoutAppDownloadBanner />
-      <!-- Grand écran : l'en-tête du site. `contents` garde l'en-tête collant relatif à <main>. -->
-      <div class="hidden lg:contents"><LayoutSiteHeader /></div>
+    <LayoutSpaceSidebar
+      class="hidden lg:block"
+      space="artisan"
+      brand="Artisan"
+      :name="displayName || 'Artisan'"
+      :subtitle="identitySubtitle"
+      :avatar-url="currentUser?.avatar_url"
+      :items="sidebarItems"
+      label="Espace artisan"
+    />
 
-      <div class="lg:mx-auto lg:max-w-[1240px] lg:px-[26px]">
-      <div class="hidden max-w-[460px] pt-6 lg:block"><LayoutVerificationCard space="artisan" /></div>
-      <header class="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[rgba(250,248,244,.9)] px-4 backdrop-blur-[12px] sm:px-8 lg:static lg:h-auto lg:border-0 lg:bg-transparent lg:px-0 lg:pb-1 lg:pt-5 lg:backdrop-blur-none">
+    <main class="min-w-0 lg:pl-[264px]">
+      <LayoutAppDownloadBanner />
+      <header class="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[rgba(250,248,244,.9)] px-4 backdrop-blur-[12px] sm:px-8 lg:h-[76px]">
         <div class="flex min-w-0 items-center gap-3">
-          <h1 class="m-0 line-clamp-2 font-display text-[19px] font-bold leading-[1.15] tracking-[-.025em] sm:text-[22px] lg:text-title-1">{{ pageTitle }}</h1>
+          <h1 class="m-0 line-clamp-2 font-display text-[19px] font-bold leading-[1.15] tracking-[-.025em] sm:text-[22px] lg:text-[28px] lg:font-extrabold lg:tracking-[-.03em]">{{ pageTitle }}</h1>
         </div>
         <div class="flex flex-none items-center gap-2.5 sm:gap-4">
           <LayoutNotificationBell />
-          <!-- Grand écran : le menu du compte est celui de l'en-tête du site. -->
-          <LayoutAccountMenu class="lg:hidden" :name="displayName || 'Artisan'" color="var(--color-green-700)" />
+          <LayoutAccountMenu :name="displayName || 'Artisan'" color="var(--color-green-700)" />
         </div>
       </header>
 
-      <!-- Grand écran : les pages de l'espace en une bande horizontale (remplace la barre latérale). -->
-      <nav class="hidden items-center gap-1 overflow-x-auto pb-2 pt-3 lg:flex" aria-label="Espace artisan">
-        <NuxtLink
-          v-for="g in ARTISAN_GROUPS"
-          :key="g.key"
-          :to="groupTo(g)"
-          class="flex flex-none items-center gap-2 whitespace-nowrap rounded-pill px-4 py-2.5 text-[15px] font-bold transition-colors"
-          :class="currentGroup?.key === g.key ? 'bg-white text-green-800 shadow-card' : 'text-[var(--text-secondary)] hover:bg-sand-100'"
-          :aria-current="currentGroup?.key === g.key ? 'page' : undefined"
-        >
-          {{ g.label }}
-          <span v-if="groupBadge(g, countOfKey)" class="rounded-pill bg-clay-500 px-1.5 py-px text-[12px] font-black text-white">{{ groupBadge(g, countOfKey) }}</span>
-        </NuxtLink>
-      </nav>
-
-      <!-- Rubriques de la page (tous écrans) : onglets du groupe courant, quand il en a plusieurs. -->
-      <nav v-if="currentGroup && currentGroup.items.length > 1" class="flex items-center gap-1 overflow-x-auto px-4 pt-3 sm:px-8 lg:px-0 lg:pt-1" :aria-label="currentGroup.label">
+      <div class="lg:max-w-[1240px] lg:px-8">
+      <!-- Rubriques de la page (tous écrans) : onglets soulignés du groupe courant, quand il en a plusieurs.
+      Soulignés et non en pastilles : les pastilles restent réservées aux filtres, à l'intérieur des pages. -->
+      <nav v-if="currentGroup && currentGroup.items.length > 1" class="flex items-center gap-6 overflow-x-auto border-b border-[var(--border-subtle)] px-4 sm:px-8 lg:px-0 lg:pt-2" :aria-label="currentGroup.label">
         <NuxtLink
           v-for="i in currentGroup.items"
           :key="i.key"
           :to="itemByKey(i.key).to"
-          class="flex flex-none items-center gap-1.5 whitespace-nowrap rounded-pill px-3.5 py-2 text-[14px] font-bold transition-colors"
-          :class="currentKey === i.key ? 'bg-green-700 text-white' : 'bg-sand-200 text-[var(--text-secondary)] hover:bg-sand-300'"
+          class="-mb-px flex flex-none items-center gap-1.5 whitespace-nowrap border-b-[2.5px] pb-3 pt-3.5 text-[15px] font-bold transition-colors"
+          :class="currentKey === i.key ? 'border-green-700 text-green-900' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'"
           :aria-current="currentKey === i.key ? 'page' : undefined"
         >
           {{ i.label }}
@@ -174,7 +186,7 @@ const identitySubtitle = computed(() => {
         </NuxtLink>
       </nav>
 
-      <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px] lg:pt-5">
+      <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px]">
         <LayoutGuidePageHint />
         <slot />
       </div>

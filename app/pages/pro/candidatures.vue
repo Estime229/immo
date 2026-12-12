@@ -241,7 +241,7 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
           <CoreButton v-if="done.length" size="sm" tone="secondary" class="mt-4" @click="setTab('done')">Voir les candidatures traitées</CoreButton>
         </div>
         <div class="flex flex-col gap-4.5">
-          <section v-for="g in pendingGroups" :key="g.unitId" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-for="g in pendingGroups" :key="g.unitId" class="rounded-card bg-white shadow-soft p-5.5">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <h2 class="m-0 text-[16px] font-bold">{{ g.unit?.name ?? 'Logement supprimé' }}<template v-if="g.unit?.property?.name"> — {{ g.unit.property.name }}</template></h2>
               <p class="m-0 text-[13px] text-[var(--text-faint)]">{{ g.pending }} candidat{{ g.pending > 1 ? 's' : '' }}<template v-if="g.unit"> · <span class="font-mono">{{ formatFcfa(Number(g.unit.price)) }}</span> / mois</template></p>
@@ -301,7 +301,7 @@ function leaseNeedsSending(r: RentalRequestSummary): boolean {
           <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Inbox class="h-5 w-5" :stroke-width="1.9" /></span>
           <p class="mb-0 mt-3 max-w-[380px] text-[15px] text-[var(--text-muted)]">Aucune candidature traitée pour l'instant : celles que vous retenez ou refusez apparaîtront ici.</p>
         </div>
-        <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5.5 py-2">
+        <section v-else class="rounded-card bg-white shadow-soft px-5.5 py-2">
           <div v-for="r in done" :id="`request-${r.id}`" :key="r.id" class="flex flex-wrap items-center gap-3 border-b border-sand-200 py-3 last:border-b-0" :class="r.id === highlight ? '-mx-2.5 rounded-md bg-green-50 px-2.5' : ''">
             <CoreAvatar :name="name(r)" :avatar-url="r.tenant?.avatar_url" :size="34" />
             <div class="min-w-0 flex-[1_1_200px]">

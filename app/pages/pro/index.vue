@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ArrowRight, Building, ChevronRight, CircleCheck, Lock, ShieldCheck } from '@lucide/vue'
+import type { Component } from 'vue'
+import { ArrowRight, Building, Building2, ChevronRight, CircleCheck, HandCoins, KeyRound, Lock, ShieldCheck, Star } from '@lucide/vue'
 import type { LandlordStats } from '~/types/landlord'
+import type { StatTileTone } from '~/components/data/StatTile.vue'
 import type { GuideStep } from '~/components/layout/GuideChecklist.vue'
 import { alertTarget, severityCountLabel } from '~/utils/proAlerts'
 import { verificationLink } from '~/utils/kycStatus'
@@ -53,13 +55,14 @@ const kpis = computed(() => {
   const s = stats.value
   /* Trois ou quatre chiffres, pas six (audit D7) : « 3 / 5 logements loués » remplace les tuiles
      logements, occupation et baux actifs, et l'anneau d'occupation qui répétait le même chiffre. */
-  const list: { value: string; label: string; to: string }[] = [
-    { value: String(s.totalProperties), label: s.totalProperties > 1 ? 'biens' : 'bien', to: '/pro/biens' },
-    { value: `${s.occupiedUnits} / ${s.totalUnits}`, label: s.occupiedUnits > 1 ? 'logements loués' : 'logement loué', to: '/pro/biens' },
+  /* Tuiles pastel façon Veep (DataStatTile) : une teinte et un pictogramme par chiffre. */
+  const list: { value: string; label: string; to: string; hint?: string; icon: Component; tone: StatTileTone }[] = [
+    { value: String(s.totalProperties), label: s.totalProperties > 1 ? 'Biens' : 'Bien', to: '/pro/biens', icon: Building2, tone: 'clay' },
+    { value: `${s.occupiedUnits} / ${s.totalUnits}`, label: s.occupiedUnits > 1 ? 'Logements loués' : 'Logement loué', to: '/pro/biens', icon: KeyRound, tone: 'sky' },
     // Sans bail actif, l'API renvoie 100 % (rien n'était dû) : un « 100 % encaissés » serait trompeur.
-    { value: s.activeLeases > 0 ? `${s.collectionRate}%` : '—', label: 'loyers encaissés', to: '/pro/baux' }
+    { value: s.activeLeases > 0 ? `${s.collectionRate}%` : '—', label: 'Loyers encaissés', to: '/pro/baux', hint: s.activeLeases > 0 ? undefined : 'Aucune location en cours', icon: HandCoins, tone: 'green' }
   ]
-  if (s.averageRating !== undefined && s.averageRating > 0) list.push({ value: s.averageRating.toFixed(1).replace('.', ','), label: 'note moyenne', to: '/pro/biens' })
+  if (s.averageRating !== undefined && s.averageRating > 0) list.push({ value: s.averageRating.toFixed(1).replace('.', ','), label: 'Note moyenne', to: '/pro/biens', icon: Star, tone: 'sun' })
   return list
 })
 
@@ -112,7 +115,7 @@ const topBiens = computed(() => {
     </FeedbackAlertBanner>
 
     <!-- Compte neuf : les deux étapes qui mènent à la première annonce -->
-    <section v-else-if="isNewAccount" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+    <section v-else-if="isNewAccount" class="rounded-card bg-white shadow-soft p-5.5">
       <h2 class="m-0 text-[16px] font-bold">Bien démarrer</h2>
       <p class="mb-4 mt-1 text-[15px] text-[var(--text-muted)]">Deux étapes avant de recevoir vos premières demandes de visite.</p>
       <div class="flex flex-col">
@@ -147,7 +150,7 @@ const topBiens = computed(() => {
     <template v-else>
       <LayoutGuideChecklist space="pro" :steps="guideSteps" />
       <!-- À traiter -->
-      <section class="mb-5.5 rounded-2xl border border-[var(--border-subtle)] bg-white px-5 py-4.5">
+      <section class="mb-5.5 rounded-card bg-white shadow-soft px-5 py-4.5">
         <div class="mb-3.5 flex flex-wrap items-center gap-3">
           <h2 class="m-0 text-[16px] font-bold">À traiter</h2>
           <span v-if="alerts.length" class="rounded-pill bg-danger-fg px-2.5 py-0.5 font-mono text-[13px] font-black text-white">{{ alerts.length }}</span>
@@ -188,14 +191,12 @@ const topBiens = computed(() => {
       </section>
 
       <!-- Chiffres clés : trois tuiles sur une rangée (quatre avec la note moyenne : deux par rangée sur mobile). -->
-      <div class="mb-4.5 grid gap-2 sm:gap-3" :class="kpis.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'">
-        <NuxtLink v-for="k in kpis" :key="k.label" :to="k.to" class="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-white px-2.5 py-2.5 transition-colors hover:border-[var(--border-default)] sm:p-4">
-          <p class="m-0 truncate font-mono text-base font-bold tracking-[-.02em] text-green-900 sm:text-xl">{{ k.value }}</p>
-          <p class="mb-0 mt-0.5 text-[13px] leading-[1.25] text-[var(--text-muted)] sm:mt-1.5 sm:text-[13px] sm:leading-[1.3]">{{ k.label }}</p>
-        </NuxtLink>
+      <!-- Sur mobile, deux tuiles par ligne ; une dernière tuile seule prend toute la largeur. -->
+      <div class="mb-4.5 grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2" :class="kpis.length === 4 ? 'lg:grid-cols-4' : 'sm:grid-cols-3'">
+        <DataStatTile v-for="k in kpis" :key="k.label" :label="k.label" :value="k.value" :hint="k.hint" :icon="k.icon" :tone="k.tone" :to="k.to" />
       </div>
 
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="rounded-card bg-white shadow-soft p-5.5">
         <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
           <h2 class="m-0 text-[16px] font-bold">Revenus</h2>
           <span v-if="comparisonLabel" class="text-[14px] font-bold" :class="(stats.comparison?.revenue_change_percent ?? 0) >= 0 ? 'text-ok-fg' : 'text-danger-fg'">{{ comparisonLabel }}</span>
@@ -212,7 +213,7 @@ const topBiens = computed(() => {
         <p v-else class="m-0 text-[15px] text-[var(--text-muted)]">Aucun revenu enregistré pour l'instant : les loyers payés apparaîtront ici mois par mois.</p>
       </section>
 
-      <section class="mt-4.5 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="mt-4.5 rounded-card bg-white shadow-soft p-5.5">
         <div class="mb-2 flex items-baseline justify-between gap-3">
           <h2 class="m-0 text-[16px] font-bold">Ce mois, par bien</h2>
           <NuxtLink to="/pro/biens" class="text-[14px] font-bold text-green-700">Tous mes biens</NuxtLink>

@@ -197,8 +197,30 @@ Dans les composants, on utilise les **alias sémantiques** (`--surface-card`, `-
 
 ### Rayons, ombres, mouvement
 - Rayons : 7 / 11 / 14 / 18 / 20 / 22 / 30 px + pilule.
-- Ombres : `hairline`, `card`, `raised`, `panel`, `overlay`, `action` (vert), `accent` (terracotta).
+- Ombres : `hairline`, `card`, `raised`, `panel`, `overlay`, `action` (vert), `accent` (terracotta), `island` (île de navigation, teintée de vert).
 - Mouvement : courbe `cubic-bezier(.2,.8,.3,1)` ; durées 0.16 / 0.22 / 0.35 s. Animations maison : `im-fade` (apparition), `im-rise`, `im-pop`, `im-shimmer` (squelettes), `im-sheet-up` (bottom sheet mobile), etc. Sur l'espace public, apparition au défilement via **GSAP** (directive `v-reveal`), **désactivée si l'utilisateur réduit les animations**.
+
+### Refonte sur le modèle de Veep (décembre 2026, en cours)
+Le site public a été redessiné en prenant exemple sur [Veep](https://veeep.surge.sh/) (autre produit 41DEVS) : **on reprend ses formes, pas ses couleurs ni sa police**. Bayo garde son vert, sa terracotta, ses neutres sable et ses polices.
+- **Cartes** : blanches, rayon `rounded-card` (24 px), posées sur l'ombre `shadow-soft` **sans bordure** ; au survol, elles montent légèrement (`shadow-lift`).
+- **Boutons** : tous en **pilule** (y compris `CoreButton` en `md` et `lg`). Le bouton principal d'un héros ou d'un appel à l'action porte l'ombre verte `shadow-cta`.
+- **Titres de section** : grands (28 à 34 px, 40 à 64 px pour un héros), `font-extrabold`, avec **un mot ou un groupe de mots en vert** (`text-green-600`) : « Logements *à la nuit* », « Explorer *par ville* ».
+- **Puces de filtre** : pilules blanches à bordure ; la puce active est **vert foncé plein** (`bg-green-900 text-white`).
+- **Tuiles pastel** : `bg-tile-{green,clay,sky,sun,rose,sand}` avec leur encre `text-tile-…-ink`. Ce sont des teintes de la palette Bayo, pas des couleurs nouvelles.
+- **Rythme de page** : héros clair avec photos inclinées et étiquettes, section sombre (`bg-green-950`) « Sans Bayo / Avec Bayo », étapes numérotées sur pastilles pastel, bloc pêche (`bg-clay-50`) pour les propriétaires, pied de page sombre avec grand logo et filigrane.
+- **Ce qui nous distingue de Veep** (11/12/2026) : l'en-tête en île et la section « Pourquoi Bayo » en comparaison, décrits ci-dessous. (Un héros avec des photos glissées dans le titre a été essayé puis écarté : le héros reste celui aux photos inclinées.)
+- **En-tête : l'île** (`LayoutSiteHeader`). Une pilule **vert forêt** (`bg-green-950`, ombre `shadow-island`, liseré `ring-white/10` pour rester visible sur les sections sombres) qui flotte au-dessus de la page, centrée, sans barre pleine largeur. Elle porte toujours la recherche et change selon le moment, par des éléments qui s'ouvrent et se ferment en largeur (`LayoutIslandSlot`) :
+  - **En haut de page** : logo, recherche, rubriques en liens (Explorer, Louer votre bien, Aide ; à partir de 1280 px), **un seul bouton d'action** crème à flèche terracotta (Se connecter ou Mon espace), puis le menu.
+  - **Au défilement**, les rubriques et le texte du bouton d'action s'effacent ; la flèche reste.
+  - **Le menu** s'ouvre en panneau vert déplié depuis la pilule (`im-island-open`) : rubriques en grand à gauche, compte à droite, langue et aide en pied.
+  - **Sous `lg`**, la même île réduite : logo, résumé de recherche (ouvre la feuille de recherche) et avatar.
+- **« Pourquoi Bayo »** : deux cartes face à face, « Sans Bayo » (translucide, croix terracotta) et « Avec Bayo » (tuile verte, coches vertes). Sur grand écran, elles partagent leurs lignes (`grid-rows-subgrid`) pour que chaque crainte soit en face de sa réponse ; sur mobile, elles s'empilent. La colonne « Avec » ne promet que ce que l'application fait (pas de restitution de caution en ligne, #57).
+- **Espaces locataire, pro et artisan** (grand écran), sur le modèle du tableau de bord organisateur de Veep : **barre latérale fixe** de 264 px (`LayoutSpaceSidebar`, fond `bg-clay-50`) avec la marque (« Pro », « Artisan », rien pour le locataire), une carte d'identité (le compte, ou l'équipe pour laquelle on agit), **une entrée par page** sur sa tuile pastel (l'entrée active devient une carte blanche) et le rappel de vérification en pied. Le locataire y a aussi un bouton « Chercher un logement ». À droite, une **barre de titre** collante (titre de 28 px, notifications, menu du compte), puis les rubriques de la page en **onglets soulignés**. Les pilules restent réservées aux **filtres** à l'intérieur des pages. Sous `lg`, rien ne change (tiroir « Menu », barre d'onglets du bas).
+- `/favoris` reste la page unique des favoris, mais un **locataire connecté** la voit dans son tableau de bord (layout choisi par un middleware de la page) ; visiteurs et propriétaires gardent la page publique.
+- **Chiffres clés** : tuiles pastel `DataStatTile` (intitulé en capitales, pictogramme dans une pastille blanche, valeur en grand), comme les Finances de Veep. Une teinte par chiffre, `compact` dans une colonne étroite. Ne jamais afficher un chiffre inconnu : « … » au chargement, « — » si la source a échoué. Les petits montants d'une carte (payé, reçu, retenu) passent en encadrés pastel sans bordure.
+- **Cartes** des espaces : `rounded-card bg-white shadow-soft`, sans bordure ; les sous-panneaux de formulaire à l'intérieur d'une carte gardent leur fond sable bordé.
+- **Cartes sélectionnables** (liste des interventions artisan) : la sélection se marque par un anneau vert (`ring-2 ring-green-600`), plus par une bordure.
+- Les trois espaces connectés (locataire, pro, artisan) suivent ces règles.
 
 ### Composants (dans `app/components/`)
 - `core/` : Button (`primary, secondary, accent, danger, ghost`, `size`, `pill`), Badge (`ok, warn, danger, info`), Avatar, StatValue (tons dont `locked`), Modal, InlineConfirm, LockIcon.

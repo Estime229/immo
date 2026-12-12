@@ -4,7 +4,7 @@ import type { PropertySearchFilters, PropertySearchResult } from '~/types/proper
 import { flattenSearchResults, type ListingCard } from '~/utils/propertyListing'
 import { approximateArea, resolveLocation, type MapMarker } from '~/utils/geo'
 import { displayName } from '~/utils/displayName'
-import { classifyRental, displayPrice, filterByRental, mapLimited, modeFromCard, RENTAL_SUFFIX, type RentalKey, type RentalMode } from '~/utils/rentalMode'
+import { classifyRental, displayPrice, mapLimited, modeFromCard, priceInMode, RENTAL_SUFFIX, type RentalKey, type RentalMode } from '~/utils/rentalMode'
 import { filtersFromQuery, filtersToQuery, rememberSearch, sameSearch, SEARCH_QUERY_KEYS, searchPath, type SearchFiltersState, type SearchSort, type SearchView } from '~/utils/searchPill'
 
 const route = useRoute()
@@ -179,21 +179,17 @@ function onKeywordsKey(e: KeyboardEvent) {
 
 /* ---- Type de location : à la nuit / au mois ---- */
 /**
- * `GET /property/search` ne sait pas filtrer par type de location — seule la
- * grille tarifaire de chaque unité le dit. En mode « Tous », la pagination
- * reste serveur et on classe seulement les unités affichées (pour le bon prix
- * et son unité). En mode « À la nuit » / « Au mois », on charge tout le
- * catalogue correspondant aux autres filtres, on classe chaque unité, puis on
- * filtre et pagine ici — le compteur reste exact au lieu de ne filtrer qu'une
- * page. Au-delà de CATALOG_CAP unités, le filtre ne couvre que les premières.
+ * Filtré par l'API (`rental_mode`, BACKEND-ISSUES #13) : seules restent les unités
+ * qui ont un prix dans ce mode, et le budget comme le tri par prix portent sur ce
+ * prix. La pagination reste donc serveur dans les trois modes. Avant, les modes
+ * « À la nuit » / « Au mois » chargeaient jusqu'à 300 biens pour les filtrer ici.
+ * Chaque unité porte `nightly_price` / `monthly_price` ; la grille tarifaire n'est
+ * lue unité par unité que si l'API ne les renvoie pas.
  */
 type RentalFilter = 'tous' | RentalKey
 const rentalMode = ref<RentalFilter>(initial.mode)
 const modeByUnit = ref<Record<string, RentalMode>>({})
-const CATALOG_PAGE = 100
-const CATALOG_CAP = 300
-const catalogTruncated = ref(false)
-const visibleCount = ref(12)
+const RENTAL_PARAM: Record<RentalKey, 'nightly' | 'monthly'> = { nuit: 'nightly', mois: 'monthly' }
 
 async function classify(cards: ListingCard[]) {
   const todo = cards.filter(c => !modeByUnit.value[c.unitId])
@@ -218,6 +214,11 @@ const RENTAL_TILES: { key: RentalFilter; label: string; short: string; unit: str
   { key: 'nuit', label: 'Séjour · à la nuit', short: 'Séjour', unit: 'à la nuit', hint: 'Meublé · à réserver en ligne', image: 'url(/images/hero/hero-3.jpg)', pos: 'center 70%', swatch: 'bg-clay-500' },
   { key: 'mois', label: 'Location · au mois', short: 'Location', unit: 'au mois', hint: 'Bail signé en ligne', image: 'url(/images/hero/hero-1.jpg)', pos: '62% center', swatch: 'bg-green-700' }
 ]
+/** Ville choisie dans la pilule du titre : la recherche part tout de suite, sans le quartier de l'ancienne ville. */
+function pickCity() {
+  neighborhoodId.value = ''
+  search()
+}
 function pickRental(key: RentalFilter) {
   if (rentalMode.value === key) return
   rentalMode.value = key
@@ -288,41 +289,37 @@ function syncUrl() {
   if (!same) router.replace({ query: target })
 }
 
-const filteredCards = computed(() => applied.value.mode === 'tous'
-  ? []
-  : filterByRental(allCards.value, modeByUnit.value, applied.value.mode, applied.value.budget ? Number(applied.value.budget) : null, applied.value.sort))
-
 const displayItems = computed<{ listing: ListingCard; suffix: string | undefined }[]>(() => {
   const mode = applied.value.mode
-  if (mode === 'tous') {
-    return allCards.value.map(c => {
-      const d = displayPrice(modeByUnit.value[c.unitId], c.price)
-      return { listing: { ...c, price: d.price }, suffix: d.suffix }
-    })
-  }
-  const suffix = RENTAL_SUFFIX[mode]
-  return filteredCards.value.slice(0, visibleCount.value).map(c => ({ listing: c, suffix }))
+  return allCards.value.flatMap(c => {
+    const m = modeByUnit.value[c.unitId] ?? modeFromCard(c) ?? undefined
+    if (mode === 'tous') {
+      const d = displayPrice(m, c.price)
+      return [{ listing: { ...c, price: d.price }, suffix: d.suffix }]
+    }
+    const price = priceInMode(m, mode)
+    return price === null ? [] : [{ listing: { ...c, price }, suffix: RENTAL_SUFFIX[mode] }]
+  })
 })
 const listings = computed<ListingCard[]>(() => displayItems.value.map(i => i.listing))
 /**
- * En mode « tous », `total` compte des biens (pagination serveur) alors que la
- * liste affiche des logements (un bien peut en avoir plusieurs) : comparer les
- * deux masquait « Afficher plus » trop tôt et rendait les derniers biens
- * inaccessibles. On compare donc biens chargés / biens au total.
+ * `total` compte des biens (pagination serveur) alors que la liste affiche des
+ * logements (un bien peut en avoir plusieurs) : comparer les deux masquait
+ * « Afficher plus » trop tôt et rendait les derniers biens inaccessibles. On
+ * compare donc biens chargés / biens au total.
  */
-const hasMore = computed(() => (applied.value.mode === 'tous' ? rawResults.value.length < total.value : listings.value.length < filteredCards.value.length))
+const hasMore = computed(() => rawResults.value.length < total.value)
 /** Logements : exact quand tout est chargé ; sinon le total serveur (en biens), seule donnée disponible. */
-const shownTotal = computed(() => {
-  if (applied.value.mode !== 'tous') return filteredCards.value.length
-  return hasMore.value ? total.value : allCards.value.length
-})
+const shownTotal = computed(() => (hasMore.value ? total.value : listings.value.length))
 
-function filtersFor(s: SearchFiltersState, pageNumber: number, forCatalog = false): PropertySearchFilters {
-  const f: PropertySearchFilters = { sort: s.sort, page: pageNumber, limit: forCatalog ? CATALOG_PAGE : 12 }
+function filtersFor(s: SearchFiltersState, pageNumber: number): PropertySearchFilters {
+  const f: PropertySearchFilters = { sort: s.sort, page: pageNumber, limit: 12 }
+  if (s.mode !== 'tous') f.rental_mode = RENTAL_PARAM[s.mode]
   if (s.q.trim()) f.q = s.q.trim()
   if (s.city) f.city = s.city
   if (s.neighborhood) f.neighborhood_id = s.neighborhood
-  if (s.budget && !forCatalog) f.max_price = Number(s.budget)
+  // Avec `rental_mode`, l'API compare le budget au prix de ce mode (nuit ou mois), plus au prix de base.
+  if (s.budget) f.max_price = Number(s.budget)
   if (s.bedrooms) f.min_bedrooms = Number(s.bedrooms)
   if (s.water) f.water_source = s.water
   if (s.meter) f.meter_type = s.meter
@@ -352,29 +349,15 @@ async function runSearch(append = false) {
   }
   const s = applied.value
   try {
-    if (s.mode === 'tous') {
-      const res = await searchApi.search(filtersFor(s, page.value))
-      if (seq !== searchSeq) return
-      rawResults.value = append ? [...rawResults.value, ...(res.data as PropertySearchResult[])] : (res.data as PropertySearchResult[])
-      total.value = res.total
-      settleStatus()
-      classify(allCards.value)
-      return
-    }
-    const collected: PropertySearchResult[] = []
-    let serverTotal = 0
-    for (let p = 1; collected.length < CATALOG_CAP; p++) {
-      const res = await searchApi.search(filtersFor(s, p, true))
-      if (seq !== searchSeq) return
-      collected.push(...(res.data as PropertySearchResult[]))
-      serverTotal = res.total
-      if (collected.length >= res.total || res.data.length < CATALOG_PAGE) break
-    }
-    catalogTruncated.value = serverTotal > collected.length
-    await classify(flattenSearchResults(collected))
+    const res = await searchApi.search(filtersFor(s, page.value))
     if (seq !== searchSeq) return
-    rawResults.value = collected
-    visibleCount.value = 12
+    const data = res.data as PropertySearchResult[]
+    // Ancienne API sans prix par mode : en « nuit » / « mois », on attend le classement pour ne rien afficher au mauvais prix.
+    const classified = classify(flattenSearchResults(data))
+    if (s.mode !== 'tous') await classified
+    if (seq !== searchSeq) return
+    rawResults.value = append ? [...rawResults.value, ...data] : data
+    total.value = res.total
     settleStatus()
   } catch {
     if (seq !== searchSeq) return
@@ -391,10 +374,6 @@ function search() {
 }
 function loadMore() {
   loadMoreError.value = false
-  if (applied.value.mode !== 'tous') {
-    visibleCount.value += 12
-    return
-  }
   page.value += 1
   runSearch(true)
 }
@@ -509,47 +488,53 @@ function onMapSelect(id: string) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[1240px] animate-[im-fade_.3s_ease_backwards] px-4 pb-[60px] pt-6 sm:px-[26px]">
-    <!-- En-tête de recherche : aplat uni (aucun dégradé ni halo), cadre fin. -->
-    <div v-reveal="{ y: 16 }" class="relative overflow-hidden rounded-[28px] border border-[var(--border-subtle)] bg-green-50 px-4 py-6 sm:px-8 sm:py-9">
+  <div class="mx-auto max-w-[1240px] animate-[im-fade_.3s_ease_backwards] px-4 pb-[60px] pt-7 sm:px-[26px] md:pt-12">
+    <!-- En-tête façon « Explorer à … » de Veep : la ville en pilule dans le titre, l'offre en puces, puis la barre de recherche. -->
+    <div v-reveal="{ y: 16 }" class="relative">
 
       <div class="relative">
         <div class="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
           <div class="min-w-0">
-            <h1 class="m-0 font-display text-[26px] font-bold tracking-[-.03em] sm:text-[32px]">Rechercher un logement</h1>
-            <p v-if="resultCount" class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ resultCount }}</p>
+            <h1 class="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 font-display text-[30px] font-extrabold leading-[1.1] tracking-[-.04em] sm:text-[44px]">
+              <span>Explorer à</span>
+              <label class="relative inline-flex min-w-0 items-center">
+                <span class="sr-only">Ville</span>
+                <MapPin class="pointer-events-none absolute left-3.5 h-[18px] w-[18px] text-clay-700 sm:left-4 sm:h-5 sm:w-5" :stroke-width="2.2" aria-hidden="true" />
+                <select
+                  v-model="cityName"
+                  class="max-w-[78vw] cursor-pointer appearance-none truncate rounded-pill border-0 bg-clay-100 py-1 pl-10 pr-10 font-display text-[22px] font-extrabold tracking-[-.03em] text-clay-700 outline-none transition-colors hover:bg-[#f9e6c4] sm:py-1.5 sm:pl-12 sm:pr-12 sm:text-[30px]"
+                  @change="pickCity"
+                >
+                  <option value="">Toutes les villes</option>
+                  <option v-if="cityName && !cities.some(c => c.name === cityName)" :value="cityName">{{ displayName(cityName) }}</option>
+                  <option v-for="c in cities" :key="c.id" :value="c.name">{{ displayName(c.name) }}</option>
+                </select>
+                <ChevronDown class="pointer-events-none absolute right-3.5 h-5 w-5 text-clay-700 sm:right-4" :stroke-width="2.2" aria-hidden="true" />
+              </label>
+            </h1>
           </div>
           <FormsSegmentedControl v-model="searchMode" :options="SEARCH_TABS" size="sm" />
         </div>
 
-        <div class="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="radiogroup" aria-label="Séjour ou location">
+        <div class="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="radiogroup" aria-label="Séjour ou location">
           <button
             v-for="t in RENTAL_TILES"
             :key="t.key"
             type="button"
             role="radio"
             :aria-checked="rentalMode === t.key"
-            class="group flex flex-none items-center gap-2.5 rounded-pill py-1.5 pl-1.5 pr-4 text-left transition-all duration-200"
-            :class="rentalMode === t.key ? 'bg-white shadow-[0_6px_20px_rgba(26,93,62,.12)] ring-1 ring-green-200' : 'bg-white/50 hover:bg-white/90'"
+            :title="t.hint"
+            class="flex flex-none items-center gap-2 whitespace-nowrap rounded-pill border px-4 py-2.5 text-[14px] font-bold transition-colors duration-[var(--duration-base)]"
+            :class="rentalMode === t.key ? 'border-green-900 bg-green-900 text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-green-600 hover:text-green-700'"
             @click="pickRental(t.key)"
           >
-            <span class="relative h-9 w-9 flex-none overflow-hidden rounded-pill sm:h-10 sm:w-10">
-              <span v-if="t.image" class="absolute inset-0 bg-cover bg-no-repeat transition-transform duration-500 group-hover:scale-110" :style="{ backgroundImage: t.image, backgroundPosition: t.pos }" />
-              <span v-else class="absolute inset-0 grid grid-cols-2">
-                <span class="bg-cover bg-no-repeat" style="background-image: url(/images/hero/hero-3.jpg); background-position: 30% 70%" />
-                <span class="bg-cover bg-no-repeat" style="background-image: url(/images/hero/hero-1.jpg); background-position: 70% center" />
-              </span>
-            </span>
-            <span class="flex min-w-0 flex-col leading-tight">
-              <span class="text-[15px] font-bold" :class="rentalMode === t.key ? 'text-green-800' : 'text-[var(--text-secondary)]'"><span class="sm:hidden">{{ t.short }}</span><span class="hidden sm:inline">{{ t.label }}</span></span>
-              <span v-if="t.unit" class="mt-0.5 text-[13px] text-[var(--text-faint)] sm:hidden">{{ t.unit }}</span>
-              <span class="mt-0.5 hidden text-[13px] text-[var(--text-faint)] sm:block">{{ t.hint }}</span>
-            </span>
+            <span class="h-2 w-2 flex-none rounded-pill" :class="rentalMode === t.key ? 'bg-white' : t.swatch" aria-hidden="true" />
+            <span class="sm:hidden">{{ t.short }}</span><span class="hidden sm:inline">{{ t.label }}</span>
           </button>
         </div>
 
         <template v-if="searchMode === 'filtres'">
-          <div class="mt-4 flex flex-col gap-1.5 rounded-[22px] bg-white p-1.5 shadow-[0_12px_40px_rgba(26,61,41,.10)] ring-1 ring-black/[.03] sm:flex-row sm:items-center sm:gap-0 sm:rounded-pill">
+          <div class="mt-4 flex flex-col gap-1.5 rounded-[22px] bg-white p-1.5 shadow-soft ring-1 ring-[var(--border-subtle)] sm:flex-row sm:items-center sm:gap-0 sm:rounded-pill">
             <label class="flex flex-1 items-center gap-3 px-4 sm:px-5">
               <Search class="h-[18px] w-[18px] flex-none text-[var(--text-faint)]" :stroke-width="2" />
               <input v-model="query" type="search" enterkeyhint="search" placeholder="Nom, ville, description…" aria-label="Texte libre : nom, ville, description" class="h-[50px] w-full border-0 bg-transparent text-[16px] font-medium outline-none placeholder:text-[var(--text-faint)]" @keydown.enter="search">
@@ -661,7 +646,7 @@ function onMapSelect(id: string) {
         </aside>
       </template>
 
-      <div v-if="searchMode === 'motscles'" class="mt-4 rounded-[22px] bg-white p-1.5 shadow-[0_12px_40px_rgba(26,61,41,.10)] ring-1 ring-black/[.03]">
+      <div v-if="searchMode === 'motscles'" class="mt-4 rounded-[22px] bg-white p-1.5 shadow-soft ring-1 ring-[var(--border-subtle)]">
         <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center">
           <input v-model="keywords" type="search" enterkeyhint="search" placeholder="Ex. : Cotonou 2 chambres 80 000" aria-label="Mots-clés : ville, nombre de chambres, budget" aria-describedby="keywords-help" class="h-[50px] min-w-0 flex-1 rounded-pill border-0 bg-transparent px-5 text-[16px] font-medium outline-none placeholder:text-[var(--text-faint)]" @keydown="onKeywordsKey">
           <button type="button" class="flex h-[46px] items-center justify-center gap-2 rounded-pill bg-green-700 px-6 text-[15px] font-bold text-white shadow-[0_6px_16px_rgba(26,93,62,.22)] transition-colors hover:bg-green-800 sm:h-11" @click="runKeywords">
@@ -741,7 +726,7 @@ function onMapSelect(id: string) {
       <!-- Carte : en tête et avec la liste en bandeau horizontal sous lg ; à droite, collante, sur grand écran. -->
       <div v-if="view === 'carte'" class="flex flex-col gap-4 transition-opacity lg:grid lg:grid-cols-2 lg:items-start lg:gap-[22px]" :class="refreshing ? 'opacity-60' : ''">
         <div class="lg:sticky lg:top-[94px] lg:order-2">
-          <div class="relative isolate h-[min(58dvh,460px)] overflow-hidden rounded-2xl border border-[var(--border-default)] lg:h-[560px]">
+          <div class="relative isolate h-[min(58dvh,460px)] overflow-hidden rounded-card shadow-soft lg:h-[560px]">
             <MapView :markers="mapMarkers" :active-id="hoveredId" @select="onMapSelect" @hover="hoveredId = $event" />
           </div>
           <p v-if="!mapMarkers.length" class="mb-0 mt-2.5 text-[13px] text-[var(--text-faint)]">Aucune localisation disponible pour ces résultats.</p>
@@ -779,7 +764,6 @@ function onMapSelect(id: string) {
         />
       </div>
 
-      <p v-if="applied.mode !== 'tous' && catalogTruncated" class="mb-0 mt-5 text-center text-[13px] text-[var(--text-faint)]">Le tri entre séjour et location couvre les {{ CATALOG_CAP }} logements les plus pertinents — affinez par ville ou budget pour aller plus loin.</p>
       <div v-if="hasMore" class="mt-[34px] flex flex-col items-center gap-2">
         <CoreButton tone="secondary" pill :disabled="loadingMore" @click="loadMore">{{ loadingMore ? 'Chargement…' : 'Afficher plus de logements' }}</CoreButton>
         <p v-if="loadMoreError" class="m-0 text-[14px] font-semibold text-danger-fg">Le chargement a échoué. Réessayez.</p>

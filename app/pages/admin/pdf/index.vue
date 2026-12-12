@@ -10,7 +10,6 @@ import {
   pdfSettingsChanges,
   PDF_COLOR_FIELDS,
   validatePdfSettings,
-  type AccountingFormat,
   type PdfColorKey,
   type PdfFontFamily,
   type PdfLayoutVariant,
@@ -18,16 +17,14 @@ import {
   type PdfPageSize,
   type PdfSettings
 } from '~/composables/usePdf'
-import { frDate } from '~/utils/dates'
+import { ACCOUNTING_ACTION_LABEL, ACCOUNTING_FORMATS } from '~/utils/accountingExport'
 
 definePageMeta({ layout: 'admin', middleware: 'require-admin', requiredPermission: 'manage:settings' })
 
 const route = useRoute()
 const router = useRouter()
 const currentUser = useAuthUser()
-const { fetchSettings, updateSettings, fetchAccountingReport } = usePdf()
-const pdfDoc = usePdfDocument()
-const pdfFile = useProtectedFile()
+const { fetchSettings, updateSettings } = usePdf()
 
 const VIEWS = [
   { value: 'modele', label: 'Modèle de document' },
@@ -172,92 +169,13 @@ const pc = computed(() => {
   }
 })
 
-/* ---------- Export comptable ---------- */
-function currentMonth() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-const FORMATS: Array<{ value: AccountingFormat; label: string; hint: string }> = [
-  { value: 'html', label: 'Aperçu', hint: 'Affiché sur cette page' },
-  { value: 'csv', label: 'CSV', hint: 'Pour un tableur' },
-  { value: 'syscohada', label: 'SYSCOHADA', hint: 'Écritures comptables, en CSV' },
-  { value: 'pdf', label: 'PDF', hint: 'Fichier à archiver' }
-]
-const ACTION_LABEL: Record<AccountingFormat, string> = {
-  html: 'Afficher l\'aperçu',
-  csv: 'Télécharger le CSV',
-  syscohada: 'Télécharger le CSV SYSCOHADA',
-  pdf: 'Générer le PDF'
-}
-
-const maxMonth = currentMonth()
-const month = ref(maxMonth)
-const format = ref<AccountingFormat>('html')
-const exportBusy = ref(false)
-const exportError = ref('')
-const exportHtml = ref('')
-const exportNote = ref('')
-
-const monthLabel = computed(() => (month.value ? frDate(`${month.value}-01T00:00:00`, { month: 'long', year: 'numeric' }) : ''))
-const pdfReady = computed(() => pdfFile.state.value === 'success' && !!pdfFile.objectUrl.value)
-
-function resetExport() {
-  exportError.value = ''
-  exportHtml.value = ''
-  exportNote.value = ''
-  pdfFile.release()
-  pdfFile.state.value = 'idle'
-}
-watch([month, format], resetExport)
-
-function downloadText(text: string, filename: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-async function runExport() {
-  if (!month.value) return
-  resetExport()
-  exportBusy.value = true
-  try {
-    if (format.value === 'pdf') {
-      // Tâche asynchrone côté serveur : sondage borné à 20 s, puis repli sur l'aperçu HTML.
-      const url = `/pdf/accounting?month=${month.value}`
-      const res = await pdfDoc.fetchDocument(url, url)
-      if (res.mode === 'pdf') {
-        await pdfFile.load(res.downloadUrl)
-        if (!pdfFile.objectUrl.value) throw new Error(pdfFile.errorMessage.value ?? 'Le PDF n\'a pas pu être récupéré.')
-        exportNote.value = `Le PDF de ${monthLabel.value} est prêt.`
-      } else if (res.mode === 'html') {
-        exportHtml.value = res.html
-        exportNote.value = 'Le PDF n\'a pas pu être généré dans les 20 secondes : l\'aperçu est affiché à la place. Réessayez plus tard pour obtenir le fichier.'
-      } else {
-        throw new Error(res.message)
-      }
-    } else {
-      const res = await fetchAccountingReport(month.value, format.value)
-      if (format.value === 'html') {
-        exportHtml.value = res
-      } else {
-        const filename = format.value === 'syscohada' ? `syscohada-${month.value}.csv` : `rapport-comptable-${month.value}.csv`
-        downloadText(res, filename, 'text/csv;charset=utf-8')
-        exportNote.value = `Fichier ${filename} téléchargé.`
-      }
-    }
-  } catch (e: any) {
-    exportError.value = e?.message || 'L\'export a échoué.'
-  } finally {
-    exportBusy.value = false
-  }
-}
-
-function openHtmlInTab() {
-  window.open(URL.createObjectURL(new Blob([exportHtml.value], { type: 'text/html' })), '_blank')
-}
+/* ---------- Export comptable (logique partagée avec l'espace pro : useAccountingExport) ---------- */
+const FORMATS = ACCOUNTING_FORMATS
+const ACTION_LABEL = ACCOUNTING_ACTION_LABEL
+const {
+  maxMonth, month, format, busy: exportBusy, error: exportError, html: exportHtml, note: exportNote,
+  monthLabel, pdfReady, pdfFile, run: runExport, openHtmlInTab
+} = useAccountingExport()
 
 onMounted(() => {
   load()

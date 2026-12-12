@@ -10,11 +10,12 @@ export interface RentalMode {
 const LONG_TERM = ['monthly', 'quarterly', 'semi_annual', 'annual']
 
 /**
- * `GET /property/search` ne dit pas si un logement se loue à la nuit ou au
- * mois — seule la grille tarifaire de l'unité (`GET /units/:id/pricing`) le
- * dit. Une unité sans aucune grille se loue au mois à son prix de base (le
- * loyer du bail) ; une unité qui n'a qu'un tarif journalier actif ne se loue
- * qu'à la nuit — son prix de base n'a alors pas de sens pour un visiteur.
+ * Classement à partir de la grille tarifaire (`GET /units/:id/pricing`), pour les
+ * listes qui ne viennent pas de la recherche (favoris) ou une API qui ne renvoie
+ * pas `nightly_price` / `monthly_price` — même règle que l'API (#13). Une unité
+ * sans aucune grille se loue au mois à son prix de base (le loyer du bail) ; une
+ * unité qui n'a qu'un tarif journalier actif ne se loue qu'à la nuit — son prix
+ * de base n'a alors pas de sens pour un visiteur.
  */
 export function classifyRental(pricing: UnitPricing[], basePrice: number): RentalMode {
   const active = pricing.filter(p => p.is_available)
@@ -41,30 +42,14 @@ export function displayPrice(mode: RentalMode | undefined, basePrice: number): {
 }
 
 /**
- * Filtre côté client par type de location — l'API de recherche n'a pas ce
- * filtre. Le budget s'applique au prix du mode choisi (le `max_price`
- * serveur ne compare que le prix de base, faux pour une unité à la nuit).
- * Le tri par prix est refait sur ce même prix ; les tris par date gardent
- * l'ordre renvoyé par le serveur.
+ * Prix d'une unité dans le mode recherché (« À la nuit » / « Au mois »). `null` si
+ * elle ne se loue pas dans ce mode ou n'est pas encore classée : la carte n'est
+ * alors pas affichée, plutôt qu'avec le prix d'un autre mode. Le filtre lui-même
+ * est fait par l'API (`rental_mode`, #13) ; ceci n'est qu'un filet.
  */
-export function filterByRental<T extends { unitId: string; price: number }>(
-  cards: T[],
-  modes: Record<string, RentalMode>,
-  key: RentalKey,
-  maxPrice: number | null,
-  sort: 'newest' | 'oldest' | 'price_asc' | 'price_desc'
-): T[] {
-  const out: T[] = []
-  for (const c of cards) {
-    const m = modes[c.unitId]
-    const price = m ? (key === 'nuit' ? m.nightly : m.monthly) : null
-    if (price === null) continue
-    if (maxPrice !== null && price > maxPrice) continue
-    out.push({ ...c, price })
-  }
-  if (sort === 'price_asc') out.sort((a, b) => a.price - b.price)
-  if (sort === 'price_desc') out.sort((a, b) => b.price - a.price)
-  return out
+export function priceInMode(mode: RentalMode | null | undefined, key: RentalKey): number | null {
+  if (!mode) return null
+  return key === 'nuit' ? mode.nightly : mode.monthly
 }
 
 /** Exécute `fn` sur chaque élément avec au plus `limit` appels simultanés — évite d'envoyer 40 requêtes d'un coup au backend. */

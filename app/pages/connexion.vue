@@ -443,7 +443,7 @@ async function submitReset() {
       </NuxtLink>
       <div class="animate-[im-fade_.3s_ease_backwards]">
         <template v-if="step === 'email'">
-          <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Entrer sur Bayo</h1>
+          <h1 class="m-0 font-display text-[30px] font-extrabold leading-[1.1] tracking-[-.035em]">Entrer sur Bayo</h1>
           <p class="mb-6 mt-2.5 text-[16px] leading-[1.5] text-[var(--text-muted)]">Écrivez votre adresse email, puis appuyez sur « Continuer ».</p>
           <label class="block">
             <span :class="LABEL_CLASS">Adresse email</span>
@@ -466,7 +466,7 @@ async function submitReset() {
 
         <template v-else-if="step === 'password'">
           <button type="button" class="mb-4.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="backToEmail"><ArrowLeft class="h-4 w-4" :stroke-width="1.9" />Changer d'email</button>
-          <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Votre mot de passe</h1>
+          <h1 class="m-0 font-display text-[30px] font-extrabold leading-[1.1] tracking-[-.035em]">Votre mot de passe</h1>
           <p class="mb-6 mt-2.5 text-[16px] text-[var(--text-muted)]">Compte <strong class="text-[var(--text-primary)]">{{ email }}</strong></p>
           <label class="block">
             <span :class="LABEL_CLASS">Mot de passe</span>
@@ -482,7 +482,7 @@ async function submitReset() {
 
         <template v-else-if="step === 'code'">
           <button type="button" class="mb-4.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="backToEmail"><ArrowLeft class="h-4 w-4" :stroke-width="1.9" />Retour</button>
-          <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Votre code à 6 chiffres</h1>
+          <h1 class="m-0 font-display text-[30px] font-extrabold leading-[1.1] tracking-[-.035em]">Votre code à 6 chiffres</h1>
           <p class="mb-6 mt-2.5 text-[16px] leading-[1.5] text-[var(--text-muted)]">
             Nous l'avons envoyé <strong class="text-[var(--text-primary)]">par email</strong> à {{ email || 'votre adresse' }}. Il n'arrive pas par SMS.
           </p>
@@ -516,7 +516,7 @@ async function submitReset() {
         </template>
 
         <template v-else-if="step === 'signup'">
-          <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Créer votre compte</h1>
+          <h1 class="m-0 font-display text-[30px] font-extrabold leading-[1.1] tracking-[-.035em]">Créer votre compte</h1>
           <p class="mb-6 mt-2.5 text-[16px] text-[var(--text-muted)]">Email vérifié : {{ email || 'votre adresse' }}</p>
           <div class="grid grid-cols-2 gap-3">
             <FormsInput v-model="firstName" label="Prénom" placeholder="Sèdjro" />
@@ -562,7 +562,7 @@ async function submitReset() {
 
         <template v-else-if="step === 'forgot'">
           <button type="button" class="mb-4.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700" @click="backToEmail"><ArrowLeft class="h-4 w-4" :stroke-width="1.9" />Retour</button>
-          <h1 class="m-0 font-display text-[29px] font-bold tracking-[-.03em]">Nouveau mot de passe</h1>
+          <h1 class="m-0 font-display text-[30px] font-extrabold leading-[1.1] tracking-[-.035em]">Nouveau mot de passe</h1>
           <p class="mb-6 mt-2.5 text-[16px] text-[var(--text-muted)]">
             {{ resetMethod === 'otp' ? 'Code vérifié.' : 'Utilisez un de vos codes de secours.' }} Choisissez un mot de passe d'au moins 8 caractères.
           </p>

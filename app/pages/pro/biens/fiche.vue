@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {
-  ArrowLeft, Building, Check, CircleCheck, DoorOpen, ExternalLink, Eye, EyeOff, FileText, ImageOff, ImagePlus, Lock, MapPin,
+  ArrowLeft, Building, Check, CircleCheck, DoorOpen, ExternalLink, Eye, EyeOff, FileText, HandCoins, ImageOff, ImagePlus, KeyRound, Lock, MapPin,
   Pencil, Plus, Star, Trash, X
 } from '@lucide/vue'
+import type { Component } from 'vue'
+import type { StatTileTone } from '~/components/data/StatTile.vue'
 import type { PropertySearchResult } from '~/types/property'
 import type { LeaseSummary } from '~/types/tenant'
 import type { PointOfInterest } from '~/types/landlordProperty'
@@ -390,12 +392,13 @@ const perfCards = computed(() => {
   if (!units.length) return []
   const occupied = units.filter(u => u.unit_status === 'occupied')
   const revenue = occupied.reduce((sum, u) => sum + Number(u.price), 0)
-  const cards = [
-    { value: formatFcfaShort(revenue), label: 'loyers occupés / mois' },
-    { value: `${Math.round((occupied.length / units.length) * 100)}%`, label: 'occupation' }
+  /* Tuiles pastel compactes (DataStatTile) : la colonne de droite est étroite. */
+  const cards: { value: string; label: string; icon: Component; tone: StatTileTone }[] = [
+    { value: formatFcfaShort(revenue), label: 'Loyers occupés / mois', icon: HandCoins, tone: 'green' },
+    { value: `${Math.round((occupied.length / units.length) * 100)}%`, label: 'Occupation', icon: KeyRound, tone: 'sky' }
   ]
   if (reviewStats.value && reviewStats.value.count > 0) {
-    cards.push({ value: reviewStats.value.average.toFixed(1).replace('.', ','), label: `note sur ${reviewStats.value.count} avis` })
+    cards.push({ value: reviewStats.value.average.toFixed(1).replace('.', ','), label: `Note sur ${reviewStats.value.count} avis`, icon: Star, tone: 'sun' })
   }
   return cards
 })
@@ -440,7 +443,7 @@ const perfCards = computed(() => {
       <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <!-- Contenu -->
         <div class="flex min-w-0 flex-col gap-4.5">
-          <section class="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
+          <section class="overflow-hidden rounded-card bg-white shadow-soft">
             <div class="grid h-[140px] place-items-center bg-sand-200 bg-cover bg-center" :style="coverUrl ? { backgroundImage: `url(${coverUrl})` } : {}">
               <ImageOff v-if="!coverUrl" class="h-6 w-6 text-[var(--text-faint)]" :stroke-width="1.9" />
             </div>
@@ -525,7 +528,7 @@ const perfCards = computed(() => {
           <FormsSegmentedControl v-model="tabModel" :options="TABS" size="sm" class="max-w-full self-start overflow-x-auto" />
 
           <!-- Logements -->
-          <section v-if="tab === 'logements'" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-if="tab === 'logements'" class="rounded-card bg-white shadow-soft p-5.5">
             <div class="mb-1 flex flex-wrap items-baseline justify-between gap-3">
               <h2 class="m-0 text-[16px] font-bold">Logements</h2>
               <NuxtLink to="/pro/tarifs" class="text-[14px] font-bold text-green-700">Tarifs et disponibilités</NuxtLink>
@@ -581,7 +584,7 @@ const perfCards = computed(() => {
           </section>
 
           <!-- Photos -->
-          <section v-else-if="tab === 'photos'" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-else-if="tab === 'photos'" class="rounded-card bg-white shadow-soft p-5.5">
             <div class="mb-3.5 flex flex-wrap items-baseline justify-between gap-3">
               <h2 class="m-0 text-[16px] font-bold">Photos</h2>
               <span class="font-mono text-[13px] text-[var(--text-faint)]">{{ sortedMedia.length }} photo{{ sortedMedia.length > 1 ? 's' : '' }}</span>
@@ -621,7 +624,7 @@ const perfCards = computed(() => {
           </section>
 
           <!-- Alentours -->
-          <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-else class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 text-[16px] font-bold">Alentours</h2>
             <p class="mb-4 mt-1 text-[15px] text-[var(--text-muted)]">Signalez ce qui se trouve autour : mosquée, église, bar, marché, école… Les locataires y sont très attentifs (bruit, horaires).</p>
             <div class="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2 xl:grid-cols-[1.1fr_1.3fr_.8fr_1fr_auto]">
@@ -650,7 +653,7 @@ const perfCards = computed(() => {
 
         <!-- Panneau d'actions -->
         <aside class="flex flex-col gap-4.5 lg:sticky lg:top-[94px]">
-          <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 text-[16px] font-bold">Annonce</h2>
             <p class="mb-0 mt-2 flex items-start gap-2 text-[15px]">
               <Eye v-if="listing === 'online'" class="mt-0.5 h-4 w-4 flex-none text-ok-fg" :stroke-width="1.9" />
@@ -671,15 +674,11 @@ const perfCards = computed(() => {
             </div>
           </section>
 
-          <section v-if="perfCards.length" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-if="perfCards.length" class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 mb-3 text-[16px] font-bold">Performance</h2>
-            <div class="grid grid-cols-2 gap-2.5">
-              <div v-for="p in perfCards" :key="p.label" class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
-                <p class="m-0 flex items-center gap-1 truncate font-mono text-xl font-bold tracking-[-.02em] text-green-900">
-                  {{ p.value }}<Star v-if="p.label.startsWith('note')" class="h-4 w-4 text-clay-500" :stroke-width="1.9" />
-                </p>
-                <p class="mb-0 mt-1.5 text-[13px] leading-[1.3] text-[var(--text-muted)]">{{ p.label }}</p>
-              </div>
+            <!-- Une tuile par ligne : à deux de front, la colonne étroite coupait les intitulés. -->
+            <div class="grid grid-cols-1 gap-2.5">
+              <DataStatTile v-for="p in perfCards" :key="p.label" compact :label="p.label" :value="p.value" :icon="p.icon" :tone="p.tone" />
             </div>
           </section>
         </aside>

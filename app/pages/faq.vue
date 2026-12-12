@@ -51,7 +51,7 @@ function toggle(question: string) {
 
 <template>
   <div class="mx-auto max-w-[900px] animate-[im-fade_.3s_ease_backwards] px-[26px] pb-[70px] pt-[26px]">
-    <h1 class="m-0 font-display text-[30px] font-bold tracking-[-.03em]">Questions fréquentes</h1>
+    <h1 class="m-0 font-display text-[32px] font-extrabold leading-[1.08] tracking-[-.04em] sm:text-[40px]">Questions fréquentes</h1>
     <p class="mb-0 mt-2 text-[15px] text-[var(--text-muted)]">Louer, publier, payer, se faire vérifier : ce que l'application fait aujourd'hui.</p>
 
     <label class="relative mt-5.5 block">
@@ -72,7 +72,7 @@ function toggle(question: string) {
       {{ items.length }} résultat{{ items.length > 1 ? 's' : '' }} dans toutes les catégories
     </p>
 
-    <div v-if="items.length" class="mt-5.5 rounded-2xl border border-[var(--border-subtle)] bg-white px-5.5 py-1">
+    <div v-if="items.length" class="mt-5.5 rounded-card bg-white shadow-soft px-5.5 py-1">
       <div v-for="item in items" :key="item.question" class="border-b border-sand-200 last:border-b-0">
         <button
           type="button"

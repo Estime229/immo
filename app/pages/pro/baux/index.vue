@@ -149,7 +149,7 @@ function nextLine(l: LeaseSummary): string {
       <article
         v-for="l in shown"
         :key="l.id"
-        class="group relative mb-3.5 rounded-2xl border border-l-4 border-[var(--border-subtle)] bg-white p-5 transition-shadow hover:shadow-raised"
+        class="group relative mb-3.5 rounded-card border-l-4 bg-white p-5 shadow-soft transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-lift"
         :class="ACCENT[leasePhase(l)]"
         data-testid="lease-card"
       >

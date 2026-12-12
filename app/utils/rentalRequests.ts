@@ -78,7 +78,7 @@ export function leaseStartIfAccepted(r: Pick<RentalRequestSummary, 'desired_move
   return { date, past: date < todayIso }
 }
 
-type LeaseForConflict = Pick<LeaseSummary, 'status' | 'unit' | 'renewal_intent' | 'renewal_intent_date' | 'notice_period' | 'entry_paid_at'> & { unit_id?: string | null }
+type LeaseForConflict = Pick<LeaseSummary, 'status' | 'unit' | 'renewal_intent' | 'renewal_intent_date' | 'notice_period' | 'planned_departure_date' | 'entry_paid_at'> & { unit_id?: string | null }
 
 /**
  * Bail en cours ou en préparation sur ce logement : l'API accepte quand même

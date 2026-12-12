@@ -5,6 +5,7 @@ type LeaseLike = {
   renewal_intent?: RenewalIntent | null
   renewal_intent_date?: string | null
   notice_period?: number | null
+  planned_departure_date?: string | null
   signed_at_tenant?: string | null
   entry_paid_at?: string | null
 }
@@ -88,13 +89,16 @@ function addMonths(isoDate: string, months: number): string {
 }
 
 /**
- * Date de départ d'un préavis. `renewal_intent_date` est la date où le préavis
- * a été donné, pas la date de départ (vérifié en live) : l'API calcule le
- * départ à `renewal_intent_date + notice_period` mois et ne le renvoie que dans
- * la notification du propriétaire.
+ * Date de départ d'un préavis : `planned_departure_date`, enregistrée par l'API
+ * au préavis (#59). Repli pour un préavis donné avant qu'elle existe :
+ * `renewal_intent_date` est la date où le préavis a été donné, pas la date de
+ * départ (vérifié en live) — l'API calcule le départ à `renewal_intent_date +
+ * notice_period` mois, on refait donc ce calcul.
  */
-export function noticeDepartureDate(l: Pick<LeaseLike, 'renewal_intent' | 'renewal_intent_date' | 'notice_period'>): string | null {
-  if (l.renewal_intent !== 'leave' || !l.renewal_intent_date) return null
+export function noticeDepartureDate(l: Pick<LeaseLike, 'renewal_intent' | 'renewal_intent_date' | 'notice_period' | 'planned_departure_date'>): string | null {
+  if (l.renewal_intent !== 'leave') return null
+  if (l.planned_departure_date) return l.planned_departure_date.slice(0, 10)
+  if (!l.renewal_intent_date) return null
   return addMonths(l.renewal_intent_date, l.notice_period ?? 3)
 }
 

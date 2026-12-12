@@ -22,7 +22,7 @@ const photoState = computed(() => (props.photoUrl === undefined ? 'loading' : pr
 </script>
 
 <template>
-  <div class="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:shadow-card">
+  <div class="group flex min-w-0 flex-col overflow-hidden rounded-card bg-white shadow-soft transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:shadow-card">
     <NuxtLink :to="to" class="block min-w-0 text-inherit no-underline">
       <span class="relative block h-[168px] overflow-hidden bg-sand-200">
         <img v-if="photoState === 'photo'" :src="photoUrl!" alt="" class="h-full w-full object-cover" loading="lazy">

@@ -89,7 +89,7 @@ function onCreated() {
         v-for="r in block.items.value"
         :key="r.id"
         type="button"
-        class="group flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 text-left transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:shadow-raised"
+        class="group flex flex-col rounded-card bg-white shadow-soft p-5.5 text-left transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:shadow-raised"
         @click="selected = r"
       >
         <div class="flex items-center justify-between gap-2.5">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, SearchX, Star, Wrench } from '@lucide/vue'
+import { ArrowRight, CircleCheck, Hammer, SearchX, Star, Wrench } from '@lucide/vue'
 import type { ArtisanRequestSummary } from '~/types/artisan'
 import type { GuideStep } from '~/components/layout/GuideChecklist.vue'
 import { verificationLink } from '~/utils/kycStatus'
@@ -121,28 +121,19 @@ function retryAll() {
     </section>
 
     <!-- Chiffres -->
-    <div v-if="['idle', 'loading'].includes(mineBlock.state.value)" class="mb-4.5 grid grid-cols-3 gap-3">
-      <DataSkeletonCard v-for="i in 3" :key="i" :height="78" :lines="0" />
+    <!-- Chiffres clés en tuiles pastel (DataStatTile), comme les Aperçus pro et locataire. Sur mobile,
+    deux tuiles par ligne ; la dernière, seule, prend toute la largeur. -->
+    <div v-if="['idle', 'loading'].includes(mineBlock.state.value)" class="mb-4.5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child]:col-span-2">
+      <DataSkeletonCard v-for="i in 3" :key="i" :height="112" :lines="0" />
     </div>
-    <div v-else-if="mineBlock.state.value !== 'error'" class="mb-4.5 grid grid-cols-3 gap-3">
-      <NuxtLink to="/artisan/missions?tab=encours" class="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-white p-3.5 transition-colors hover:border-[var(--border-default)] sm:p-4">
-        <p class="m-0 font-mono text-xl font-bold tracking-[-.02em] text-green-900">{{ inProgress.length }}</p>
-        <p class="mb-0 mt-1.5 text-[13px] leading-[1.3] text-[var(--text-muted)]">en cours</p>
-      </NuxtLink>
-      <NuxtLink to="/artisan/missions?tab=terminees" class="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-white p-3.5 transition-colors hover:border-[var(--border-default)] sm:p-4">
-        <p class="m-0 font-mono text-xl font-bold tracking-[-.02em] text-green-900">{{ completed.length }}</p>
-        <p class="mb-0 mt-1.5 text-[13px] leading-[1.3] text-[var(--text-muted)]">{{ completed.length > 1 ? 'terminées' : 'terminée' }}</p>
-      </NuxtLink>
-      <NuxtLink to="/artisan/historique" class="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-white p-3.5 transition-colors hover:border-[var(--border-default)] sm:p-4">
-        <p class="m-0 flex items-center gap-1 font-mono text-xl font-bold tracking-[-.02em] text-green-900">
-          {{ ratingTile.value }}<Star v-if="ratingTile.value !== '—' && ratingTile.value !== '…'" class="h-4 w-4 fill-current text-clay-500" :stroke-width="1.9" aria-hidden="true" />
-        </p>
-        <p class="mb-0 mt-1.5 truncate text-[13px] leading-[1.3] text-[var(--text-muted)]">{{ ratingTile.label }}</p>
-      </NuxtLink>
+    <div v-else-if="mineBlock.state.value !== 'error'" class="mb-4.5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child]:col-span-2">
+      <DataStatTile to="/artisan/missions?tab=encours" label="En cours" :value="String(inProgress.length)" :icon="Hammer" tone="clay" />
+      <DataStatTile to="/artisan/missions?tab=terminees" :label="completed.length > 1 ? 'Terminées' : 'Terminée'" :value="String(completed.length)" :icon="CircleCheck" tone="green" />
+      <DataStatTile to="/artisan/historique" label="Note" :value="ratingTile.value" :hint="ratingTile.label" :icon="Star" tone="sun" />
     </div>
 
     <!-- Nouvelles demandes -->
-    <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+    <section class="rounded-card bg-white shadow-soft p-5.5">
       <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div class="min-w-0">
           <h2 class="m-0 text-[16px] font-bold">Nouvelles demandes</h2>

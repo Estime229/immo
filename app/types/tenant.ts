@@ -67,6 +67,8 @@ export interface LeaseSummary {
   notice_period?: number | null
   renewal_intent?: RenewalIntent | null
   renewal_intent_date?: string | null
+  /** Date de départ prévue d'un préavis (`YYYY-MM-DD`), `null` sans préavis (#59). Absente des préavis donnés avant ce champ. */
+  planned_departure_date?: string | null
   signed_at_landlord?: string | null
   signed_at_tenant?: string | null
   entry_paid_at?: string | null
@@ -258,6 +260,16 @@ export interface PaginatedResult<T> {
   totalPages: number
 }
 
+/** Élément de `GET /housing-requests/responses/mine` (#34) — une proposition envoyée par le propriétaire connecté. */
+export interface MyHousingRequestResponse {
+  id: string
+  housing_request_id: string
+  unit_id: string
+  message: string | null
+  conversation_id: string | null
+  created_at: string
+}
+
 /** Réponse de POST /housing-requests/:id/respond — crée une conversation immédiate avec le locataire. */
 export interface HousingRequestRespondResult {
   id: string
@@ -401,6 +413,7 @@ export interface NoticeResult {
   id: string
   renewal_intent: RenewalIntent
   renewal_intent_date: string | null
+  planned_departure_date?: string | null
 }
 
 export interface AutoDebitResult {

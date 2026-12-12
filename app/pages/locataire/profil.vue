@@ -352,7 +352,7 @@ async function toggleChannel(channel: NotificationChannel) {
   }
 }
 
-const SECTION_CLASS = 'scroll-mt-[90px] rounded-2xl border border-[var(--border-subtle)] bg-white px-5 pb-1 pt-5 sm:px-6'
+const SECTION_CLASS = 'scroll-mt-[90px] rounded-card bg-white shadow-soft px-5 pb-1 pt-5 sm:px-6'
 const MONEY_INPUT_CLASS = 'h-[46px] w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-[15px] font-mono text-[16px] outline-none'
 </script>
 
@@ -362,7 +362,7 @@ const MONEY_INPUT_CLASS = 'h-[46px] w-full rounded-md border border-[var(--borde
       <!-- Un seul bandeau si le profil ou les réglages n'ont pas chargé (audit D7) ; la vérification avant suppression garde son message, affiché à la demande. -->
       <FeedbackPartialError v-if="profileState === 'error' || notifState === 'error'" @retry="retryLoads" />
       <!-- Photo, nom et rôle -->
-      <section class="flex items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-5 sm:px-6">
+      <section class="flex items-center gap-4 rounded-card bg-white shadow-soft p-5 sm:px-6">
         <div class="relative flex-none">
           <CoreAvatar :name="displayName" :avatar-url="currentUser?.avatar_url" :size="72" color="var(--color-green-700)" />
           <span class="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-pill border-2 border-white bg-green-600 text-white" aria-hidden="true">

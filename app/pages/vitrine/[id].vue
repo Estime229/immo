@@ -225,7 +225,7 @@ async function copyLink() {
       <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Store class="h-5 w-5" :stroke-width="1.9" /></div>
       <p class="mb-0 mt-4 text-[16px] font-bold">Cette vitrine n'existe pas ou plus</p>
       <p class="mx-auto mb-4.5 mt-1.5 max-w-[420px] text-[15px] text-[var(--text-muted)]">Le lien est peut-être incomplet. Les logements disponibles restent consultables dans la recherche.</p>
-      <NuxtLink to="/recherche" class="inline-block rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">Voir les logements</NuxtLink>
+      <NuxtLink to="/recherche" class="inline-block rounded-pill bg-[image:var(--action-primary)] px-6 py-3 text-[15px] font-bold text-white shadow-cta">Voir les logements</NuxtLink>
     </div>
 
     <FeedbackAlertBanner v-else-if="state === 'error' || !storefront" tone="danger">
@@ -236,14 +236,14 @@ async function copyLink() {
     <div v-else class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
       <!-- Profil et actions : en tête sur mobile (qui loue), collé à droite sur grand écran, comme le panneau de la fiche. -->
       <aside class="lg:sticky lg:top-[94px] lg:order-last">
-        <div class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 text-center shadow-panel sm:p-6">
+        <div class="rounded-card bg-white shadow-soft p-5.5 text-center shadow-panel sm:p-6">
           <div class="relative mx-auto h-[88px] w-[88px]">
             <CoreAvatar :name="storefront.profile.display_name" :avatar-url="storefront.profile.avatar_url" :size="88" color="var(--color-green-700)" />
             <span v-if="storefront.profile.is_verified" class="absolute bottom-0 right-0 grid h-7 w-7 place-items-center rounded-pill border-[3px] border-white bg-green-600 text-white" aria-label="Identité vérifiée">
               <Check class="h-3.5 w-3.5" :stroke-width="3" />
             </span>
           </div>
-          <h1 class="mb-0 mt-4 font-display text-2xl font-bold tracking-[-.025em]">{{ storefront.profile.display_name }}</h1>
+          <h1 class="mb-0 mt-4 font-display text-[28px] font-extrabold tracking-[-.035em]">{{ storefront.profile.display_name }}</h1>
           <p class="mb-0 mt-1.5 text-[15px] text-[var(--text-muted)]">
             {{ [roleText, `Membre depuis ${formatMemberSince(storefront.profile.member_since)}`].filter(Boolean).join(' · ') }}
           </p>
@@ -278,7 +278,7 @@ async function copyLink() {
       <div class="min-w-0">
         <p v-if="storefront.profile.bio" class="mb-5.5 mt-0 max-w-[640px] whitespace-pre-line text-[16px] leading-[1.6] text-[var(--text-secondary)]">{{ storefront.profile.bio }}</p>
 
-        <div v-if="shareOpen" class="mb-5.5 flex animate-[im-rise_.25s_ease_both] flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white px-5 py-4">
+        <div v-if="shareOpen" class="mb-5.5 flex animate-[im-rise_.25s_ease_both] flex-wrap items-center gap-4 rounded-card bg-white shadow-soft px-5 py-4">
           <div class="min-w-0 flex-1 basis-[200px]">
             <p class="m-0 text-[16px] font-bold">Partager la vitrine de {{ storefront.profile.display_name }}</p>
             <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)]">Le lien ouvre cette page, avec tous ses logements.</p>

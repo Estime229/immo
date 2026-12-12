@@ -106,6 +106,8 @@ export interface PropertySearchFilters {
   min_bedrooms?: number
   water_source?: string
   meter_type?: string
+  /** #13 — ne garde que les unités qui ont un prix dans ce mode ; `min_price`, `max_price` et le tri par prix portent alors sur ce prix. */
+  rental_mode?: 'nightly' | 'monthly'
   sort?: 'newest' | 'oldest' | 'price_asc' | 'price_desc'
   page?: number
   limit?: number

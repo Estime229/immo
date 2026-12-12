@@ -53,10 +53,10 @@ function retryAll() {
     <FeedbackPartialError v-if="somethingFailed" class="mb-4.5" @retry="retryAll" />
     <DataSkeletonCard v-if="wallet.state.value === 'loading' || wallet.state.value === 'idle'" :height="170" :lines="0" />
 
-    <p v-else-if="wallet.state.value === 'error'" class="m-0 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 text-[15px] text-[var(--text-muted)]">Solde indisponible pour le moment.</p>
+    <p v-else-if="wallet.state.value === 'error'" class="m-0 rounded-card bg-white shadow-soft p-5.5 text-[15px] text-[var(--text-muted)]">Solde indisponible pour le moment.</p>
 
     <!-- Un seul solde en aplat (pas de dégradé décoratif) ; boutons à droite dès que la largeur le permet. -->
-    <section v-else class="flex flex-col gap-4.5 rounded-2xl bg-[var(--surface-inverse)] p-5.5 text-white sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:p-6">
+    <section v-else class="flex flex-col gap-4.5 rounded-card bg-[var(--surface-inverse)] p-6 text-white sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:p-6">
       <div class="min-w-0">
         <p class="m-0 text-[13px] font-bold uppercase tracking-label text-white/[.62]">Solde</p>
         <p class="mb-0 mt-2.5 font-mono text-[34px] font-bold leading-none tracking-[-.02em]">{{ formatFcfaShort(split.total) }}</p>
@@ -68,8 +68,8 @@ function retryAll() {
         <p class="mb-0 mt-2.5 max-w-[520px] text-[14px] leading-[1.5] text-white/[.66]">La part réservée paie vos loyers et séjours ; un retrait puise d'abord dans la part libre.</p>
       </div>
       <div class="flex flex-none flex-wrap gap-2.5">
-        <button type="button" class="inline-flex items-center gap-1.5 rounded-md bg-white px-5 py-3 text-[15px] font-bold text-green-900" @click="openPay('recharge')"><Plus class="h-4 w-4" :stroke-width="2.2" />Recharger</button>
-        <button type="button" class="inline-flex items-center gap-1.5 rounded-md border border-white/40 px-5 py-3 text-[15px] font-bold text-white" @click="withdrawOpen = true"><ArrowUpRight class="h-4 w-4" :stroke-width="1.9" />Retirer</button>
+        <button type="button" class="inline-flex items-center gap-1.5 rounded-pill bg-white px-5 py-3 text-[15px] font-bold text-green-900" @click="openPay('recharge')"><Plus class="h-4 w-4" :stroke-width="2.2" />Recharger</button>
+        <button type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-white/40 px-5 py-3 text-[15px] font-bold text-white" @click="withdrawOpen = true"><ArrowUpRight class="h-4 w-4" :stroke-width="1.9" />Retirer</button>
       </div>
     </section>
 
@@ -79,7 +79,7 @@ function retryAll() {
       <WalletTransactionHistory ref="history" class="min-w-0" quiet-error />
 
       <div class="flex flex-col gap-4.5">
-        <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="rounded-card bg-white shadow-soft p-5.5">
           <div class="flex items-baseline justify-between gap-3">
             <h2 class="m-0 text-[16px] font-bold">Cautions gardées par Bayo</h2>
             <span v-if="deposits.length > 1" class="font-mono text-[14px] font-bold text-clay-700">{{ formatFcfaShort(depositsTotal) }}</span>

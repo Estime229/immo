@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ArrowRight, BedDouble, CalendarClock, CalendarDays, ClipboardCheck, FileSignature, Home, Megaphone, MessageSquare, Wallet as WalletIcon } from '@lucide/vue'
+import { ArrowRight, BedDouble, CalendarClock, CalendarDays, ClipboardCheck, FileSignature, Home, ListChecks, Megaphone, MessageSquare, Wallet as WalletIcon } from '@lucide/vue'
 import type { Component } from 'vue'
+import type { StatTileTone } from '~/components/data/StatTile.vue'
 import type { BookingSummary } from '~/types/tenant'
 import type { GuideStep } from '~/components/layout/GuideChecklist.vue'
 import { verificationLink } from '~/utils/kycStatus'
@@ -226,6 +227,46 @@ function retryActivity() {
  * trois ou quatre. Les blocs gardent une ligne grise discrète ; « Réessayer » relance tout.
  */
 const housingFailed = computed(() => leasesBlock.state.value === 'error' || bookingsBlock.state.value === 'error')
+
+/**
+ * Chiffres clés en tuiles pastel, en tête du tableau de bord (comme l'Aperçu pro). Rien d'inventé :
+ * « … » pendant le chargement, « — » si la source a échoué. Le solde reste dans « Mon portefeuille »,
+ * avec son bouton « Recharger », plutôt que d'apparaître deux fois.
+ */
+const unread = useUnreadMessages()
+const statTiles = computed<{ key: string; label: string; value: string; hint?: string; icon: Component; tone: StatTileTone; to: string }[]>(() => {
+  const housingTotal = leaseCards.value.length + stays.value.length
+  const stepsUnknown = failedSteps.value.length > 0 && !nextSteps.value.length
+  return [
+    {
+      key: 'logements',
+      label: housingTotal > 1 ? 'Mes logements' : 'Mon logement',
+      value: housingLoading.value ? '…' : housingFailed.value && !housingTotal ? '—' : String(housingTotal),
+      hint: housingCount.value || (housingLoading.value || housingFailed.value ? undefined : 'Aucun bail ni séjour'),
+      icon: Home,
+      tone: 'sky',
+      to: '/locataire/bail'
+    },
+    {
+      key: 'a-faire',
+      label: 'À faire',
+      value: nextStepsLoading.value ? '…' : stepsUnknown ? '—' : String(nextSteps.value.length),
+      hint: nextStepsLoading.value || stepsUnknown || nextSteps.value.length ? undefined : 'Tout est à jour',
+      icon: ListChecks,
+      tone: 'sun',
+      to: '/locataire/demarches'
+    },
+    {
+      key: 'messages',
+      label: 'Messages non lus',
+      value: String(unread.count.value),
+      icon: MessageSquare,
+      tone: 'clay',
+      to: '/locataire/messages'
+    }
+  ]
+})
+
 const somethingFailed = computed(() => failedSteps.value.length > 0 || failedActivity.value.length > 0 || wallet.state.value === 'error')
 function retryAll() {
   retrySteps()
@@ -252,7 +293,7 @@ function retryAll() {
       {{ dashAlert }}
     </FeedbackAlertBanner>
     <!-- Loyer à venir sous 7 jours : rappelé avant qu'il ne passe en retard, avec le même parcours de paiement. -->
-    <section v-else-if="upcomingInfo" class="mb-5 flex flex-wrap items-center gap-x-3.5 gap-y-3 rounded-2xl border border-[var(--border-subtle)] bg-white p-4">
+    <section v-else-if="upcomingInfo" class="mb-5 flex flex-wrap items-center gap-x-3.5 gap-y-3 rounded-card bg-white shadow-soft p-4">
       <div class="grid h-10 w-10 flex-none place-items-center rounded-md bg-warn-bg text-warn-fg"><CalendarClock class="h-[18px] w-[18px]" :stroke-width="1.9" /></div>
       <div class="min-w-0 flex-1 basis-[200px]">
         <p class="m-0 text-[15px] font-bold leading-snug">
@@ -265,9 +306,14 @@ function retryAll() {
     <!-- « Réessayer » en lien, pas en bouton plein : le seul bouton plein de l'écran reste « Payer ». -->
     <FeedbackPartialError v-if="somethingFailed" class="mb-5" @retry="retryAll" />
 
+    <!-- Deux tuiles par ligne sur téléphone (la dernière, seule, prend toute la largeur), trois dès 576 px. -->
+    <div class="mb-4.5 grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-4 @max-xl:[&>*:last-child:nth-child(odd)]:col-span-2">
+      <DataStatTile v-for="t in statTiles" :key="t.key" :label="t.label" :value="t.value" :hint="t.hint" :icon="t.icon" :tone="t.tone" :to="t.to" />
+    </div>
+
     <div class="grid grid-cols-1 gap-4.5 @5xl:grid-cols-[1.35fr_1fr]">
       <!-- @container : la grille des cartes suit la largeur du bloc (une colonne au téléphone, deux dès 512 px). -->
-      <section class="@container rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="@container rounded-card bg-white shadow-soft p-5.5">
         <div class="mb-4 flex items-baseline justify-between gap-3">
           <h2 class="m-0 text-[16px] font-bold">Mes logements</h2>
           <span v-if="housingCount" class="text-[13px] text-[var(--text-faint)]">{{ housingCount }}</span>
@@ -332,7 +378,7 @@ function retryAll() {
         </template>
       </section>
 
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="rounded-card bg-white shadow-soft p-5.5">
         <div class="mb-4 flex items-baseline justify-between gap-3">
           <h2 class="m-0 text-[16px] font-bold">Mon portefeuille</h2>
           <NuxtLink to="/locataire/wallet" class="inline-flex items-center gap-1 text-[14px] font-bold text-green-700">Détail <ArrowRight class="h-3.5 w-3.5" :stroke-width="1.9" /></NuxtLink>
@@ -351,13 +397,13 @@ function retryAll() {
             <p v-if="walletSplitLine" class="mb-0 mt-2 text-[14px] leading-[1.5] text-[var(--text-muted)]">{{ walletSplitLine }}</p>
           </div>
           <!-- Bouton secondaire : payer ne demande plus de recharger avant (le bouton « Payer » passe par Mobile Money). -->
-          <button type="button" class="block min-h-12 w-full flex-none rounded-md border border-[var(--border-default)] bg-white py-3 text-center text-[15px] font-bold text-sand-900 @xl:w-auto @xl:px-8 @5xl:w-full" @click="openPay('recharge')">Recharger</button>
+          <button type="button" class="block min-h-12 w-full flex-none rounded-pill border border-[var(--border-default)] bg-white py-3 text-center text-[15px] font-bold text-sand-900 @xl:w-auto @xl:px-8 @5xl:w-full" @click="openPay('recharge')">Recharger</button>
         </div>
       </section>
     </div>
 
     <div class="mt-4.5 grid grid-cols-1 gap-4.5 @xl:grid-cols-2">
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="rounded-card bg-white shadow-soft p-5.5">
         <div class="mb-2 flex items-baseline justify-between gap-3">
           <h2 class="m-0 text-[16px] font-bold">Prochaines étapes</h2>
           <NuxtLink to="/locataire/demarches" class="inline-flex items-center gap-1 text-[14px] font-bold text-green-700">Mes démarches <ArrowRight class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /></NuxtLink>
@@ -383,7 +429,7 @@ function retryAll() {
           </div>
         </template>
       </section>
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="rounded-card bg-white shadow-soft p-5.5">
         <h2 class="mb-2 mt-0 text-[16px] font-bold">Activité récente</h2>
         <div v-if="activityLoading" class="flex flex-col gap-2 pt-2">
           <DataSkeletonCard v-for="i in 3" :key="i" :height="30" :lines="1" />

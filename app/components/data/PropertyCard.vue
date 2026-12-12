@@ -23,7 +23,7 @@ const emit = defineEmits<{ favorite: [] }>()
 
 <template>
   <div
-    class="cursor-pointer overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white font-body transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-1 hover:shadow-raised"
+    class="cursor-pointer overflow-hidden rounded-card bg-white font-body shadow-soft transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-1 hover:shadow-lift"
   >
     <div class="relative h-[186px] bg-cover bg-center" :style="{ backgroundImage: photo }">
       <button

@@ -359,7 +359,7 @@ async function writeLandlord() {
             <CircleCheck class="mt-px h-4 w-4 flex-none text-green-600" :stroke-width="1.9" aria-hidden="true" />
             <span class="min-w-0">{{ progressLine }}</span>
           </p>
-          <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-else class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="mb-4 mt-0 text-[16px] font-bold">Avancement</h2>
             <div v-if="phase !== 'cancelled_unpaid'" class="overflow-x-auto pb-1">
               <FeedbackStepper :steps="LEASE_STEPS" :current="leaseStepIndex(phase)" class="min-w-[520px]" />
@@ -371,16 +371,16 @@ async function writeLandlord() {
             </p>
           </section>
 
-          <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="mb-4 mt-0 text-[16px] font-bold">Où est mon argent</h2>
             <div class="grid grid-cols-2 gap-3">
-              <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
-                <p class="m-0 truncate font-mono text-xl font-bold tracking-[-.02em] text-green-900">{{ formatFcfaShort(Number(activeLease.signed_rent)) }}</p>
-                <p class="mb-0 mt-1.5 text-[13px] text-[var(--text-muted)]">{{ RENT_LABEL[activeLease.billing_frequency ?? 'monthly'] }}</p>
+              <div class="rounded-2xl bg-tile-sand p-4">
+                <p class="m-0 truncate font-mono text-xl font-extrabold tracking-[-.02em] text-[var(--text-primary)]">{{ formatFcfaShort(Number(activeLease.signed_rent)) }}</p>
+                <p class="mb-0 mt-1.5 text-[13px] text-tile-sand-ink">{{ RENT_LABEL[activeLease.billing_frequency ?? 'monthly'] }}</p>
               </div>
-              <div class="rounded-lg border border-[var(--border-escrow)] bg-[var(--surface-escrow)] p-4">
-                <p class="m-0 truncate font-mono text-xl font-bold tracking-[-.02em] text-clay-700">{{ formatFcfaShort(Number(activeLease.deposit_amount)) }}</p>
-                <p class="mb-0 mt-1.5 text-[13px] text-clay-700">{{ paidIn ? 'Caution gardée par Bayo' : 'Caution prévue' }}</p>
+              <div class="rounded-2xl bg-tile-clay p-4">
+                <p class="m-0 truncate font-mono text-xl font-extrabold tracking-[-.02em] text-tile-clay-ink">{{ formatFcfaShort(Number(activeLease.deposit_amount)) }}</p>
+                <p class="mb-0 mt-1.5 text-[13px] text-tile-clay-ink">{{ paidIn ? 'Caution gardée par Bayo' : 'Caution prévue' }}</p>
               </div>
             </div>
             <p class="mb-0 mt-3 text-[13px] leading-[1.55] text-[var(--text-faint)]">
@@ -417,7 +417,7 @@ async function writeLandlord() {
             </div>
           </section>
 
-          <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="mb-2 mt-0 text-[16px] font-bold">Échéancier</h2>
             <p v-if="!invoices.length" class="mb-0 mt-2 text-[14px] text-[var(--text-muted)]">
               {{ paidIn ? 'Aucune échéance pour l\'instant : la première est émise à la date de début du bail.' : 'Les échéances apparaîtront une fois le bail actif.' }}
@@ -434,7 +434,7 @@ async function writeLandlord() {
             </div>
           </section>
 
-          <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="mb-2 mt-0 text-[16px] font-bold">Documents</h2>
             <div class="flex items-center gap-3 border-b border-sand-200 py-3">
               <div class="grid h-9 w-9 flex-none place-items-center rounded-md bg-sand-200 text-[var(--text-secondary)]"><FileText class="h-4 w-4" :stroke-width="1.9" /></div>
@@ -463,7 +463,7 @@ async function writeLandlord() {
 
         <!-- Panneau d'actions : l'étape en cours, puis la fin de bail et le contact. -->
         <aside class="flex flex-col gap-4.5 lg:sticky lg:top-[94px] lg:self-start">
-          <section v-if="phase === 'awaiting_tenant'" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-if="phase === 'awaiting_tenant'" class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 text-[16px] font-bold">Votre signature</h2>
             <template v-if="canTenantSign(activeLease)">
               <p class="mb-4 mt-1.5 text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ landlordName() }} a signé. Lisez le contrat et signez-le à votre tour.</p>
@@ -550,7 +550,7 @@ async function writeLandlord() {
 
           <!-- « Prochaine échéance » : remontée sous l'en-tête, voir plus haut. -->
 
-          <section v-if="phase === 'active' || phase === 'notice'" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-if="phase === 'active' || phase === 'notice'" class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 text-[16px] font-bold">Fin de bail</h2>
             <template v-if="phase === 'active'">
               <p class="mb-3.5 mt-1.5 text-[14px] leading-[1.55] text-[var(--text-muted)]">
@@ -576,7 +576,7 @@ async function writeLandlord() {
             </template>
           </section>
 
-          <section v-if="phase !== 'cancelled_unpaid' && phase !== 'draft'" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-if="phase !== 'cancelled_unpaid' && phase !== 'draft'" class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 text-[16px] font-bold">{{ landlordName() }}</h2>
             <p class="mb-3.5 mt-1 text-[13px] text-[var(--text-faint)]">Propriétaire</p>
             <CoreButton size="sm" tone="secondary" :disabled="writing || !activeLease.unit?.id" @click="writeLandlord">

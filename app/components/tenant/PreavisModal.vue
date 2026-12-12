@@ -64,7 +64,7 @@ async function submit() {
   errorMessage.value = ''
   try {
     const result = await leasesApi.giveNotice(activeLease.value.id)
-    // `renewal_intent_date` est la date du préavis, pas celle du départ (vérifié en live, Lot 50).
+    // Départ : `planned_departure_date` renvoyée par l'API (#59) ; à défaut, date du préavis + durée du préavis.
     departure.value = noticeDepartureDate({ ...result, notice_period: noticeMonths.value })
     step.value = 'done'
     leaseFlash.value = { leaseId: activeLease.value.id, text: `Préavis enregistré${departure.value ? ` : départ prévu le ${formatDate(departure.value)}` : ''}. Votre propriétaire en a reçu la notification.` }

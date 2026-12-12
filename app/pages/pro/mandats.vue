@@ -199,7 +199,7 @@ const mineSorted = computed(() => [...mine.value].sort((a, b) => ORDER.indexOf(a
 
       <!-- ===== Propriétaire / agence : mes agents ===== -->
       <template v-if="isMandator && tab === 'agents'">
-        <section class="mb-5.5 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="mb-5.5 rounded-card bg-white shadow-soft p-5.5">
           <h2 class="m-0 text-[16px] font-bold">Mandater un agent</h2>
           <p class="mb-3.5 mt-1 text-[15px] leading-[1.55] text-[var(--text-muted)]">L'agent doit avoir un compte Bayo avec le rôle agent. Il reçoit l'invitation et l'accepte depuis son espace.</p>
           <div class="flex flex-wrap items-start gap-2.5">
@@ -293,7 +293,7 @@ const mineSorted = computed(() => [...mine.value].sort((a, b) => ORDER.indexOf(a
 
       <!-- ===== Agent : mes mandants ===== -->
       <template v-if="tab === 'mandants'">
-        <section v-if="!isAgent" class="flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section v-if="!isAgent" class="flex flex-wrap items-center gap-4 rounded-card bg-white shadow-soft p-5.5">
           <span class="grid h-[46px] w-[46px] flex-none place-items-center rounded-pill bg-green-50 text-green-700"><Briefcase class="h-5 w-5" :stroke-width="1.9" /></span>
           <div class="min-w-0 flex-[1_1_260px]">
             <h2 class="m-0 text-[16px] font-bold">Vous êtes agent immobilier ?</h2>

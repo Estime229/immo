@@ -78,7 +78,7 @@ function formatMonth(iso: string) {
 
     <div v-else class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[280px_minmax(0,1fr)]">
       <!-- Note globale -->
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 lg:sticky lg:top-[94px]">
+      <section class="rounded-card bg-white shadow-soft p-5.5 lg:sticky lg:top-[94px]">
         <div class="flex items-center gap-4 lg:flex-col lg:items-center lg:text-center">
           <div class="min-w-[86px] text-center">
             <p class="m-0 inline-flex items-center gap-1.5 font-mono text-[34px] font-bold leading-none tracking-[-.02em] text-green-900">
@@ -100,7 +100,7 @@ function formatMonth(iso: string) {
       </section>
 
       <!-- Avis -->
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="rounded-card bg-white shadow-soft p-5.5">
         <h2 class="m-0 text-[16px] font-bold">Avis des propriétaires et locataires</h2>
         <p class="mb-2 mt-1 text-[14px] text-[var(--text-muted)]">Le propriétaire ou le locataire peut laisser un avis une fois l'intervention clôturée.</p>
 

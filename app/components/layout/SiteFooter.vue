@@ -47,51 +47,53 @@ const year = new Date().getFullYear()
 </script>
 
 <template>
-  <footer class="relative mt-[60px] overflow-hidden bg-green-900">
-    <div class="pointer-events-none absolute inset-x-0 -bottom-[3.5vw] flex select-none justify-center">
-      <span
-        class="font-display font-extrabold leading-[.8] tracking-[-.04em] text-transparent"
-        style="font-size: 19vw; -webkit-text-stroke: 1.5px rgba(255,255,255,.09)"
-      >Bayo</span>
+  <!-- Pied de page sur le modèle de Veep : grand logo, titres de colonnes en capitales, filigrane plein. -->
+  <footer class="relative mt-[72px] overflow-hidden bg-green-950">
+    <div class="pointer-events-none absolute inset-x-0 -bottom-[4.5vw] flex select-none justify-center" aria-hidden="true">
+      <span class="font-display font-extrabold leading-[.8] tracking-[-.05em] text-white/[.045]" style="font-size: 21vw">Bayo</span>
     </div>
 
-    <div class="relative mx-auto grid max-w-[1240px] grid-cols-1 gap-7 px-8 pt-14 sm:grid-cols-[1.6fr_1fr_1fr_1fr]">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <img src="/images/logo.png" alt="Bayo" class="h-[30px] w-[30px] rounded-[9px]" width="30" height="30">
-          <span class="font-display text-2xl font-extrabold tracking-[-.03em] text-white">Bayo</span>
+    <div class="relative mx-auto max-w-[1240px] px-[26px] pt-14">
+      <div class="flex flex-col gap-6 border-b border-white/[.12] pb-10 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3.5">
+          <img src="/images/logo.png" alt="" class="h-12 w-12 rounded-[13px]" width="48" height="48">
+          <span class="font-display text-[44px] font-extrabold leading-none tracking-[-.045em] text-white">Bayo</span>
         </div>
-        <p class="mb-0 mt-4 font-display text-[19px] font-bold tracking-[-.02em] text-white">Louez sans vous faire avoir</p>
-        <p class="mb-0 mt-[26px] text-[13px] font-black uppercase tracking-label text-white/50">Adresse</p>
-        <p class="mb-0 mt-[9px] text-[15px] leading-[1.6] text-white/[.82]">
-          <template v-for="(line, i) in IMMO_CONTACT.addressLines" :key="line">{{ line }}<br v-if="i < IMMO_CONTACT.addressLines.length - 1"></template>
-        </p>
-        <!-- Plus d'adresse e-mail publique (décision produit) : le formulaire de contact la remplace. -->
-        <NuxtLink to="/contact" class="mt-2.5 inline-flex items-center gap-2 text-[15px] text-white/[.82] transition-colors hover:text-white">
-          <MessageCircle class="h-4 w-4" :stroke-width="1.9" />Nous écrire
-        </NuxtLink>
-        <div class="mt-[26px] flex w-fit items-center gap-2 rounded-md border border-white/[.22] px-3.5 py-2.5">
-          <ShieldCheck class="h-4 w-4 text-white/90" :stroke-width="1.9" />
-          <span class="text-[13px] font-black leading-[1.15] tracking-[.02em] text-white/90">CAUTION<br>GARDÉE PAR BAYO</span>
+        <div class="flex w-fit items-center gap-2.5 rounded-pill bg-white/[.08] px-4 py-2.5">
+          <ShieldCheck class="h-[18px] w-[18px] text-clay-300" :stroke-width="2" />
+          <span class="text-[14px] font-bold text-white/90">Caution gardée par Bayo pendant tout le bail</span>
         </div>
       </div>
 
-      <div v-for="col in columns" :key="col.title">
-        <p class="mb-5 mt-0 text-[16px] font-bold text-white">{{ col.title }}</p>
-        <NuxtLink
-          v-for="(link, i) in col.links"
-          :key="col.title + i"
-          :to="link.to"
-          class="mb-4 block w-fit text-[15px] text-white/[.72] transition-colors hover:text-white"
-        >{{ link.label }}</NuxtLink>
-      </div>
-    </div>
+      <div class="grid grid-cols-1 gap-9 pt-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
+        <div>
+          <p class="m-0 text-[12.5px] font-extrabold uppercase tracking-[.08em] text-white">Adresse</p>
+          <p class="mb-0 mt-4 text-[15px] leading-[1.6] text-white/70">
+            <template v-for="(line, i) in IMMO_CONTACT.addressLines" :key="line">{{ line }}<br v-if="i < IMMO_CONTACT.addressLines.length - 1"></template>
+          </p>
+          <!-- Plus d'adresse e-mail publique (décision produit) : le formulaire de contact la remplace. -->
+          <NuxtLink to="/contact" class="mt-3 inline-flex items-center gap-2 text-[15px] text-white/70 transition-colors hover:text-white">
+            <MessageCircle class="h-4 w-4" :stroke-width="1.9" />Nous écrire
+          </NuxtLink>
+        </div>
 
-    <div class="relative mx-auto mt-10 flex max-w-[1240px] flex-wrap items-center justify-between gap-[18px] px-8 pb-[30px] pt-10">
-      <p class="m-0 font-display text-[16px] font-bold text-white/90">Bayo © {{ year }}</p>
-      <div class="flex flex-wrap items-center gap-6">
-        <NuxtLink :to="{ path: '/legal', query: { doc: 'mentions' } }" class="text-[15px] text-white/[.72] transition-colors hover:text-white">Mentions légales</NuxtLink>
-        <NuxtLink :to="{ path: '/legal', query: { doc: 'confidentialite' } }" class="text-[15px] text-white/[.72] transition-colors hover:text-white">Confidentialité</NuxtLink>
+        <div v-for="col in columns" :key="col.title">
+          <p class="m-0 text-[12.5px] font-extrabold uppercase tracking-[.08em] text-white">{{ col.title }}</p>
+          <NuxtLink
+            v-for="(link, i) in col.links"
+            :key="col.title + i"
+            :to="link.to"
+            class="mt-4 block w-fit text-[15px] text-white/70 transition-colors hover:text-white"
+          >{{ link.label }}</NuxtLink>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-[18px] pb-[30px] pt-14 md:pb-[13vw]">
+        <p class="m-0 text-[14px] font-bold text-white/60">© {{ year }} Bayo · Tous droits réservés</p>
+        <div class="flex flex-wrap items-center gap-6">
+          <NuxtLink :to="{ path: '/legal', query: { doc: 'mentions' } }" class="text-[14px] text-white/60 transition-colors hover:text-white">Mentions légales</NuxtLink>
+          <NuxtLink :to="{ path: '/legal', query: { doc: 'confidentialite' } }" class="text-[14px] text-white/60 transition-colors hover:text-white">Confidentialité</NuxtLink>
+        </div>
       </div>
     </div>
   </footer>

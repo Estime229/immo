@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeftRight, ArrowRight, CalendarDays, ChevronRight, CircleQuestionMark, Globe, Heart, House, LayoutDashboard, ListChecks, Mail, MessageSquare, UserRound, Wrench } from '@lucide/vue'
+import { ArrowLeftRight, ArrowRight, ArrowUpRight, CalendarDays, ChevronRight, CircleQuestionMark, Globe, Heart, House, LayoutDashboard, ListChecks, Mail, MessageSquare, Search, UserRound, Wrench, X } from '@lucide/vue'
 import type { UserRole } from '~/types/auth'
 import { roleHomePath, roleLabel } from '~/utils/roleRoutes'
 import { accountLinks, canPublish, type AccountLinkKey } from '~/utils/accountMenu'
@@ -19,7 +19,7 @@ const helpPath = computed(() => (['/locataire', '/pro', '/artisan'].includes(spa
 const ACCOUNT_ICONS: Record<AccountLinkKey, typeof Heart> = { favoris: Heart, demarches: ListChecks, reservations: CalendarDays, missions: Wrench, messages: MessageSquare, profil: UserRound }
 const activityLinks = computed(() => (auth.user.value ? accountLinks(auth.user.value.role) : []))
 const unread = useUnreadMessages()
-/** Pastille sur la pilule du menu fermé : un message non lu se voit sans l'ouvrir. */
+/** Pastille sur le bouton du menu fermé : un message non lu se voit sans l'ouvrir. */
 const hasUnread = computed(() => !!auth.user.value && !!unread.label.value)
 /** « Devenir hôte » : proposé aux visiteurs et aux comptes qui ne peuvent pas encore publier ; un pro retrouve son espace. */
 const isPublisher = computed(() => canPublish(auth.user.value?.role))
@@ -71,7 +71,6 @@ async function handleLogout() {
   navigateTo('/')
 }
 
-const menuOpen = ref(false)
 const langOpen = ref(false)
 
 /**
@@ -84,7 +83,7 @@ const pub = usePublicApi()
 const rates = ref<{ currency_code: string; rate_to_cfa: string }[]>([])
 async function openLang() {
   langOpen.value = true
-  closeMenu()
+  closeMenu(false)
   if (rates.value.length) return
   try {
     rates.value = (await pub.get<{ currency_code: string; rate_to_cfa: string }[]>('/currencies/active')).filter(r => r.currency_code !== 'XOF')
@@ -100,28 +99,61 @@ function rateLine(r: { currency_code: string; rate_to_cfa: string }) {
 const loginLink = computed(() => (route.path === '/' || route.path === '/connexion' ? '/connexion' : { path: '/connexion', query: { redirect: route.fullPath } }))
 
 /*
- * Pilule de recherche (≥ lg). Sur l'accueil, la grande barre du héros fait déjà le travail : la
- * pilule de l'en-tête n'apparaît qu'une fois ce héros dépassé (comme la barre repliée d'Airbnb).
- * Ailleurs, elle est toujours là.
+ * Île de navigation (décembre 2026) : pour se démarquer de Veep, l'en-tête n'est plus une barre
+ * pleine largeur mais une pilule vert forêt qui flotte au-dessus de la page. Elle porte toujours la
+ * recherche (l'accueil n'en a pas dans son héros) et change selon le moment :
+ * - en haut de page, à partir de 1280 px, les rubriques (Explorer, Louer votre bien, Aide) suivent la
+ *   recherche, et le bouton d'action a son texte ;
+ * - au défilement, elle se resserre : les rubriques et le texte du bouton s'effacent, la flèche reste ;
+ * - le menu s'ouvre en panneau, déplié depuis la pilule (les rubriques y sont toujours).
+ * Un seul bouton d'action : se connecter, ou rejoindre son espace.
  */
-const HERO_SCROLL = 420
 const scrolled = ref(false)
 function onScroll() {
-  scrolled.value = window.scrollY > HERO_SCROLL
+  scrolled.value = window.scrollY > 24
 }
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
 })
 onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
-const showPill = computed(() => route.path !== '/' || scrolled.value)
+
+const isActive = (path: string) => route.path === path || route.path.startsWith(`${path}/`)
+const islandLinkClass = (path: string) => [
+  'rounded-pill px-3.5 py-2 text-[15px] font-semibold transition-colors duration-[var(--duration-base)]',
+  isActive(path) ? 'bg-white/10 text-white' : 'text-white/70 hover:text-white'
+]
+
+const ctaLabel = computed(() => (auth.user.value ? (isPublisher.value ? 'Mon espace pro' : 'Mon espace') : 'Se connecter'))
+
+/* ---- Menu (grand écran) : panneau déplié depuis l'île ---- */
+const menuOpen = ref(false)
+const menuButton = ref<HTMLButtonElement | null>(null)
+const menuClose = ref<HTMLButtonElement | null>(null)
+const panelLinks = computed(() => [
+  { to: '/', label: 'Accueil' },
+  { to: '/recherche', label: 'Explorer' },
+  ...(isPublisher.value ? [] : [{ to: '/louer', label: 'Louer votre bien' }]),
+  { to: helpPath.value, label: 'Aide' },
+  { to: '/contact', label: 'Nous contacter' }
+])
+
+function openMenu() {
+  menuOpen.value = true
+  ensureRoles()
+  nextTick(() => menuClose.value?.focus())
+}
+/** Le focus revient sur le bouton du menu, sauf quand une autre fenêtre prend la suite (langue et devise). */
+function closeMenu(restoreFocus = true) {
+  if (!menuOpen.value) return
+  menuOpen.value = false
+  if (restoreFocus) nextTick(() => menuButton.value?.focus())
+}
 
 /*
- * Sous lg, pas de menu déroulant : la barre d'onglets du bas couvre déjà la
- * navigation. L'en-tête porte une longue pilule de recherche (résumé de la
- * recherche en cours sur /recherche), et l'avatar à son bout ouvre une feuille
- * « compte » limitée à ce que la barre du bas n'offre pas : langue, aide,
- * contact, changement d'espace, déconnexion.
+ * Sous lg, l'île garde la même forme, réduite : le logo, la recherche (un résumé qui ouvre la feuille
+ * de recherche) et l'avatar, qui ouvre une feuille « compte » limitée à ce que la barre d'onglets du
+ * bas n'offre pas : langue, aide, contact, changement d'espace, déconnexion.
  */
 const searchOpen = ref(false)
 const accountOpen = ref(false)
@@ -140,163 +172,207 @@ function openAccount() {
 watch(() => route.fullPath, () => {
   searchOpen.value = false
   accountOpen.value = false
-})
-
-function closeMenu() {
   menuOpen.value = false
-}
+})
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 border-b border-sand-300 bg-[rgba(250,248,244,.88)] backdrop-blur-[14px]">
-    <!-- Sous lg, la marque et la navigation vivent ailleurs (bannière d'app, barre d'onglets du bas) : l'en-tête ne garde que la pilule de recherche. -->
-    <div class="mx-auto flex h-[72px] max-w-[1240px] items-center justify-center gap-[22px] px-4 sm:px-[26px] lg:justify-between">
-      <NuxtLink to="/" class="hidden items-center gap-2.5 lg:flex">
-        <img src="/images/logo.png" alt="Bayo" class="h-8 w-8 rounded-[9px]" width="32" height="32">
-        <span class="font-display text-[22px] font-extrabold tracking-[-.025em] text-green-900">Bayo</span>
+  <header class="pointer-events-none sticky top-0 z-40 px-3 pt-3">
+    <!-- Grand écran : l'île complète (liseré clair : elle reste visible au-dessus des sections sombres) -->
+    <div class="pointer-events-auto mx-auto hidden h-[62px] w-fit max-w-full items-center rounded-pill bg-green-950 py-2 pl-5 pr-2 text-white shadow-island ring-1 ring-white/10 lg:flex">
+      <NuxtLink to="/" class="flex flex-none items-center gap-2.5 rounded-pill" aria-label="Bayo, accueil">
+        <img src="/images/logo.png" alt="" class="h-9 w-9 rounded-[10px] ring-1 ring-white/15" width="36" height="36">
+        <span class="font-display text-[23px] font-extrabold tracking-[-.03em]">Bayo</span>
       </NuxtLink>
 
-      <!-- Grand écran : pilule de recherche centrée (voir SearchPill) ; la navigation (Aide, Contact…) vit dans le menu. -->
-      <div class="hidden min-w-0 flex-1 justify-center lg:flex">
-        <Transition name="im-pill">
-          <LayoutSearchPill v-if="showPill" />
-        </Transition>
+      <div class="ml-4 w-[clamp(300px,34vw,440px)] flex-none">
+        <LayoutSearchPill />
       </div>
 
-      <!-- Mobile : longue pilule de recherche + avatar (compte) -->
-      <div class="flex h-14 w-full max-w-[28rem] items-center rounded-pill border border-[var(--border-default)] bg-white p-1.5 shadow-card lg:hidden">
-        <button
-          type="button"
-          class="flex h-full min-w-0 flex-1 items-center gap-3 rounded-pill pl-3.5 pr-2 text-left transition-transform duration-[var(--duration-fast)] active:scale-[.98]"
-          :aria-expanded="searchOpen"
-          @click="searchOpen = true"
-        >
-          <span class="flex-none text-green-700"><LayoutNavIcon name="search" :size="22" /></span>
-          <span class="min-w-0">
-            <span class="block truncate text-[16px] font-extrabold leading-tight text-[var(--text-primary)]">{{ searchSummary.title }}</span>
-            <span class="mt-0.5 block truncate text-[13px] leading-tight text-[var(--text-muted)]">{{ searchSummary.subtitle }}</span>
-          </span>
-        </button>
-        <span class="mx-1.5 h-7 w-px flex-none bg-sand-300" />
-        <button
-          type="button"
-          class="flex-none rounded-pill transition-transform duration-[var(--duration-fast)] active:scale-95"
-          :aria-expanded="accountOpen"
-          aria-label="Mon compte"
-          @click="openAccount"
-        >
-          <CoreAvatar v-if="auth.user.value" :name="displayName" :avatar-url="auth.user.value.avatar_url" :size="42" color="var(--color-green-700)" />
-          <span v-else class="grid h-[42px] w-[42px] place-items-center rounded-pill bg-green-700 text-white"><LayoutNavIcon name="user" :size="22" /></span>
-        </button>
+      <!-- Rubriques : en haut de page, à partir de 1280 px (en dessous, l'île serait trop large) ; toujours dans le menu. -->
+      <div class="hidden xl:flex">
+        <LayoutIslandSlot :show="!scrolled">
+          <nav class="ml-2 flex items-center py-1" aria-label="Navigation principale">
+            <NuxtLink to="/recherche" :class="islandLinkClass('/recherche')">Explorer</NuxtLink>
+            <NuxtLink v-if="!isPublisher" to="/louer" :class="islandLinkClass('/louer')">Louer votre bien</NuxtLink>
+            <NuxtLink :to="helpPath" :class="islandLinkClass(helpPath)">Aide</NuxtLink>
+          </nav>
+        </LayoutIslandSlot>
       </div>
 
-      <div class="hidden items-center gap-2.5 lg:flex">
-        <NuxtLink :to="isPublisher ? spacePath : '/louer'" class="hidden rounded-pill px-3.5 py-2.5 text-[15px] font-bold text-sand-900 transition-colors hover:bg-sand-100 lg:inline-flex">
-          {{ isPublisher ? 'Mon espace pro' : 'Publier un bien' }}
-        </NuxtLink>
-        <!-- Pas de globe ici : une seule langue et une seule devise, la fenêtre « Langue et devise » reste dans le menu. -->
-        <button
-          type="button"
-          class="relative flex items-center gap-[9px] rounded-pill border bg-white py-[5px] pl-[13px] pr-[6px] shadow-card transition-[box-shadow,border-color] duration-[var(--duration-base)] hover:shadow-raised"
-          :class="menuOpen ? 'border-green-600 shadow-raised' : 'border-[var(--border-default)]'"
-          :aria-expanded="menuOpen"
-          @click="menuOpen = !menuOpen; if (menuOpen) ensureRoles()"
-        >
-          <!-- Les trois traits se croisent en ✕ quand le menu est ouvert. -->
-          <span class="flex flex-col gap-[3px]">
-            <span class="h-0.5 w-4 rounded-sm bg-sand-900 transition-transform duration-[var(--duration-base)] ease-[var(--ease-standard)]" :class="menuOpen ? 'translate-y-[5px] rotate-45' : ''" />
-            <span class="h-0.5 w-4 rounded-sm bg-sand-900 transition-[opacity,transform] duration-[var(--duration-base)]" :class="menuOpen ? 'scale-x-0 opacity-0' : ''" />
-            <span class="h-0.5 w-4 rounded-sm bg-sand-900 transition-transform duration-[var(--duration-base)] ease-[var(--ease-standard)]" :class="menuOpen ? '-translate-y-[5px] -rotate-45' : ''" />
-          </span>
-          <span class="text-[15px] font-bold text-sand-900">Menu</span>
-          <CoreAvatar :name="displayName" :avatar-url="auth.user.value?.avatar_url" :size="32" color="var(--color-green-700)" />
-          <span v-if="hasUnread" class="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-pill border-2 border-white bg-clay-500" aria-label="Messages non lus" />
-        </button>
-      </div>
+      <!-- Le seul bouton d'action : son texte s'efface au défilement, la flèche reste. -->
+      <NuxtLink
+        :to="auth.user.value ? spacePath : loginLink"
+        :aria-label="ctaLabel"
+        class="ml-3 flex h-[46px] flex-none items-center rounded-pill bg-clay-100 p-1.5 text-green-950 transition-colors duration-[var(--duration-base)] hover:bg-[#f9e6c4]"
+      >
+        <LayoutIslandSlot :show="!scrolled">
+          <span class="pl-3 pr-3 text-[15px] font-bold">{{ ctaLabel }}</span>
+        </LayoutIslandSlot>
+        <span class="grid h-[34px] w-[34px] place-items-center rounded-pill bg-clay-500 text-white" aria-hidden="true">
+          <ArrowUpRight class="h-[18px] w-[18px]" :stroke-width="2.2" />
+        </span>
+      </NuxtLink>
+
+      <!-- Menu complet (rubriques, favoris, messages, langue, contact, changement d'espace…) -->
+      <button
+        ref="menuButton"
+        type="button"
+        class="relative ml-1.5 flex h-[46px] flex-none items-center gap-2.5 rounded-pill bg-white/10 pl-3.5 pr-1.5 transition-colors duration-[var(--duration-base)] hover:bg-white/15"
+        :aria-expanded="menuOpen"
+        aria-haspopup="dialog"
+        aria-label="Menu"
+        @click="menuOpen ? closeMenu() : openMenu()"
+      >
+        <span class="flex flex-col gap-[3px]" aria-hidden="true">
+          <span class="h-0.5 w-[15px] rounded-sm bg-white" />
+          <span class="h-0.5 w-[15px] rounded-sm bg-white" />
+          <span class="h-0.5 w-[15px] rounded-sm bg-white" />
+        </span>
+        <CoreAvatar v-if="auth.user.value" :name="displayName" :avatar-url="auth.user.value.avatar_url" :size="34" color="var(--color-green-700)" />
+        <span v-else class="grid h-[34px] w-[34px] place-items-center rounded-pill bg-green-700 text-white"><UserRound class="h-[18px] w-[18px]" :stroke-width="2" /></span>
+        <span v-if="hasUnread" class="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-pill border-2 border-green-950 bg-clay-500" aria-label="Messages non lus" />
+      </button>
     </div>
 
-    <!-- Menu utilisateur (desktop — sur mobile : feuilles recherche et compte ci-dessous) -->
+    <!-- Mobile : la même île, réduite (logo, recherche, compte). La navigation est dans la barre d'onglets du bas. -->
+    <div class="pointer-events-auto mx-auto flex h-[60px] w-full max-w-[28rem] items-center gap-1.5 rounded-pill bg-green-950 p-1.5 text-white shadow-island ring-1 ring-white/10 lg:hidden">
+      <NuxtLink to="/" class="grid h-12 w-11 flex-none place-items-center rounded-pill" aria-label="Bayo, accueil">
+        <img src="/images/logo.png" alt="" class="h-9 w-9 rounded-[10px] ring-1 ring-white/15" width="36" height="36">
+      </NuxtLink>
+      <button
+        type="button"
+        class="flex h-full min-w-0 flex-1 items-center gap-3 rounded-pill bg-white pl-3.5 pr-2 text-left transition-transform duration-[var(--duration-fast)] active:scale-[.98]"
+        :aria-expanded="searchOpen"
+        @click="searchOpen = true"
+      >
+        <Search class="h-5 w-5 flex-none text-green-700" :stroke-width="2.2" aria-hidden="true" />
+        <span class="min-w-0">
+          <span class="block truncate text-[15px] font-extrabold leading-tight text-[var(--text-primary)]">{{ searchSummary.title }}</span>
+          <span class="mt-0.5 block truncate text-[12.5px] leading-tight text-[var(--text-muted)]">{{ searchSummary.subtitle }}</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        class="relative flex-none rounded-pill transition-transform duration-[var(--duration-fast)] active:scale-95"
+        :aria-expanded="accountOpen"
+        aria-label="Mon compte"
+        @click="openAccount"
+      >
+        <CoreAvatar v-if="auth.user.value" :name="displayName" :avatar-url="auth.user.value.avatar_url" :size="46" color="var(--color-green-700)" />
+        <span v-else class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-white/10 text-white"><UserRound class="h-[22px] w-[22px]" :stroke-width="1.9" /></span>
+      </button>
+    </div>
+
+    <!-- Menu (grand écran) : l'île s'ouvre en panneau -->
     <template v-if="menuOpen">
-      <div class="fixed inset-0 z-[44]" @click="closeMenu" />
-      <div class="absolute right-[26px] top-[66px] z-[45] w-80 animate-[im-rise_.2s_ease_both] rounded-xl border border-[var(--border-subtle)] bg-white p-2 shadow-panel">
-        <!-- 1. Activité : ce que l'on rouvre le plus souvent (visiteur : connexion d'abord). -->
-        <template v-if="auth.user.value">
-          <NuxtLink
-            v-for="l in activityLinks"
-            :key="l.key"
-            :to="l.to"
-            class="flex items-center gap-3.5 rounded-md px-3.5 py-3 hover:bg-sand-100"
-            @click="closeMenu"
-          >
-            <component :is="ACCOUNT_ICONS[l.key]" class="h-[18px] w-[22px] flex-none" :class="l.key === 'favoris' ? 'text-fav' : ''" :stroke-width="1.9" />
-            <span class="flex-1 text-[16px] font-semibold">{{ l.label }}{{ l.key === 'favoris' && favoriteCount ? ` (${favoriteCount})` : '' }}</span>
-            <span v-if="l.key === 'messages' && unread.label.value" class="rounded-pill bg-clay-500 px-2 py-0.5 text-[12px] font-black text-white">{{ unread.label.value }}</span>
-          </NuxtLink>
-          <div v-if="activityLinks.length" class="my-2 h-px bg-sand-200" />
-        </template>
-        <template v-else>
-          <NuxtLink :to="loginLink" class="block rounded-md px-3.5 py-3 text-[16px] font-bold hover:bg-sand-100" @click="closeMenu">
-            Se connecter ou s'inscrire
-          </NuxtLink>
-          <NuxtLink to="/favoris" class="flex items-center gap-3.5 rounded-md px-3.5 py-3 hover:bg-sand-100" @click="closeMenu">
-            <Heart class="h-[18px] w-[22px] flex-none text-fav" :stroke-width="1.9" />
-            <span class="text-[16px] font-semibold">Mes favoris{{ favoriteCount ? ` (${favoriteCount})` : '' }}</span>
-          </NuxtLink>
-          <div class="my-2 h-px bg-sand-200" />
-        </template>
+      <div class="pointer-events-auto fixed inset-0 z-[44] animate-[im-veil_.25s_ease_both] bg-green-950/25 backdrop-blur-[3px]" aria-hidden="true" @click="closeMenu()" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        class="pointer-events-auto absolute left-1/2 top-3 z-[45] w-[min(940px,calc(100vw-32px))] -translate-x-1/2 animate-[im-island-open_.5s_var(--ease-standard)_both] rounded-[30px] bg-green-950 p-2 text-white shadow-island motion-reduce:animate-none"
+        @keydown.esc="closeMenu()"
+      >
+        <div class="animate-[im-fade_.35s_ease_.14s_both] motion-reduce:animate-none">
+          <div class="flex h-[46px] items-center justify-between pl-3">
+            <NuxtLink to="/" class="flex items-center gap-2.5" @click="closeMenu(false)">
+              <img src="/images/logo.png" alt="" class="h-9 w-9 rounded-[10px] ring-1 ring-white/15" width="36" height="36">
+              <span class="font-display text-[23px] font-extrabold tracking-[-.03em]">Bayo</span>
+            </NuxtLink>
+            <button ref="menuClose" type="button" class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-white/10 transition-colors hover:bg-white/15" aria-label="Fermer le menu" @click="closeMenu()">
+              <X class="h-5 w-5" :stroke-width="2" />
+            </button>
+          </div>
 
-        <!-- 2. Compte et aide -->
-        <button type="button" class="flex w-full items-center gap-3.5 rounded-md px-3.5 py-3 text-left hover:bg-sand-100" @click="openLang">
-          <Globe class="h-[18px] w-[22px] flex-none" :stroke-width="1.9" /><span class="text-[16px] font-semibold">Langue et devise</span>
-        </button>
-        <NuxtLink :to="helpPath" class="flex items-center gap-3.5 rounded-md px-3.5 py-3 hover:bg-sand-100" @click="closeMenu">
-          <CircleQuestionMark class="h-[18px] w-[22px] flex-none" :stroke-width="1.9" /><span class="text-[16px] font-semibold">Aide</span>
-        </NuxtLink>
-        <NuxtLink to="/contact" class="flex items-center gap-3.5 rounded-md px-3.5 py-3 hover:bg-sand-100" @click="closeMenu">
-          <Mail class="h-[18px] w-[22px] flex-none" :stroke-width="1.9" /><span class="text-[16px] font-semibold">Nous contacter</span>
-        </NuxtLink>
-        <div class="my-2 h-px bg-sand-200" />
+          <div class="grid grid-cols-[1.05fr_1fr] gap-4 px-3 pb-3 pt-6">
+            <!-- Rubriques, en grand -->
+            <nav class="flex flex-col justify-center" aria-label="Rubriques">
+              <NuxtLink
+                v-for="l in panelLinks"
+                :key="l.to"
+                :to="l.to"
+                class="flex items-center gap-4 py-0.5 font-display text-[42px] font-extrabold leading-[1.15] tracking-[-.04em] transition-colors duration-[var(--duration-base)]"
+                :class="isActive(l.to) ? 'text-white' : 'text-white/60 hover:text-white'"
+                @click="closeMenu(false)"
+              >
+                {{ l.label }}
+                <span v-if="isActive(l.to)" class="h-2.5 w-2.5 rounded-pill bg-clay-500" aria-hidden="true" />
+              </NuxtLink>
+            </nav>
 
-        <!-- 3. Changer d'espace / devenir hôte -->
-        <template v-if="auth.user.value">
-          <NuxtLink :to="spacePath" class="flex items-center gap-3.5 rounded-md px-3.5 py-3 hover:bg-green-50" @click="closeMenu">
-            <LayoutDashboard class="h-[18px] w-[22px] flex-none text-green-700" :stroke-width="1.9" />
-            <span class="text-[16px] font-bold text-green-700">Mon espace ({{ roleLabel(auth.user.value.role) }})</span>
-          </NuxtLink>
-          <button
-            v-for="r in otherRoles"
-            :key="r"
-            type="button"
-            class="flex w-full items-center gap-3.5 rounded-md px-3.5 py-3 text-left hover:bg-sand-100 disabled:cursor-not-allowed disabled:opacity-50"
-            :disabled="switchingRole"
-            @click="pickRole(r)"
-          >
-            <ArrowLeftRight class="h-[18px] w-[22px] flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
-            <span class="text-[16px] font-semibold">{{ switchingRole ? 'Changement…' : `Basculer vers l'espace ${roleLabel(r).toLowerCase()}` }}</span>
-          </button>
-        </template>
-        <NuxtLink v-if="showPublishPromo" to="/louer" class="flex items-start gap-3.5 rounded-md px-3.5 py-3 hover:bg-clay-50" @click="closeMenu">
-          <House class="mt-0.5 h-[18px] w-[22px] flex-none text-clay-700" :stroke-width="1.9" />
-          <span>
-            <p class="m-0 text-[16px] font-bold">Mettre un bien en location</p>
-            <p class="mb-0 mt-[3px] text-[14px] leading-[1.5] text-[var(--text-muted)]">Annonces, bail signé en ligne, loyers suivis et caution gardée par Bayo pendant le bail.</p>
-          </span>
-        </NuxtLink>
+            <!-- Compte -->
+            <div class="rounded-[24px] bg-white/[.07] p-2">
+              <template v-if="auth.user.value">
+                <div class="flex items-center gap-3 px-3 py-2.5">
+                  <CoreAvatar :name="displayName" :avatar-url="auth.user.value.avatar_url" :size="42" color="var(--color-green-700)" />
+                  <div class="min-w-0">
+                    <p class="m-0 truncate text-[15px] font-bold">{{ displayName }}</p>
+                    <p class="mb-0 mt-0.5 truncate text-[13px] text-white/55">{{ auth.user.value.email }}</p>
+                  </div>
+                </div>
+                <p v-if="auth.user.value.status === 'restricted'" class="mx-3 mb-2 mt-0 rounded-xl bg-white/10 px-3 py-2 text-[13px] font-semibold text-clay-100">
+                  Compte restreint — contactez le support si besoin.
+                </p>
+                <NuxtLink :to="spacePath" class="mb-1 flex items-center justify-between rounded-2xl bg-clay-100 px-4 py-3 text-green-950 transition-colors hover:bg-[#f9e6c4]" @click="closeMenu(false)">
+                  <span class="flex items-center gap-3"><LayoutDashboard class="h-[18px] w-[18px]" :stroke-width="1.9" /><span class="text-[15.5px] font-bold">Mon espace ({{ roleLabel(auth.user.value.role) }})</span></span>
+                  <ArrowRight class="h-[18px] w-[18px]" :stroke-width="1.9" aria-hidden="true" />
+                </NuxtLink>
+                <NuxtLink
+                  v-for="l in activityLinks"
+                  :key="l.key"
+                  :to="l.to"
+                  class="flex items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-white/85 transition-colors hover:bg-white/[.08] hover:text-white"
+                  @click="closeMenu(false)"
+                >
+                  <component :is="ACCOUNT_ICONS[l.key]" class="h-[18px] w-[22px] flex-none text-white/55" :stroke-width="1.9" />
+                  <span class="flex-1 text-[15.5px] font-semibold">{{ l.label }}{{ l.key === 'favoris' && favoriteCount ? ` (${favoriteCount})` : '' }}</span>
+                  <span v-if="l.key === 'messages' && unread.label.value" class="rounded-pill bg-clay-500 px-2 py-0.5 text-[12px] font-black text-white">{{ unread.label.value }}</span>
+                </NuxtLink>
+                <button
+                  v-for="r in otherRoles"
+                  :key="r"
+                  type="button"
+                  class="flex w-full items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-left text-white/85 transition-colors hover:bg-white/[.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  :disabled="switchingRole"
+                  @click="pickRole(r)"
+                >
+                  <ArrowLeftRight class="h-[18px] w-[22px] flex-none text-white/55" :stroke-width="1.9" />
+                  <span class="text-[15.5px] font-semibold">{{ switchingRole ? 'Changement…' : `Basculer vers l'espace ${roleLabel(r).toLowerCase()}` }}</span>
+                </button>
+              </template>
+              <template v-else>
+                <NuxtLink :to="loginLink" class="mb-1 flex items-center justify-between rounded-2xl bg-clay-100 px-4 py-3.5 text-green-950 transition-colors hover:bg-[#f9e6c4]" @click="closeMenu(false)">
+                  <span class="text-[15.5px] font-bold">Se connecter ou s'inscrire</span>
+                  <ArrowRight class="h-[18px] w-[18px]" :stroke-width="1.9" aria-hidden="true" />
+                </NuxtLink>
+                <NuxtLink to="/favoris" class="flex items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-white/85 transition-colors hover:bg-white/[.08] hover:text-white" @click="closeMenu(false)">
+                  <Heart class="h-[18px] w-[22px] flex-none text-white/55" :stroke-width="1.9" />
+                  <span class="text-[15.5px] font-semibold">Mes favoris{{ favoriteCount ? ` (${favoriteCount})` : '' }}</span>
+                </NuxtLink>
+              </template>
+              <NuxtLink v-if="showPublishPromo" to="/louer" class="flex items-start gap-3.5 rounded-xl px-3.5 py-2.5 transition-colors hover:bg-white/[.08]" @click="closeMenu(false)">
+                <House class="mt-0.5 h-[18px] w-[22px] flex-none text-clay-100" :stroke-width="1.9" />
+                <span>
+                  <span class="block text-[15.5px] font-bold">Mettre un bien en location</span>
+                  <span class="mt-[3px] block text-[13.5px] leading-[1.5] text-white/55">Annonces, bail signé en ligne, loyers suivis et caution gardée par Bayo pendant le bail.</span>
+                </span>
+              </NuxtLink>
+              <button v-if="auth.user.value" type="button" class="flex w-full items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-left text-[15.5px] font-bold text-[#f3b9a8] transition-colors hover:bg-white/[.08]" @click="handleLogout">
+                Se déconnecter
+              </button>
+            </div>
+          </div>
 
-        <!-- 4. Identité et déconnexion -->
-        <template v-if="auth.user.value">
-          <div class="my-2 h-px bg-sand-200" />
-          <div class="px-3.5 py-2">
-            <p class="m-0 truncate text-[15px] font-bold">{{ displayName }}</p>
-            <p class="mb-0 mt-0.5 truncate text-[13px] text-[var(--text-faint)]">{{ auth.user.value.email }}</p>
-            <p v-if="auth.user.value.status === 'restricted'" class="mb-0 mt-1.5 text-[13px] font-semibold text-clay-700">
-              Compte restreint — contactez le support si besoin.
+          <div class="flex items-center justify-between gap-4 px-3 pb-2">
+            <button type="button" class="flex items-center gap-2 rounded-pill bg-white/10 px-4 py-2.5 text-[14px] font-semibold transition-colors hover:bg-white/15" @click="openLang">
+              <Globe class="h-4 w-4 text-white/70" :stroke-width="1.9" />Français · FCFA
+            </button>
+            <p class="m-0 flex items-center gap-1.5 text-[13.5px] text-white/50">
+              <CircleQuestionMark class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Une question ? <NuxtLink :to="helpPath" class="font-bold text-white/80 underline-offset-2 hover:underline" @click="closeMenu(false)">Voir l'aide</NuxtLink>
             </p>
           </div>
-          <button type="button" class="block w-full rounded-md px-3.5 py-3 text-left text-[16px] font-bold text-danger-fg hover:bg-sand-100" @click="handleLogout">
-            Se déconnecter
-          </button>
-        </template>
+        </div>
       </div>
     </template>
   </header>

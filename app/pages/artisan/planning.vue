@@ -84,7 +84,7 @@ function openTerminer(r: ArtisanRequestSummary) {
     />
 
     <template v-else>
-      <section v-for="g in groups" :key="g.phase" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section v-for="g in groups" :key="g.phase" class="rounded-card bg-white shadow-soft p-5.5">
         <div class="flex flex-wrap items-center gap-2.5">
           <h2 class="m-0 text-[16px] font-bold">{{ g.title }}</h2>
           <span class="rounded-pill px-2.5 py-0.5 font-mono text-[13px] font-bold" :class="COUNT_TONE[g.tone]">{{ g.items.length }}</span>

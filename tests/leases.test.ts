@@ -46,6 +46,14 @@ describe('préavis — renewal_intent_date est la date du préavis, pas du dépa
     expect(noticeDepartureDate({ renewal_intent: 'leave', renewal_intent_date: '2026-01-15', notice_period: null })).toBe('2026-04-15')
     expect(departureIfNoticeToday(2, new Date('2026-09-27T10:00:00'))).toBe('2026-11-27')
   })
+  it("la date de départ enregistrée par l'API (#59) prime sur le calcul", () => {
+    expect(noticeDepartureDate({ renewal_intent: 'leave', renewal_intent_date: '2026-07-17', notice_period: 3, planned_departure_date: '2026-10-20' })).toBe('2026-10-20')
+    expect(noticeDepartureDate({ renewal_intent: 'leave', renewal_intent_date: '2026-07-17', notice_period: 3, planned_departure_date: '2026-10-20T00:00:00.000Z' })).toBe('2026-10-20')
+  })
+  it("sans planned_departure_date (préavis plus ancien), le calcul sert de repli ; sans préavis, aucune date même si l'API en garde une", () => {
+    expect(noticeDepartureDate({ renewal_intent: 'leave', renewal_intent_date: '2026-07-17', notice_period: 3, planned_departure_date: null })).toBe('2026-10-17')
+    expect(noticeDepartureDate({ renewal_intent: 'stay', renewal_intent_date: '2026-07-17', notice_period: 3, planned_departure_date: '2026-10-17' })).toBeNull()
+  })
 })
 
 describe('entryBreakdown', () => {

@@ -243,7 +243,7 @@ const PANEL_TONE: Record<string, string> = {
       <p v-if="flash" class="mb-4.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ flash }}</p>
 
       <!-- En-tête -->
-      <section class="mb-4.5 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="mb-4.5 rounded-card bg-white shadow-soft p-5.5">
         <div class="flex flex-wrap items-start gap-3">
           <CoreAvatar :name="tenantName" :size="46" />
           <div class="min-w-0 flex-1 basis-[200px]">
@@ -270,7 +270,7 @@ const PANEL_TONE: Record<string, string> = {
       <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <!-- Contenu -->
         <div class="flex min-w-0 flex-col gap-4.5">
-          <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 mb-3 text-[16px] font-bold">Conditions</h2>
             <template v-if="phase === 'draft' && editing">
               <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -314,7 +314,7 @@ const PANEL_TONE: Record<string, string> = {
             </template>
           </section>
 
-          <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section class="rounded-card bg-white shadow-soft p-5.5">
             <div class="mb-1 flex flex-wrap items-baseline justify-between gap-3">
               <h2 class="m-0 text-[16px] font-bold">Échéancier</h2>
               <p v-if="paidTotal" class="m-0 text-[13px] text-[var(--text-faint)]"><span class="font-mono font-bold text-[var(--text-secondary)]">{{ formatFcfa(paidTotal) }}</span> encaissés</p>
@@ -333,7 +333,7 @@ const PANEL_TONE: Record<string, string> = {
             </div>
           </section>
 
-          <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 mb-3 text-[16px] font-bold">États des lieux</h2>
             <p v-if="phase === 'draft' || phase === 'awaiting_tenant' || phase === 'cancelled_unpaid'" class="m-0 text-[15px] text-[var(--text-muted)]">Disponibles une fois le bail signé par les deux parties.</p>
             <template v-else>
@@ -359,7 +359,7 @@ const PANEL_TONE: Record<string, string> = {
 
         <!-- Panneau d'actions -->
         <aside class="flex flex-col gap-4.5 lg:sticky lg:top-[94px]">
-          <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 mb-3 text-[16px] font-bold">Où en est le bail</h2>
             <div class="rounded-md border p-4" :class="PANEL_TONE[phase]">
               <!-- Brouillon -->
@@ -383,7 +383,7 @@ const PANEL_TONE: Record<string, string> = {
               </template>
               <template v-else-if="phase === 'notice'">
                 <p class="m-0 text-[15px] font-bold text-warn-fg">Préavis donné le {{ formatDate(lease.renewal_intent_date) }} : départ prévu le {{ formatDate(departure) }}.</p>
-                <p class="mb-0 mt-1.5 text-[14px] leading-[1.55] text-warn-fg">Le bail ne se clôt pas seul à cette date : les loyers continuent d'être émis. Faites l'état des lieux de sortie, puis résiliez le bail.</p>
+                <p class="mb-0 mt-1.5 text-[14px] leading-[1.55] text-warn-fg">À cette date, les loyers ne sont plus émis et le bail se clôt de lui-même. Faites l'état des lieux de sortie avec le locataire avant son départ.</p>
               </template>
               <template v-else-if="phase === 'terminated'">
                 <p class="m-0 text-[15px] font-bold">Bail terminé le {{ formatDate(lease.end_date) }}.</p>
@@ -474,7 +474,7 @@ const PANEL_TONE: Record<string, string> = {
             </div>
           </section>
 
-          <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 mb-3 text-[16px] font-bold">Documents</h2>
             <button type="button" class="flex w-full items-center gap-3 py-1 text-left disabled:opacity-60" :disabled="doc.loadingKey.value === 'contract'" @click="openContract">
               <span class="grid h-9 w-9 flex-none place-items-center rounded-md bg-sand-200 text-[var(--text-secondary)]"><FileText class="h-4 w-4" :stroke-width="1.9" /></span>

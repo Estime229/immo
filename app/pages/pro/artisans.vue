@@ -401,7 +401,7 @@ function toggleInvite() {
           <CoreButton size="sm" tone="secondary" class="mt-4" @click="openRequest">Publier un poste ouvert</CoreButton>
         </div>
         <div v-else class="grid grid-cols-1 gap-4.5 sm:grid-cols-2 lg:grid-cols-3">
-          <section v-for="a in dirBlock.items.value" :key="a.user_id" class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+          <section v-for="a in dirBlock.items.value" :key="a.user_id" class="flex flex-col rounded-card bg-white shadow-soft p-5.5">
             <div class="flex items-center gap-3">
               <CoreAvatar :name="artisanName(a)" :avatar-url="a.avatar_url" :size="44" color="var(--color-green-700)" />
               <div class="min-w-0">
@@ -431,7 +431,7 @@ function toggleInvite() {
 
     <!-- ===== Partenariats ===== -->
     <template v-else>
-      <section class="mb-4.5 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="mb-4.5 rounded-card bg-white shadow-soft p-5.5">
         <div class="flex flex-wrap items-center gap-3">
           <div class="min-w-0 flex-[1_1_260px]">
             <h2 class="m-0 text-[16px] font-bold">Vos artisans partenaires</h2>
@@ -490,7 +490,7 @@ function toggleInvite() {
         <p class="mb-0 mt-3 max-w-[380px] text-[15px] text-[var(--text-muted)]">Aucun partenariat pour l'instant. Invitez les artisans avec qui vous travaillez déjà, depuis la recherche ci-dessus ou l'annuaire.</p>
       </div>
       <div v-else class="grid grid-cols-1 gap-4.5 sm:grid-cols-2 lg:grid-cols-3">
-        <section v-for="p in partSorted" :key="p.id" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section v-for="p in partSorted" :key="p.id" class="rounded-card bg-white shadow-soft p-5.5">
           <div class="flex items-center gap-3">
             <CoreAvatar :name="partnershipArtisanName(p)" :avatar-url="p.artisan?.avatar_url" :size="40" color="var(--color-green-700)" />
             <div class="min-w-0 flex-1">

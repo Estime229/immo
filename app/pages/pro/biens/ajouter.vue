@@ -359,7 +359,7 @@ const summary = computed(() => {
 
 <template>
   <div class="animate-[im-fade_.3s_ease_backwards]">
-    <section v-if="notVerified" class="mx-auto max-w-[560px] rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 text-center sm:px-8 sm:py-9">
+    <section v-if="notVerified" class="mx-auto max-w-[560px] rounded-card bg-white shadow-soft p-5.5 text-center sm:px-8 sm:py-9">
       <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill" :class="stage === 'rejected' ? 'bg-danger-bg text-danger-fg' : stage === 'review' ? 'bg-info-bg text-info-fg' : 'bg-green-50 text-green-700'">
         <Lock class="h-5 w-5" :stroke-width="1.9" />
       </span>
@@ -373,7 +373,7 @@ const summary = computed(() => {
 
     <div v-else class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[220px_minmax(0,1fr)]">
       <!-- Mobile et tablette : barre de progression compacte, le formulaire reste en haut de l'écran -->
-      <div class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5 py-3.5 lg:hidden">
+      <div class="rounded-card bg-white shadow-soft px-5 py-3.5 lg:hidden">
         <div class="flex items-baseline justify-between gap-3">
           <p class="m-0 text-[15px] font-bold">{{ STEP_LABELS[step - 1] }}</p>
           <p class="m-0 text-[13px] text-[var(--text-faint)]">Étape <span class="font-mono">{{ step }}</span> sur <span class="font-mono">{{ STEP_LABELS.length }}</span></p>
@@ -384,7 +384,7 @@ const summary = computed(() => {
       </div>
 
       <!-- Ordinateur : sommaire des étapes -->
-      <nav aria-label="Étapes" class="hidden rounded-2xl border border-[var(--border-subtle)] bg-white p-4 lg:sticky lg:top-[94px] lg:block">
+      <nav aria-label="Étapes" class="hidden rounded-card bg-white shadow-soft p-4 lg:sticky lg:top-[94px] lg:block">
         <button
           v-for="(label, i) in STEP_LABELS"
           :key="label"
@@ -404,7 +404,7 @@ const summary = computed(() => {
         <p class="m-0 px-1 text-[13px] text-[var(--text-faint)]">{{ propertyId ? 'Bien enregistré · étape' : 'Étape' }} <span class="font-mono">{{ step }} / {{ STEP_LABELS.length }}</span></p>
       </nav>
 
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="rounded-card bg-white shadow-soft p-5.5">
         <h2 class="m-0 hidden text-[16px] font-bold lg:block">{{ STEP_LABELS[step - 1] }}</h2>
         <p class="mb-5 mt-0 text-[15px] text-[var(--text-muted)] lg:mt-1">{{ hint }}</p>
 

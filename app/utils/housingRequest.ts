@@ -1,4 +1,5 @@
 import type { HousingRequestCriteria } from '../types/tenant'
+import type { OpenHousingRequestsFilters } from '../composables/useHousingRequestsApi'
 
 /**
  * Même enum que les tarifs (`LeaseBillingFrequency`). Une demande ne porte en pratique que `daily`
@@ -108,8 +109,86 @@ export function daysAgoLabel(iso: string, now: Date = new Date()): string {
   return `il y a ${months} mois`
 }
 
-/** Mémoire locale d'un propriétaire : unités déjà proposées sur une demande et conversation ouverte (l'API ne l'expose pas). */
+/** Unités déjà proposées par le propriétaire sur une demande, et conversation ouverte avec le locataire. */
 export interface AnsweredEntry {
   unitIds: string[]
   conversationId: string | null
+}
+
+/** Regroupe par demande les propositions renvoyées par l'API (#34) — elles suivent le propriétaire d'un appareil à l'autre. */
+export function answeredFromResponses(responses: { housing_request_id: string; unit_id: string; conversation_id: string | null }[]): Record<string, AnsweredEntry> {
+  const out: Record<string, AnsweredEntry> = {}
+  for (const r of responses) {
+    const prev = out[r.housing_request_id] ?? { unitIds: [], conversationId: null }
+    out[r.housing_request_id] = {
+      unitIds: prev.unitIds.includes(r.unit_id) ? prev.unitIds : [...prev.unitIds, r.unit_id],
+      conversationId: prev.conversationId ?? r.conversation_id
+    }
+  }
+  return out
+}
+
+/** Critères de la page « Demandes » de l'espace pro, tels qu'écrits dans l'URL (chaîne vide = pas de filtre). */
+export interface OpenRequestCriteria {
+  city: string
+  neighborhood: string
+  unitType: string
+  frequency: string
+  bedrooms: string
+  furnished: string
+  rent: string
+}
+
+/** Clé d'URL de chaque critère (`?ville=…&chambres=2`). */
+export const OPEN_REQUEST_QUERY: Record<keyof OpenRequestCriteria, string> = {
+  city: 'ville',
+  neighborhood: 'quartier',
+  unitType: 'logement',
+  frequency: 'type',
+  bedrooms: 'chambres',
+  furnished: 'meuble',
+  rent: 'loyer'
+}
+
+export function hasOpenRequestFilter(c: OpenRequestCriteria): boolean {
+  return Object.values(c).some(Boolean)
+}
+
+function positiveInt(v: string): number | undefined {
+  const n = Number(v.replace(/\D/g, ''))
+  return Number.isFinite(n) && n > 0 ? n : undefined
+}
+
+/**
+ * Filtres de `GET /housing-requests/open` (#35). Le loyer du propriétaire sert de
+ * borne des deux côtés : ne restent que les demandes dont la fourchette de budget
+ * le contient, ou qui n'en précisent pas.
+ */
+export function openRequestFilters(c: OpenRequestCriteria): OpenHousingRequestsFilters {
+  const rent = positiveInt(c.rent)
+  return {
+    city_id: c.city || undefined,
+    neighborhood_id: c.neighborhood || undefined,
+    unit_type_reference_id: c.unitType || undefined,
+    desired_billing_frequency: c.frequency || undefined,
+    min_bedrooms: positiveInt(c.bedrooms),
+    desired_furnished_level: c.furnished || undefined,
+    min_budget: rent,
+    max_budget: rent
+  }
+}
+
+/** Ce que les filtres actifs écartent : les critères stricts écartent les demandes qui ne les précisent pas, les autres non. */
+export function openRequestFilterHint(c: OpenRequestCriteria): string | null {
+  const strict = [
+    c.city || c.neighborhood ? (c.neighborhood ? 'le quartier' : 'la ville') : '',
+    c.unitType ? 'le type de logement' : '',
+    c.frequency ? 'le choix entre séjour et location' : ''
+  ].filter(Boolean)
+  const loose = [c.bedrooms ? 'les chambres' : '', c.furnished ? "l'ameublement" : '', c.rent ? 'le budget' : ''].filter(Boolean)
+  const list = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} ou ${items.at(-1)}` : items[0])
+  const parts: string[] = []
+  if (strict.length) parts.push(`Les demandes qui ne précisent pas ${list(strict)} n'apparaissent pas avec ce filtre.`)
+  if (loose.length) parts.push(`Une demande qui ne précise pas ${list(loose)} reste affichée.`)
+  return parts.length ? parts.join(' ') : null
 }

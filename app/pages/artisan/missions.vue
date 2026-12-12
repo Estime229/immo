@@ -274,8 +274,8 @@ function emptyAction() {
           v-for="m in listForTab"
           :key="m.id"
           type="button"
-          class="w-full rounded-2xl border bg-white px-4.5 py-4 text-left transition-colors"
-          :class="selectedId === m.id ? 'border-[var(--border-subtle)] lg:border-green-600 lg:ring-2 lg:ring-green-100' : 'border-[var(--border-subtle)] hover:border-[var(--border-default)]'"
+          class="w-full rounded-card bg-white px-4.5 py-4 text-left shadow-soft transition-[box-shadow]"
+          :class="selectedId === m.id ? 'lg:ring-2 lg:ring-green-600' : 'hover:shadow-lift'"
           :aria-current="selectedId === m.id ? 'true' : undefined"
           @click="select(m.id)"
         >
@@ -304,7 +304,7 @@ function emptyAction() {
           {{ tab === 'ouvertes' ? 'Postes ouverts' : tab === 'encours' ? 'Interventions en cours' : 'Interventions terminées' }}
         </button>
 
-        <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="rounded-card bg-white shadow-soft p-5.5">
           <p v-if="flash" class="mb-4 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ flash }}</p>
 
           <div class="flex flex-wrap items-start gap-x-3 gap-y-1.5">

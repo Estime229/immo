@@ -291,7 +291,7 @@ function propertyList(list: { name: string }[]) {
 
       <template v-if="canManage">
         <!-- En-tête de l'équipe -->
-        <section class="mb-4.5 flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="mb-4.5 flex flex-wrap items-center gap-4 rounded-card bg-white shadow-soft p-5.5">
           <span class="grid h-[46px] w-[46px] flex-none place-items-center rounded-pill bg-green-50 text-green-700"><Users class="h-5 w-5" :stroke-width="1.9" /></span>
           <div class="min-w-0 flex-1 basis-[200px]">
             <h2 class="m-0 text-[16px] font-bold">{{ team?.team?.name ?? "Vous n'avez pas encore d'équipe" }}</h2>
@@ -311,7 +311,7 @@ function propertyList(list: { name: string }[]) {
         <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div class="flex min-w-0 flex-col gap-4.5">
             <!-- Membres actifs -->
-            <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+            <section class="rounded-card bg-white shadow-soft p-5.5">
               <h2 class="m-0 text-[16px] font-bold">Membres</h2>
               <div v-if="!members.length" class="flex flex-col items-center px-2 py-6 text-center">
                 <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Users class="h-5 w-5" :stroke-width="1.9" /></span>
@@ -381,7 +381,7 @@ function propertyList(list: { name: string }[]) {
             </section>
 
             <!-- Invitations en attente -->
-            <section v-if="pendingCount" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+            <section v-if="pendingCount" class="rounded-card bg-white shadow-soft p-5.5">
               <h2 class="m-0 text-[16px] font-bold">Invitations en attente</h2>
               <p class="mb-1 mt-1 text-[15px] text-[var(--text-muted)]">La personne rejoint l'équipe en ouvrant son lien d'invitation. Un lien perdu ? Créez-en un nouveau.</p>
 
@@ -465,7 +465,7 @@ function propertyList(list: { name: string }[]) {
           </div>
 
           <div class="flex min-w-0 flex-col gap-4.5">
-            <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+            <section class="rounded-card bg-white shadow-soft p-5.5">
               <div class="flex items-center gap-2.5">
                 <ShieldCheck class="h-[18px] w-[18px] flex-none text-green-700" :stroke-width="1.9" />
                 <h2 class="m-0 text-[16px] font-bold">Ce que vos membres peuvent faire</h2>
@@ -481,7 +481,7 @@ function propertyList(list: { name: string }[]) {
               <p class="mb-0 mt-3 text-[13px] leading-[1.5] text-[var(--text-faint)]">Les autres permissions (voir les paiements, la messagerie, les statistiques…) sont enregistrées mais n'ont pas encore d'effet.</p>
             </section>
 
-            <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+            <section class="rounded-card bg-white shadow-soft p-5.5">
               <div class="flex items-baseline justify-between gap-2">
                 <h2 class="m-0 text-[16px] font-bold">Vos postes</h2>
                 <button v-if="!presetForm" type="button" class="inline-flex items-center gap-1 text-[14px] font-bold text-green-700" @click="newPreset"><Plus class="h-3.5 w-3.5" :stroke-width="2.2" />Nouveau poste</button>
@@ -535,7 +535,7 @@ function propertyList(list: { name: string }[]) {
       </template>
 
       <!-- Équipes dont je suis membre -->
-      <section v-if="memberships.length || !canManage" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5" :class="canManage ? 'mt-5.5' : ''">
+      <section v-if="memberships.length || !canManage" class="rounded-card bg-white shadow-soft p-5.5" :class="canManage ? 'mt-5.5' : ''">
         <h2 class="m-0 text-[16px] font-bold">Équipes dont vous êtes membre</h2>
         <div v-if="!memberships.length" class="flex flex-col items-center px-2 py-6 text-center">
           <span class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Users class="h-5 w-5" :stroke-width="1.9" /></span>

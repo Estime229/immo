@@ -520,7 +520,7 @@ function sameBlock(a: AvailabilityBlock | null, b: AvailabilityBlock) {
       <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div class="flex min-w-0 flex-col gap-4.5">
           <!-- Grille tarifaire -->
-          <section class="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-white p-4 sm:p-5.5">
+          <section class="min-w-0 rounded-card bg-white shadow-soft p-4 sm:p-5.5">
             <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
               <h2 class="m-0 text-[16px] font-bold">Grille tarifaire</h2>
               <CoreButton v-if="missingFreqs.length && !showAdd" size="sm" tone="secondary" class="inline-flex items-center gap-1.5" @click="openAdd"><Plus class="h-4 w-4" :stroke-width="1.9" />Ajouter un tarif</CoreButton>
@@ -618,7 +618,7 @@ function sameBlock(a: AvailabilityBlock | null, b: AvailabilityBlock) {
           </section>
 
           <!-- Durée de séjour : seulement pour un logement qui se réserve à la nuit (avant, affichée aussi pour une location au mois). -->
-          <section v-if="hasAnyDaily" class="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-white p-4 sm:p-5.5">
+          <section v-if="hasAnyDaily" class="min-w-0 rounded-card bg-white shadow-soft p-4 sm:p-5.5">
             <h2 class="m-0 text-[16px] font-bold">Durée de séjour</h2>
             <p class="mb-3.5 mt-1 text-[15px] text-[var(--text-muted)]">Le locataire doit les respecter en réservant. Laissez vide pour ne rien imposer.</p>
             <div class="grid grid-cols-2 items-start gap-3 sm:grid-cols-[1fr_1fr_auto] [&_input]:min-w-0">
@@ -631,7 +631,7 @@ function sameBlock(a: AvailabilityBlock | null, b: AvailabilityBlock) {
           </section>
 
           <!-- Liste d'attente -->
-          <section class="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-white p-4 sm:p-5.5">
+          <section class="min-w-0 rounded-card bg-white shadow-soft p-4 sm:p-5.5">
             <h2 class="m-0 text-[16px] font-bold">Liste d'attente</h2>
             <p class="mb-3 mt-1 text-[15px] text-[var(--text-muted)]">Bayo ne prévient pas encore automatiquement ces personnes quand le logement se libère : contactez-les.</p>
             <DataSkeletonCard v-if="waitlistState === 'loading'" :height="44" :lines="0" />
@@ -669,7 +669,7 @@ function sameBlock(a: AvailabilityBlock | null, b: AvailabilityBlock) {
         </div>
 
         <!-- Calendrier -->
-        <section class="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-white p-4 sm:p-5.5">
+        <section class="min-w-0 rounded-card bg-white shadow-soft p-4 sm:p-5.5">
           <div class="mb-3.5 flex items-center justify-between gap-2">
             <button type="button" class="grid h-11 w-11 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-sand-900 disabled:opacity-40" aria-label="Mois précédent" :disabled="monthOffset <= 0" @click="monthOffset--"><ChevronLeft class="h-4 w-4" :stroke-width="1.9" /></button>
             <h2 class="m-0 text-[16px] font-bold capitalize">{{ monthLabel }}</h2>

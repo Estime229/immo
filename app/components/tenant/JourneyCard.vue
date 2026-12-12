@@ -27,7 +27,7 @@ const STATUS_TONE = {
 </script>
 
 <template>
-  <article class="rounded-2xl border border-[var(--border-subtle)] bg-white p-4.5 sm:p-5">
+  <article class="rounded-card bg-white shadow-soft p-4.5 sm:p-5">
     <div class="flex items-start gap-3.5">
       <span class="grid h-11 w-11 flex-none place-items-center rounded-pill" :class="kind.bg">
         <component :is="kind.icon" class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" />

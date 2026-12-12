@@ -220,7 +220,7 @@ function fmtDate(iso: string) {
     <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div class="flex min-w-0 flex-col gap-4.5">
         <!-- Parties -->
-        <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="rounded-card bg-white shadow-soft p-5.5">
           <h2 class="m-0 text-[16px] font-bold">Locataire et logement</h2>
           <p class="mb-4 mt-1 text-[15px] text-[var(--text-muted)]">Le bail est créé en brouillon : rien n'est envoyé au locataire avant que vous ne le signiez.</p>
 
@@ -261,7 +261,7 @@ function fmtDate(iso: string) {
         </section>
 
         <!-- Conditions -->
-        <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="rounded-card bg-white shadow-soft p-5.5">
           <h2 class="m-0 mb-4 text-[16px] font-bold">Conditions</h2>
           <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <FormsMoneyInput :model-value="monthlyRent" :label="`Loyer ${RENT_SUFFIX[billingFrequency]}`" :hint="rentHint || undefined" @update:model-value="onRentInput" />
@@ -284,7 +284,7 @@ function fmtDate(iso: string) {
         </section>
 
         <!-- Dates -->
-        <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="rounded-card bg-white shadow-soft p-5.5">
           <h2 class="m-0 mb-4 text-[16px] font-bold">Durée</h2>
           <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <FormsInput v-model="startDate" label="Date de début" type="date" />
@@ -294,7 +294,7 @@ function fmtDate(iso: string) {
         </section>
 
         <!-- Options avancées : valeurs par défaut suffisantes dans la plupart des cas -->
-        <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="rounded-card bg-white shadow-soft p-5.5">
           <button type="button" class="flex min-h-11 w-full items-center justify-between gap-3 text-left" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">
             <span>
               <span class="block text-[16px] font-bold">Options avancées</span>
@@ -317,7 +317,7 @@ function fmtDate(iso: string) {
       </div>
 
       <!-- Récapitulatif et action -->
-      <aside class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 lg:sticky lg:top-[94px]">
+      <aside class="rounded-card bg-white shadow-soft p-5.5 lg:sticky lg:top-[94px]">
         <h2 class="m-0 text-[16px] font-bold">Récapitulatif</h2>
         <div class="mt-3 flex flex-col">
           <div class="flex items-center gap-3 border-b border-sand-200 py-3">

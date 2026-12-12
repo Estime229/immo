@@ -209,9 +209,9 @@ async function toggleActive(p: PromoCodeSummary) {
             </CoreButton>
           </div>
           <div v-if="b.status === 'confirmed'" class="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-3.5"><p class="m-0 font-mono text-base font-bold text-green-900">{{ formatFcfaShort(hostAmounts(b).paid) }}</p><p class="mb-0 mt-1 text-[13px] text-[var(--text-muted)]">payé par le locataire<template v-if="Number(b.discount_amount ?? 0) > 0">, après <span class="font-mono">{{ formatFcfaShort(Number(b.discount_amount)) }}</span> de réduction</template></p></div>
-            <div class="rounded-lg border border-ok-border bg-ok-bg p-3.5"><p class="m-0 font-mono text-base font-bold text-green-900">{{ formatFcfaShort(hostAmounts(b).received) }}</p><p class="mb-0 mt-1 text-[13px] text-ok-fg">reçu sur votre portefeuille</p></div>
-            <div v-if="hostAmounts(b).retained > 0" class="rounded-lg border border-[var(--border-escrow)] bg-[var(--surface-escrow)] p-3.5"><p class="m-0 font-mono text-base font-bold text-clay-900">{{ formatFcfaShort(hostAmounts(b).retained) }}</p><p class="mb-0 mt-1 text-[13px] text-clay-900">{{ hostAmounts(b).released ? 'retenue versée' : 'retenu par Bayo jusqu\'au départ' }}</p></div>
+            <div class="rounded-2xl bg-tile-sand p-3.5"><p class="m-0 font-mono text-[17px] font-extrabold text-[var(--text-primary)]">{{ formatFcfaShort(hostAmounts(b).paid) }}</p><p class="mb-0 mt-1 text-[13px] text-tile-sand-ink">payé par le locataire<template v-if="Number(b.discount_amount ?? 0) > 0">, après <span class="font-mono">{{ formatFcfaShort(Number(b.discount_amount)) }}</span> de réduction</template></p></div>
+            <div class="rounded-2xl bg-tile-green p-3.5"><p class="m-0 font-mono text-[17px] font-extrabold text-tile-green-ink">{{ formatFcfaShort(hostAmounts(b).received) }}</p><p class="mb-0 mt-1 text-[13px] text-tile-green-ink">reçu sur votre portefeuille</p></div>
+            <div v-if="hostAmounts(b).retained > 0" class="rounded-2xl bg-tile-clay p-3.5"><p class="m-0 font-mono text-[17px] font-extrabold text-tile-clay-ink">{{ formatFcfaShort(hostAmounts(b).retained) }}</p><p class="mb-0 mt-1 text-[13px] text-tile-clay-ink">{{ hostAmounts(b).released ? 'retenue versée' : 'retenu par Bayo jusqu\'au départ' }}</p></div>
           </div>
           <p v-else class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]"><span class="font-mono font-bold">{{ fmtFcfa(b.total_price) }}</span><template v-if="phaseOf(b) === 'hold'"> · le locataire a 15 min pour payer, rien n'est encore bloqué.</template><template v-else> · montant du séjour</template></p>
           <div v-if="b.status === 'confirmed' && (phaseOf(b) === 'upcoming' || phaseOf(b) === 'ongoing')" class="mt-3 flex justify-end">
@@ -245,7 +245,7 @@ async function toggleActive(p: PromoCodeSummary) {
       <ProEmptyPanel v-else-if="promoList.state.value === 'empty'" :icon="Ticket" title="Aucun code promo" text="Créez un code pour offrir une réduction sur vos séjours : tous vos biens, un bien ou un seul logement.">
         <CoreButton class="inline-flex items-center gap-1.5" @click="modal = 'promo'"><Plus class="h-4 w-4" :stroke-width="1.9" />Créer un code</CoreButton>
       </ProEmptyPanel>
-      <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5.5 py-2">
+      <section v-else class="rounded-card bg-white shadow-soft px-5.5 py-2">
         <div v-for="p in promoList.items.value" :key="p.id" class="border-b border-sand-200 py-3.5 last:border-b-0">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <div class="min-w-0 flex-1 basis-[200px]">

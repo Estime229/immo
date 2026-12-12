@@ -67,7 +67,7 @@ const GUIDE_CARDS = computed(() => ALL_GUIDE_CARDS
   <div class="max-w-[960px] animate-[im-fade_.3s_ease_backwards]">
     <LayoutHelpCard class="mb-4.5" />
     <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
-      <section v-for="g in GUIDE_CARDS" :key="g.title" class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section v-for="g in GUIDE_CARDS" :key="g.title" class="flex flex-col rounded-card bg-white shadow-soft p-5.5">
         <span class="grid h-[42px] w-[42px] place-items-center rounded-md bg-green-50 text-green-700"><component :is="g.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" aria-hidden="true" /></span>
         <h2 class="mb-0 mt-3.5 text-[16px] font-bold">{{ g.title }}</h2>
         <p class="mb-0 mt-1.5 flex-1 text-[15px] leading-[1.6] text-[var(--text-muted)]">{{ g.text }}</p>

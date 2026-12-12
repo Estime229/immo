@@ -5,7 +5,30 @@ import { flattenSearchResults, type ListingCard } from '~/utils/propertyListing'
 import { classifyRental, displayPrice, mapLimited, type RentalMode } from '~/utils/rentalMode'
 import { displayName } from '~/utils/displayName'
 
+/**
+ * Une seule page Favoris pour tout le site, mais un locataire connecté la voit dans son tableau de
+ * bord (barre latérale, entrée « Favoris ») au lieu d'en sortir. Choisi dans un middleware pour que
+ * le serveur rende déjà le bon layout (le jeton est dans un cookie) ; un échec de `fetchMe` laisse
+ * simplement la page publique.
+ */
+definePageMeta({
+  middleware: [async () => {
+    if (!useApiAuth().accessToken.value) return
+    const { user, fetchMe } = useAuthApi()
+    if (!user.value) {
+      try {
+        await fetchMe()
+      } catch {
+        return
+      }
+    }
+    if (user.value?.role === 'tenant') setPageLayout('locataire')
+  }]
+})
+
 const route = useRoute()
+/** Dans l'espace locataire, le titre « Mes favoris » et les marges viennent du layout. */
+const inTenantSpace = computed(() => route.meta.layout === 'locataire')
 const router = useRouter()
 const favoritesApi = useFavoritesApi()
 const favorites = usePropertyFavorites()
@@ -121,11 +144,11 @@ function openListing(l: ListingCard) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[1240px] animate-[im-fade_.3s_ease_backwards] px-4 pb-[70px] pt-[26px] sm:px-[26px]">
+  <div class="animate-[im-fade_.3s_ease_backwards]" :class="inTenantSpace ? '' : 'mx-auto max-w-[1240px] px-4 pb-[70px] pt-[26px] sm:px-[26px]'">
     <div class="mb-5.5 flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
       <div>
-        <h1 class="m-0 font-display text-[30px] font-bold tracking-[-.03em]">Mes favoris</h1>
-        <p v-if="state === 'success'" class="mb-0 mt-1.5 text-[15px] text-[var(--text-muted)]">{{ items.length ? favLabel : 'Aucun logement enregistré' }}</p>
+        <h1 v-if="!inTenantSpace" class="m-0 font-display text-[32px] font-extrabold leading-[1.08] tracking-[-.04em] sm:text-[40px]">Mes favoris</h1>
+        <p v-if="state === 'success'" class="mb-0 text-[15px] text-[var(--text-muted)]" :class="inTenantSpace ? 'mt-0' : 'mt-1.5'">{{ items.length ? favLabel : 'Aucun logement enregistré' }}</p>
       </div>
       <select v-if="state === 'success' && items.length > 1" v-model="sort" aria-label="Trier les favoris" class="h-[42px] cursor-pointer rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[16px] font-semibold text-sand-900 outline-none">
         <option value="recent">Ajoutés récemment</option>

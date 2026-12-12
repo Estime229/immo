@@ -112,6 +112,27 @@ const housingRequests = [
   { id: 'hreq-1', description: 'Je cherche un 2 pièces calme, proche de Fidjrossè.', status: 'open', response_count: 2, created_at: at(-12, 9), city_id: 'city-cotonou', city: { id: 'city-cotonou', name: 'Cotonou' }, neighborhood_id: 'n-fidjrosse', neighborhood: { id: 'n-fidjrosse', name: 'Fidjrossè' }, budget_min: null, budget_max: '90000', desired_billing_frequency: 'monthly' }
 ]
 
+/* Demandes ouvertes (vitrine des propriétaires, #35) : critères variés pour essayer chaque filtre. Locataires fictifs. */
+const openRequest = (id, name, daysAgo, o) => ({
+  id, description: o.description, status: 'open', created_at: at(-daysAgo, 9), requester_display_name: name,
+  city_id: o.city?.[0] ?? null, city: o.city ? { id: o.city[0], name: o.city[1] } : null,
+  neighborhood_id: o.neighborhood?.[0] ?? null, neighborhood: o.neighborhood ? { id: o.neighborhood[0], name: o.neighborhood[1] } : null,
+  budget_min: o.min != null ? String(o.min) : null, budget_max: o.max != null ? String(o.max) : null,
+  min_bedrooms: o.bedrooms ?? null, unit_type_reference_id: o.unitType ?? null, desired_furnished_level: o.furnished ?? null,
+  desired_billing_frequency: o.frequency ?? null, move_in_date: null
+})
+const OPEN_REQUESTS = [
+  openRequest('hreq-open-1', 'Aline', 1, { description: 'Deux pièces calme pour un couple, près de Fidjrossè.', city: ['city-1', 'Cotonou'], neighborhood: ['city-1-n1', 'Fidjrossè'], min: 60000, max: 90000, bedrooms: 1, unitType: 'UNIT_TYPE-1', furnished: 'vide', frequency: 'monthly' }),
+  openRequest('hreq-open-2', 'Rodrigue', 3, { description: 'Studio meublé pour une mission de deux semaines.', city: ['city-1', 'Cotonou'], max: 25000, unitType: 'UNIT_TYPE-2', furnished: 'meuble', frequency: 'daily' }),
+  openRequest('hreq-open-3', 'Fatou', 6, { description: 'Maison 3 chambres avec cour pour une famille de cinq.', city: ['city-2', 'Abomey-Calavi'], neighborhood: ['city-2-n1', 'Godomey'], min: 120000, max: 180000, bedrooms: 3, frequency: 'monthly' }),
+  openRequest('hreq-open-4', 'Sèna', 9, { description: "Chambre-salon pas trop chère, je commence un nouveau travail à Akpakpa.", city: ['city-1', 'Cotonou'], neighborhood: ['city-1-n2', 'Akpakpa'], max: 45000, unitType: 'UNIT_TYPE-3', frequency: 'monthly' }),
+  openRequest('hreq-open-5', null, 14, { description: 'Je cherche un logement à Porto-Novo, peu importe le type.', city: ['city-3', 'Porto-Novo'] })
+]
+/* Propositions déjà envoyées par le propriétaire de test (#34) : la demande d'Aline porte le badge « Déjà proposé ». */
+const housingResponses = [
+  { id: 'hresp-1', housing_request_id: 'hreq-open-1', unit_id: 'unit-3', landlord_id: LANDLORD_ID, message: null, conversation_id: 'conv-hreq-open-1', created_at: at(-1, 11) }
+]
+
 const wallets = new Map(seed.accounts.map(a => [a.id, { ...(a.wallet ?? { total: 0, savings: 0 }) }]))
 const leases = seed.accounts.flatMap(a => (a.leases ?? []).map((l, i) => ({
   id: `lease-${a.id.slice(-1)}-${i + 1}`,
@@ -126,6 +147,9 @@ const leases = seed.accounts.flatMap(a => (a.leases ?? []).map((l, i) => ({
   contract_type: 'standard',
   billing_frequency: 'monthly',
   notice_period: 3,
+  renewal_intent: 'undecided',
+  renewal_intent_date: null,
+  planned_departure_date: null,
   signed_at_landlord: day(-2),
   signed_at_tenant: l.status === 'pending_signature' ? null : day(-1),
   entry_paid_at: l.status === 'active' ? day(-55) : null,
@@ -137,7 +161,7 @@ const leases = seed.accounts.flatMap(a => (a.leases ?? []).map((l, i) => ({
   // Un logement par bail : deux baux du même compte ne doivent pas se confondre dans « Mes démarches ».
   unit: { id: i === 0 ? 'unit-1' : `unit-1-${i + 1}`, name: l.unit ?? 'Appartement F3' },
   invoices: l.status === 'active'
-    ? [{ id: `inv-${a.id.slice(-1)}-1`, amount: `${l.rent}.00`, due_date: day(-3), status: 'pending' }, { id: `inv-${a.id.slice(-1)}-2`, amount: `${l.rent}.00`, due_date: day(27), status: 'pending' }]
+    ? [{ id: `inv-${a.id.slice(-1)}-0`, amount: `${l.rent}.00`, due_date: day(-33), status: 'paid', paid_at: at(-34, 9) }, { id: `inv-${a.id.slice(-1)}-1`, amount: `${l.rent}.00`, due_date: day(-3), status: 'pending' }, { id: `inv-${a.id.slice(-1)}-2`, amount: `${l.rent}.00`, due_date: day(27), status: 'pending' }]
     : []
 })))
 const GATEWAYS = [
@@ -405,11 +429,25 @@ createServer(async (req, res) => {
     return send(res, 200, names.map((name, i) => ({ id: `${url.searchParams.get('city_id')}-n${i + 1}`, name, city_id: url.searchParams.get('city_id') })))
   }
   if (req.method === 'GET' && path === '/property/search') {
-    const city = (url.searchParams.get('city') ?? '').toLowerCase()
-    const q = (url.searchParams.get('q') ?? '').toLowerCase()
-    const found = LISTINGS.filter(p => (!city || p.city.name.toLowerCase() === city) && (!q || `${p.name} ${p.units.map(u => u.name).join(' ')}`.toLowerCase().includes(q)))
-    const limit = Number(url.searchParams.get('limit') ?? 20)
-    return send(res, 200, { data: found.slice(0, limit), total: found.length, page: 1, limit, totalPages: 1 })
+    const sp = url.searchParams
+    const city = (sp.get('city') ?? '').toLowerCase()
+    const q = (sp.get('q') ?? '').toLowerCase()
+    // #13 : `rental_mode` ne garde que les unités qui ont un prix dans ce mode ; le budget et le tri par prix portent alors sur ce prix.
+    const mode = sp.get('rental_mode')
+    const priceOf = u => (mode === 'nightly' ? u.nightly_price : mode === 'monthly' ? u.monthly_price : Number(u.price))
+    const maxPrice = Number(sp.get('max_price')) || null
+    const found = LISTINGS
+      .filter(p => (!city || p.city.name.toLowerCase() === city) && (!q || `${p.name} ${p.units.map(u => u.name).join(' ')}`.toLowerCase().includes(q)))
+      .map(p => ({ ...p, units: p.units.filter(u => priceOf(u) != null && (maxPrice === null || priceOf(u) <= maxPrice)) }))
+      .filter(p => p.units.length)
+    const sort = sp.get('sort')
+    if (sort === 'price_asc' || sort === 'price_desc') {
+      const low = p => Math.min(...p.units.map(priceOf))
+      found.sort((a, b) => (sort === 'price_asc' ? low(a) - low(b) : low(b) - low(a)))
+    }
+    const limit = Number(sp.get('limit') ?? 20)
+    const page = Number(sp.get('page') ?? 1)
+    return send(res, 200, { data: found.slice((page - 1) * limit, page * limit), total: found.length, page, limit, totalPages: Math.max(1, Math.ceil(found.length / limit)) })
   }
   const propMatch = /^\/property\/([^/]+)$/.exec(path)
   const shown = propMatch && [...LISTINGS, ...LEASED].find(p => p.id === propMatch[1])
@@ -495,6 +533,54 @@ createServer(async (req, res) => {
     return send(res, 200, wd)
   }
   if (req.method === 'GET' && path === '/leases/my') return send(res, 200, leases.filter(l => l.tenant_id === account.id || l.landlord_id === account.id))
+  /* Export comptable (`GET /pdf/accounting`) : échéances du mois des baux du propriétaire connecté — aperçu, CSV, journal
+     SYSCOHADA (vente 411 / produit à l'échéance, encaissement 521 / 411 au paiement). Le PDF échoue exprès : repli sur l'aperçu. */
+  if (req.method === 'GET' && path === '/pdf/accounting') {
+    const month = url.searchParams.get('month') ?? ''
+    const fmt = url.searchParams.get('format') ?? 'pdf'
+    if (!/^\d{4}-\d{2}$/.test(month)) return send(res, 400, { message: 'Mois invalide (format AAAA-MM).' })
+    if (fmt === 'pdf') return send(res, 202, { pdf_job_id: `job-accounting-${month}` })
+    const rows = leases.filter(l => l.landlord_id === account.id).flatMap(l => (l.invoices ?? []).filter(i => i.due_date.startsWith(month)).map(i => ({ l, i })))
+    const paid = rows.filter(r => r.i.status === 'paid')
+    const unpaid = rows.filter(r => r.i.status !== 'paid')
+    const sum = list => list.reduce((t, r) => t + Number(r.i.amount), 0)
+    const rate = rows.length ? Math.round((sum(paid) / sum(rows)) * 100) : 0
+    const tenant = r => `${r.l.tenant.first_name} ${r.l.tenant.last_name}`
+    const raw = (type, text) => { res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'access-control-allow-origin': '*' }); res.end(text) }
+    if (fmt === 'csv') {
+      const line = r => [r.l.unit.name, r.l.property.name, tenant(r), r.i.due_date, r.i.paid_at?.slice(0, 10) ?? '', Number(r.i.amount)].join(',')
+      return raw('text/csv', [`Rapport comptable,${month}`, '', 'FACTURES PAYÉES', 'Logement,Bien,Locataire,Échéance,Payé le,Montant (XOF)', ...paid.map(line), '', 'FACTURES IMPAYÉES', 'Logement,Bien,Locataire,Échéance,Payé le,Montant (XOF)', ...unpaid.map(line), '', `Total perçu,${sum(paid)}`, `Total impayé,${sum(unpaid)}`, `Taux d'encaissement,${rate} %`].join('\n'))
+    }
+    if (fmt === 'syscohada') {
+      const revenue = url.searchParams.get('revenue_account') ?? '707300'
+      const out = ['Journal;Date;Compte;Libellé;Débit;Crédit']
+      for (const r of rows) {
+        const label = `Loyer ${r.l.unit.name} — ${tenant(r)}`
+        out.push(`VE;${r.i.due_date};411000;${label};${Number(r.i.amount)};`, `VE;${r.i.due_date};${revenue};${label};;${Number(r.i.amount)}`)
+        if (r.i.status === 'paid') out.push(`BQ;${r.i.paid_at.slice(0, 10)};521000;Encaissement ${label};${Number(r.i.amount)};`, `BQ;${r.i.paid_at.slice(0, 10)};411000;Encaissement ${label};;${Number(r.i.amount)}`)
+      }
+      return raw('text/csv', out.join('\n'))
+    }
+    const tr = r => `<tr><td>${r.l.unit.name}</td><td>${tenant(r)}</td><td>${r.i.due_date}</td><td style="text-align:right">${Number(r.i.amount).toLocaleString('fr-FR')} F</td></tr>`
+    return raw('text/html', `<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;padding:24px;color:#2b2a26"><h1 style="font-size:20px">Rapport comptable — ${month}</h1><p style="color:#777">Données de l'API factice locale.</p><h2 style="font-size:16px">Loyers payés</h2><table width="100%" cellpadding="6">${paid.map(tr).join('') || '<tr><td>Aucun</td></tr>'}</table><h2 style="font-size:16px">Loyers impayés</h2><table width="100%" cellpadding="6">${unpaid.map(tr).join('') || '<tr><td>Aucun</td></tr>'}</table><p><b>Total perçu :</b> ${sum(paid).toLocaleString('fr-FR')} F · <b>Total impayé :</b> ${sum(unpaid).toLocaleString('fr-FR')} F · <b>Taux d'encaissement :</b> ${rate} %</p></body>`)
+  }
+  if (req.method === 'GET' && /^\/pdf-jobs\/[^/]+$/.test(path)) return send(res, 200, { id: path.split('/').pop(), status: 'failed', error_message: 'API factice : pas de génération PDF.', download_url: null })
+  // Préavis (#59) : l'API enregistre la date de départ prévue (`planned_departure_date`) et l'efface si le préavis est annulé.
+  const noticeMatch = path.match(/^\/leases\/([^/]+)\/(give-notice|cancel-notice)$/)
+  if (noticeMatch && req.method === 'POST') {
+    const l = leases.find(x => x.id === noticeMatch[1] && x.tenant_id === account.id)
+    if (!l) return send(res, 404, { message: 'Bail introuvable.' })
+    if (noticeMatch[2] === 'give-notice') {
+      if (l.status !== 'active' || l.renewal_intent === 'leave') return send(res, 400, { message: 'Bail non actif, ou préavis déjà donné.' })
+      const departure = new Date()
+      departure.setMonth(departure.getMonth() + (l.notice_period ?? 3))
+      Object.assign(l, { renewal_intent: 'leave', renewal_intent_date: day(0), planned_departure_date: departure.toISOString().slice(0, 10) })
+    } else {
+      if (l.renewal_intent !== 'leave') return send(res, 400, { message: 'Bail non actif, ou aucun préavis en cours.' })
+      Object.assign(l, { renewal_intent: 'undecided', renewal_intent_date: null, planned_departure_date: null })
+    }
+    return send(res, 201, { id: l.id, renewal_intent: l.renewal_intent, renewal_intent_date: l.renewal_intent_date, planned_departure_date: l.planned_departure_date })
+  }
   if (req.method === 'GET' && path === '/payment/gateways') return send(res, 200, GATEWAYS)
   if (req.method === 'POST' && path === '/payment/checkout') {
     const g = GATEWAYS.find(x => x.id === body.gatewayId)
@@ -882,6 +968,33 @@ createServer(async (req, res) => {
   if (req.method === 'GET' && path === '/bookings/mine') {
     return send(res, 200, mine ? bookings.map(b => (b.status === 'pending_payment' ? { ...b, expires_at: new Date(Date.now() + 12 * 60000).toISOString() } : b)) : [])
   }
+  /* Vitrine des demandes (#35) : ville, quartier, type et fréquence en égalité stricte ; budget, chambres et ameublement
+     décrivent ce que le propriétaire propose — une demande qui ne précise pas le critère reste affichée. */
+  if (req.method === 'GET' && path === '/housing-requests/open') {
+    const sp = url.searchParams
+    const num = k => (sp.get(k) ? Number(sp.get(k)) : null)
+    const strict = (k, v) => !sp.get(k) || v === sp.get(k)
+    const minBudget = num('min_budget'), maxBudget = num('max_budget'), beds = num('min_bedrooms')
+    const found = OPEN_REQUESTS.filter(r =>
+      strict('city_id', r.city_id) && strict('neighborhood_id', r.neighborhood_id) && strict('unit_type_reference_id', r.unit_type_reference_id) &&
+      strict('desired_billing_frequency', r.desired_billing_frequency) &&
+      (minBudget === null || r.budget_max === null || Number(r.budget_max) >= minBudget) &&
+      (maxBudget === null || r.budget_min === null || Number(r.budget_min) <= maxBudget) &&
+      (beds === null || r.min_bedrooms === null || r.min_bedrooms <= beds) &&
+      (!sp.get('desired_furnished_level') || r.desired_furnished_level === null || r.desired_furnished_level === sp.get('desired_furnished_level')))
+    const limit = Number(sp.get('limit') ?? 20)
+    const page = Number(sp.get('page') ?? 1)
+    return send(res, 200, { data: found.slice((page - 1) * limit, page * limit), total: found.length, page, limit, totalPages: Math.max(1, Math.ceil(found.length / limit)) })
+  }
+  if (req.method === 'GET' && path === '/housing-requests/responses/mine') return send(res, 200, housingResponses.filter(r => r.landlord_id === account.id))
+  const respondMatch = path.match(/^\/housing-requests\/([^/]+)\/respond$/)
+  if (respondMatch && req.method === 'POST') {
+    if (!OPEN_REQUESTS.some(r => r.id === respondMatch[1])) return send(res, 404, { message: 'Demande introuvable.' })
+    if (housingResponses.some(r => r.housing_request_id === respondMatch[1] && r.unit_id === body.unit_id)) return send(res, 400, { message: 'Ce logement est déjà proposé pour cette demande.' })
+    const response = { id: `hresp-${housingResponses.length + 1}`, housing_request_id: respondMatch[1], unit_id: body.unit_id, landlord_id: account.id, message: body.message ?? null, conversation_id: `conv-${respondMatch[1]}`, created_at: new Date().toISOString() }
+    housingResponses.push(response)
+    return send(res, 201, response)
+  }
   if (req.method === 'GET' && path === '/housing-requests/my') return send(res, 200, mine ? housingRequests : [])
   // Messagerie vide pour les autres comptes : de quoi voir l'écran « Aucune conversation ». Le locataire de test garde son compteur de 3 non lus.
   if (req.method === 'GET' && path === '/messaging/conversations' && !mine) return send(res, 200, [])
@@ -935,7 +1048,7 @@ createServer(async (req, res) => {
       { id: 'wait-2', unit_id: 'unit-8', message: '', notified_at: null, created_at: at(-5, 17), unit: { id: 'unit-8', name: 'Duplex Haie Vive', price: '120000', unit_status: 'occupied', property_id: 'prop-1' } }
     ])
   }
-  if (req.method === 'GET' && (path === '/units/waitlist/mine' || path === '/kyc/documents/mine' || path === '/housing-requests/open' || path === '/team/memberships')) return send(res, 200, [])
+  if (req.method === 'GET' && (path === '/units/waitlist/mine' || path === '/kyc/documents/mine' || path === '/team/memberships')) return send(res, 200, [])
 
   console.log(`  404 ${req.method} ${path}`)
   console.log('  → route non simulée (404)')

@@ -218,7 +218,7 @@ async function toggleChannel(channel: NotificationChannel) {
 
     <!-- ===== Identité : résumé à gauche (fixe sur grand écran), formulaires à droite ===== -->
     <div v-if="tab === 'identite'" class="grid max-w-[680px] grid-cols-1 items-start gap-4.5 xl:max-w-[1100px] xl:grid-cols-[320px_minmax(0,1fr)]">
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5 xl:sticky xl:top-[94px]">
+      <section class="rounded-card bg-white shadow-soft p-5.5 xl:sticky xl:top-[94px]">
         <div class="flex flex-col items-center text-center">
           <div class="relative">
             <CoreAvatar :name="displayName" :avatar-url="currentUser?.avatar_url" :size="88" color="var(--color-green-700)" />
@@ -257,7 +257,7 @@ async function toggleChannel(channel: NotificationChannel) {
       <div class="flex min-w-0 flex-col gap-4.5">
         <LayoutAccountNameForm />
 
-        <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+        <section class="rounded-card bg-white shadow-soft p-5.5">
           <h2 class="m-0 text-[16px] font-bold">Modifier mon identité pro</h2>
           <p class="mb-4 mt-1 text-[15px] text-[var(--text-muted)]">Ces informations sont chiffrées et ne sont jamais réaffichées en clair. Ne remplissez que ce que vous voulez changer.</p>
           <p v-if="profileState === 'error'" class="mb-4 mt-0 text-[14px] font-semibold text-danger-fg">
@@ -277,7 +277,7 @@ async function toggleChannel(channel: NotificationChannel) {
     </div>
 
     <!-- ===== Vitrine ===== -->
-    <section v-else-if="tab === 'vitrine'" class="flex max-w-[680px] flex-wrap items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+    <section v-else-if="tab === 'vitrine'" class="flex max-w-[680px] flex-wrap items-center gap-4 rounded-card bg-white shadow-soft p-5.5">
       <span class="grid h-[46px] w-[46px] flex-none place-items-center rounded-pill bg-green-50 text-green-700"><Store class="h-5 w-5" :stroke-width="1.9" /></span>
       <div class="min-w-0 flex-[1_1_260px]">
         <h2 class="m-0 text-[16px] font-bold">Votre vitrine publique</h2>
@@ -290,7 +290,7 @@ async function toggleChannel(channel: NotificationChannel) {
 
     <!-- ===== Sécurité ===== -->
     <div v-else-if="tab === 'securite'" class="flex max-w-[680px] flex-col gap-4.5">
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="rounded-card bg-white shadow-soft p-5.5">
         <template v-if="pwStep === 'form'">
           <h2 class="m-0 text-[16px] font-bold">{{ currentUser?.has_password ? 'Changer mon mot de passe' : 'Créer un mot de passe' }}</h2>
           <p class="mb-4 mt-1 text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ currentUser?.has_password ? 'Saisissez votre mot de passe actuel, puis le nouveau.' : "Votre compte a été créé par code e-mail. Un mot de passe vous évite d'attendre un code à chaque connexion." }}</p>
@@ -331,7 +331,7 @@ async function toggleChannel(channel: NotificationChannel) {
     </div>
 
     <!-- ===== Vérification ===== -->
-    <section v-else-if="tab === 'verification'" class="max-w-[680px] rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+    <section v-else-if="tab === 'verification'" class="max-w-[680px] rounded-card bg-white shadow-soft p-5.5">
       <h2 class="m-0 text-[16px] font-bold">Statut de vérification</h2>
       <p class="mb-3 mt-1 text-[15px] text-[var(--text-muted)]">Publier ou modifier un bien, et demander un artisan, exigent une identité vérifiée.</p>
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sand-200 py-3">
@@ -362,7 +362,7 @@ async function toggleChannel(channel: NotificationChannel) {
     </section>
 
     <!-- ===== Notifications ===== -->
-    <section v-else class="max-w-[680px] rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+    <section v-else class="max-w-[680px] rounded-card bg-white shadow-soft p-5.5">
       <h2 class="m-0 text-[16px] font-bold">Canaux de notification</h2>
       <p class="mb-2 mt-1 text-[15px] text-[var(--text-muted)]">Chaque réglage s'applique tout de suite.</p>
       <div v-if="notifState === 'loading' || notifState === 'idle'" class="flex flex-col gap-2.5 pt-2">

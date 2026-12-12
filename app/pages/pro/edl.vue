@@ -203,7 +203,7 @@ function onSaved() {
       <p v-if="!shown.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[15px] text-[var(--text-muted)]">
         {{ tab === 'todo' ? 'Rien à faire pour l\'instant : tout est envoyé ou signé.' : tab === 'waiting' ? 'Aucun état des lieux en attente du locataire.' : 'Aucun état des lieux signé pour l\'instant.' }}
       </p>
-      <section v-else class="rounded-2xl border border-[var(--border-subtle)] bg-white px-5.5 py-2">
+      <section v-else class="rounded-card bg-white shadow-soft px-5.5 py-2">
         <div v-for="r in shown" :key="r.key" class="flex flex-wrap items-center gap-3 border-b border-sand-200 py-3.5 last:border-b-0">
           <div class="grid h-10 w-10 flex-none place-items-center rounded-md" :class="r.inventory?.status === 'signed' ? 'bg-ok-bg text-ok-fg' : r.inventory ? 'bg-warn-bg text-warn-fg' : 'bg-sand-200 text-[var(--text-secondary)]'">
             <DoorOpen v-if="r.type === 'exit'" class="h-4.5 w-4.5" :stroke-width="1.9" />

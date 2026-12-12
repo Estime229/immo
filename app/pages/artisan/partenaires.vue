@@ -117,7 +117,7 @@ function end(p: ArtisanPartnership) {
       </section>
 
       <!-- Partenariats actifs -->
-      <section class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section class="rounded-card bg-white shadow-soft p-5.5">
         <h2 class="m-0 text-[16px] font-bold">Partenaires actifs</h2>
         <div v-if="!active.length" class="flex flex-col items-center px-4 py-7 text-center">
           <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Handshake class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" /></div>
@@ -153,7 +153,7 @@ function end(p: ArtisanPartnership) {
       </section>
 
       <!-- Historique -->
-      <section v-if="past.length" class="rounded-2xl border border-[var(--border-subtle)] bg-white p-5.5">
+      <section v-if="past.length" class="rounded-card bg-white shadow-soft p-5.5">
         <h2 class="m-0 text-[16px] font-bold">Partenariats passés</h2>
         <div v-for="p in past" :key="p.id" class="flex flex-wrap items-center gap-3 border-b border-sand-200 py-3 last:border-b-0 last:pb-0">
           <CoreAvatar :name="managerName(p)" :avatar-url="p.manager?.avatar_url" :size="34" />
