@@ -77,7 +77,7 @@ export function isTabActive(path: string, tab: TabMatch, rootPaths: readonly str
 }
 
 /** Messagerie de chaque rôle. L'admin n'en a pas : l'onglet disparaît plutôt que de mener nulle part. */
-const MESSAGES_PATHS: Partial<Record<UserRole, string>> = {
+export const MESSAGES_PATHS: Partial<Record<UserRole, string>> = {
   tenant: '/locataire/messages',
   landlord: '/pro/messages',
   agent: '/pro/messages',

@@ -161,14 +161,12 @@ function openListing(l: (typeof listings.value)[number]) {
   if (l.virtual || !l.propertyId) return
   navigateTo(`/biens/${l.propertyId}?unit=${l.unitId}`)
 }
-function toLogin(action?: 'contact') {
-  const redirect = action ? router.resolve({ path: route.path, query: { ...route.query, action } }).fullPath : route.fullPath
-  return navigateTo({ path: '/connexion', query: { redirect } })
-}
+/** Sans compte : la fenêtre de connexion s'ouvre sur la vitrine, puis l'action reprend. */
+const { openAuth } = useAuthModal()
+const toggleFavorite = useFavoriteToggle()
 async function onFavorite(l: (typeof listings.value)[number]) {
   if (!l.propertyId) return
-  if (!currentUser.value) { await toLogin(); return }
-  await favorites.toggleProperty(l.propertyId)
+  await toggleFavorite(l.propertyId)
 }
 
 /* ---- Contacter le propriétaire (avant : lien vers le formulaire de contact de Bayo) ---- */
@@ -176,7 +174,10 @@ const isSelf = computed(() => !!currentUser.value && currentUser.value.id === ow
 const contactLoading = ref(false)
 const contactError = ref('')
 async function contactOwner() {
-  if (!currentUser.value) { await toLogin('contact'); return }
+  if (!currentUser.value) {
+    openAuth({ reason: 'écrire au propriétaire', initialRole: 'locataire', onSuccess: () => contactOwner() })
+    return
+  }
   // Une conversation porte sur un logement : celle du premier logement de la vitrine.
   const unitId = listings.value.find(l => !l.virtual)?.unitId
   if (!unitId) return

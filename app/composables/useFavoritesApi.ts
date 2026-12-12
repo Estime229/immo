@@ -87,3 +87,23 @@ export function usePropertyFavorites() {
 
   return { ids, ensureLoaded, isFavoriteProperty, isFavoriteUnit, toggleProperty }
 }
+
+/**
+ * Cœur d'une annonce : sans compte, ouvre la fenêtre de connexion (on reste sur la page), puis
+ * ajoute le logement — jamais retiré s'il était déjà en favori. Avant : renvoi vers /connexion.
+ */
+export function useFavoriteToggle() {
+  const favorites = usePropertyFavorites()
+  const { openAuth } = useAuthModal()
+  const { isAuthenticated } = useApiAuth()
+  return async function toggleFavorite(propertyId: string) {
+    if (isAuthenticated()) return favorites.toggleProperty(propertyId)
+    openAuth({
+      reason: 'garder ce logement dans vos favoris',
+      onSuccess: async () => {
+        if (!favorites.isFavoriteProperty(propertyId)) await favorites.toggleProperty(propertyId)
+      }
+    })
+    return false
+  }
+}

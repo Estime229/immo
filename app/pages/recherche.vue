@@ -12,6 +12,8 @@ const router = useRouter()
 const searchApi = usePropertySearchApi()
 const refData = useReferenceData()
 const favorites = usePropertyFavorites()
+/** Sans compte : fenêtre de connexion, puis ajout aux favoris. */
+const toggleFavorite = useFavoriteToggle()
 /** Dernière recherche d'un connecté : l'accueil propose de la reprendre (audit Airbnb F7). */
 const recent = useRecentActivity()
 onMounted(favorites.ensureLoaded)
@@ -439,8 +441,7 @@ function openListing(l: ListingCard) {
 }
 async function onFavorite(l: ListingCard) {
   if (!l.propertyId) return
-  const ok = await favorites.toggleProperty(l.propertyId)
-  if (!ok && !useApiAuth().isAuthenticated()) navigateTo({ path: '/connexion', query: { redirect: route.fullPath } })
+  await toggleFavorite(l.propertyId)
 }
 
 /* ---- Vue carte : vraie carte (Leaflet / OpenStreetMap) ----

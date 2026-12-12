@@ -11,6 +11,8 @@ const { photos, formatFcfaShort } = useProperties()
 const searchApi = usePropertySearchApi()
 const refData = useReferenceData()
 const favorites = usePropertyFavorites()
+/** Sans compte : fenêtre de connexion, puis ajout aux favoris. */
+const toggleFavorite = useFavoriteToggle()
 
 /* ---- Héros façon Veep : photos réelles inclinées autour du titre (purement décoratif) ---- */
 const HERO_PHOTOS = { left: photos[0], leftLow: photos[6], right: photos[2] }
@@ -262,8 +264,7 @@ function openListing(l: ListingCard) {
 }
 async function onFavorite(l: ListingCard) {
   if (!l.propertyId) return
-  const ok = await favorites.toggleProperty(l.propertyId)
-  if (!ok && !useApiAuth().isAuthenticated()) navigateTo({ path: '/connexion', query: { redirect: '/' } })
+  await toggleFavorite(l.propertyId)
 }
 
 /*

@@ -433,8 +433,37 @@ function returnPath(action: ListingAction) {
   }
   return router.resolve({ path: route.path, query: { ...route.query, ...query } }).fullPath
 }
+/*
+ * Sans compte, l'action ouvre la fenêtre de connexion : on reste sur l'annonce (logement, mode et
+ * dates gardés) et l'action reprend une fois connecté. Un compte tout juste créé pour candidater
+ * ou visiter se voit proposer la vérification d'identité, retour ici avec `?action=` ensuite.
+ */
+const { openAuth } = useAuthModal()
+const ACTION_REASON: Record<ListingAction, string> = {
+  reserver: 'réserver ce séjour',
+  visite: 'demander une visite',
+  contact: 'écrire au propriétaire',
+  candidater: 'déposer votre candidature'
+}
+/** Mêmes libellés que `requireVerified()` plus bas. */
+const VERIFIED_ACTION: Partial<Record<ListingAction, string>> = { visite: 'demander une visite', candidater: 'candidater à un logement' }
 function toLogin(action: ListingAction) {
-  return navigateTo({ path: '/connexion', query: { redirect: returnPath(action) } })
+  const verified = VERIFIED_ACTION[action]
+  openAuth({
+    reason: ACTION_REASON[action],
+    initialRole: 'locataire',
+    verifyFor: verified ? { action: verified, redirect: returnPath(action) } : undefined,
+    onSuccess: async () => {
+      await loadMyRequests()
+      runAction(action)
+    }
+  })
+}
+function runAction(action: ListingAction) {
+  if (action === 'reserver') submitBooking()
+  else if (action === 'visite') openVisitModal()
+  else if (action === 'contact') sendInquiry()
+  else openCandidature()
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -627,9 +656,9 @@ async function sendInquiry() {
 
 /* ---- Favoris ---- */
 const isFavorite = computed(() => favorites.isFavoriteProperty(propertyId))
+const toggleFavorite = useFavoriteToggle()
 async function onToggleFavorite() {
-  if (!currentUser.value) { navigateTo({ path: '/connexion', query: { redirect: route.fullPath } }); return }
-  await favorites.toggleProperty(propertyId)
+  await toggleFavorite(propertyId)
 }
 
 /* ---- Partage ---- */
@@ -699,8 +728,7 @@ watch(property, async p => {
 const similarLink = computed(() => (property.value?.city?.name ? `/recherche?city=${encodeURIComponent(property.value.city.name)}` : '/recherche'))
 async function onFavoriteSimilar(l: { propertyId: string | null }) {
   if (!l.propertyId) return
-  if (!currentUser.value) { navigateTo({ path: '/connexion', query: { redirect: route.fullPath } }); return }
-  await favorites.toggleProperty(l.propertyId)
+  await toggleFavorite(l.propertyId)
 }
 </script>
 

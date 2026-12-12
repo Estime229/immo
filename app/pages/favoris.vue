@@ -54,6 +54,8 @@ async function load() {
   }
 }
 onMounted(load)
+/** Fenêtre de connexion : on reste ici, et la liste se charge une fois connecté. */
+const { openAuth } = useAuthModal()
 
 /**
  * Prix et unité (« / nuit », « / mois ») de chaque logement, lus dans sa grille
@@ -167,8 +169,8 @@ function openListing(l: ListingCard) {
       title="Connectez-vous pour retrouver vos favoris"
       description="Vos favoris sont enregistrés sur votre compte : vous les retrouvez sur votre téléphone comme sur ordinateur."
       action-label="Se connecter ou créer un compte"
-      :to="{ path: '/connexion', query: { redirect: '/favoris' } }"
       suggest="cities"
+      @action="openAuth({ reason: 'retrouver vos favoris', onSuccess: load })"
     />
 
     <FeedbackAlertBanner v-else-if="state === 'error'" tone="danger">

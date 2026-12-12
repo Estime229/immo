@@ -41,6 +41,7 @@ useSeoMeta({
       <NuxtPage />
     </NuxtLayout>
     <LayoutVerificationGate />
+    <AuthModal />
     <LayoutCookieNotice />
   </div>
 </template>

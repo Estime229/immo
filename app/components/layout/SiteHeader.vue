@@ -95,8 +95,17 @@ function rateLine(r: { currency_code: string; rate_to_cfa: string }) {
   const symbol = r.currency_code === 'EUR' ? '€' : r.currency_code === 'USD' ? '$' : r.currency_code
   return `1 ${symbol} ≈ ${Number(r.rate_to_cfa).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} FCFA`
 }
-/** Retour à la page courante après la connexion (la fiche d'un logement, par exemple). */
-const loginLink = computed(() => (route.path === '/' || route.path === '/connexion' ? '/connexion' : { path: '/connexion', query: { redirect: route.fullPath } }))
+/**
+ * « Se connecter » ouvre la fenêtre de connexion : on reste sur la page en cours (l'île affiche
+ * ensuite « Mon espace »). Un nouveau propriétaire ou artisan, lui, rejoint son espace.
+ */
+const { openAuth } = useAuthModal()
+const NuxtLink = resolveComponent('NuxtLink')
+function login() {
+  closeMenu(false)
+  accountOpen.value = false
+  openAuth()
+}
 
 /*
  * Île de navigation (décembre 2026) : pour se démarquer de Veep, l'en-tête n'est plus une barre
@@ -201,10 +210,11 @@ watch(() => route.fullPath, () => {
       </div>
 
       <!-- Le seul bouton d'action : son texte s'efface au défilement, la flèche reste. -->
-      <NuxtLink
-        :to="auth.user.value ? spacePath : loginLink"
+      <component
+        :is="auth.user.value ? NuxtLink : 'button'"
+        v-bind="auth.user.value ? { to: spacePath } : { type: 'button', onClick: login }"
         :aria-label="ctaLabel"
-        class="ml-3 flex h-[46px] flex-none items-center rounded-pill bg-clay-100 p-1.5 text-green-950 transition-colors duration-[var(--duration-base)] hover:bg-[#f9e6c4]"
+        class="ml-3 flex h-[46px] flex-none cursor-pointer items-center rounded-pill bg-clay-100 p-1.5 text-green-950 transition-colors duration-[var(--duration-base)] hover:bg-[#f9e6c4]"
       >
         <LayoutIslandSlot :show="!scrolled">
           <span class="pl-3 pr-3 text-[15px] font-bold">{{ ctaLabel }}</span>
@@ -212,7 +222,7 @@ watch(() => route.fullPath, () => {
         <span class="grid h-[34px] w-[34px] place-items-center rounded-pill bg-clay-500 text-white" aria-hidden="true">
           <ArrowUpRight class="h-[18px] w-[18px]" :stroke-width="2.2" />
         </span>
-      </NuxtLink>
+      </component>
 
       <!-- Menu complet (rubriques, favoris, messages, langue, contact, changement d'espace…) -->
       <button
@@ -342,10 +352,10 @@ watch(() => route.fullPath, () => {
                 </button>
               </template>
               <template v-else>
-                <NuxtLink :to="loginLink" class="mb-1 flex items-center justify-between rounded-2xl bg-clay-100 px-4 py-3.5 text-green-950 transition-colors hover:bg-[#f9e6c4]" @click="closeMenu(false)">
+                <button type="button" class="mb-1 flex w-full cursor-pointer items-center justify-between rounded-2xl bg-clay-100 px-4 py-3.5 text-left text-green-950 transition-colors hover:bg-[#f9e6c4]" @click="login">
                   <span class="text-[15.5px] font-bold">Se connecter ou s'inscrire</span>
                   <ArrowRight class="h-[18px] w-[18px]" :stroke-width="1.9" aria-hidden="true" />
-                </NuxtLink>
+                </button>
                 <NuxtLink to="/favoris" class="flex items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-white/85 transition-colors hover:bg-white/[.08] hover:text-white" @click="closeMenu(false)">
                   <Heart class="h-[18px] w-[22px] flex-none text-white/55" :stroke-width="1.9" />
                   <span class="text-[15.5px] font-semibold">Mes favoris{{ favoriteCount ? ` (${favoriteCount})` : '' }}</span>
@@ -413,9 +423,9 @@ watch(() => route.fullPath, () => {
         </div>
       </template>
     </template>
-    <NuxtLink v-else :to="loginLink" class="flex items-center justify-center rounded-pill bg-[image:var(--action-primary)] py-3.5 text-[16px] font-bold text-white shadow-action transition-transform active:scale-[.98]">
+    <button v-else type="button" class="flex w-full items-center justify-center rounded-pill bg-[image:var(--action-primary)] py-3.5 text-[16px] font-bold text-white shadow-action transition-transform active:scale-[.98]" @click="login">
       Se connecter ou s'inscrire
-    </NuxtLink>
+    </button>
 
     <div class="mt-4 overflow-hidden rounded-2xl bg-white shadow-hairline">
       <button type="button" class="flex w-full items-center gap-3.5 border-b border-[var(--border-subtle)] px-4 py-3.5 text-left" @click="accountOpen = false; openLang()">

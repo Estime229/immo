@@ -1,4 +1,13 @@
-import type { AuthUser } from '../types/auth'
+import type { AuthUser, UserRole } from '../types/auth'
+
+/**
+ * Fin du parcours de connexion (page /connexion ou fenêtre de connexion) : un compte existant
+ * vient de se connecter, ou un compte vient d'être créé avec ce rôle. La suite (redirection,
+ * action reprise sur la page) appartient à l'appelant.
+ */
+export type AuthResult =
+  | { kind: 'signed-in'; user: AuthUser }
+  | { kind: 'created'; role: UserRole }
 
 /**
  * Que faire une fois l'utilisateur authentifié et son profil (GET /auth/me)
