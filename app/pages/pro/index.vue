@@ -29,7 +29,7 @@ onMounted(load)
 const { canAct, requireVerified } = useVerification()
 const isNewAccount = computed(() => !!stats.value && stats.value.totalProperties === 0)
 const guideSteps = computed<GuideStep[]>(() => [
-  { key: 'kyc', title: 'Vérifier mon identité', text: "Une pièce d'identité suffit pour publier et louer.", to: verificationLink('/pro'), cta: 'Vérifier', done: canAct.value },
+  { key: 'kyc', title: 'Vérifier mon identité', text: "Une pièce d'identité et un justificatif, comme un titre de propriété, pour publier et louer.", to: verificationLink('/pro'), cta: 'Vérifier', done: canAct.value },
   { key: 'unit', title: 'Publier une annonce', text: 'Le type de logement, la ville, le prix et 5 photos.', to: '/pro/biens/ajouter', cta: 'Publier', done: (stats.value?.totalUnits ?? 0) > 0 },
   { key: 'lease', title: 'Conclure un premier bail', text: 'Depuis une candidature ou en créant le bail vous-même.', to: '/pro/baux', cta: 'Mes locations', done: (stats.value?.activeLeases ?? 0) > 0 }
 ])
@@ -126,7 +126,7 @@ const topBiens = computed(() => {
           </span>
           <div class="min-w-0 flex-1">
             <p class="m-0 text-[15px] font-bold">1. Vérifier mon identité</p>
-            <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">{{ canAct ? 'Identité vérifiée.' : "Une pièce d'identité suffit ; la validation prend généralement moins de 24 h." }}</p>
+            <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">{{ canAct ? 'Identité vérifiée.' : "Une pièce d'identité et un justificatif : titre de propriété, RCCM ou facture SBEE." }}</p>
           </div>
           <NuxtLink v-if="!canAct" :to="verificationLink('/pro')" class="inline-flex items-center gap-1.5 rounded-pill bg-[image:var(--action-primary)] px-4 py-[9px] text-[14px] font-bold text-white shadow-action">
             Vérifier mon identité <ArrowRight class="h-4 w-4" :stroke-width="1.9" />

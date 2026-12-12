@@ -62,7 +62,7 @@ const guideReady = computed(() => [leasesBlock.state.value, bookingsBlock.state.
 const guideSteps = computed<GuideStep[]>(() => {
   const activity = bookingsBlock.items.value.length + housingRequestsBlock.items.value.length + leasesBlock.leases.value.length
   return [
-    { key: 'kyc', title: 'Vérifier mon identité', text: "Une pièce d'identité suffit pour visiter, candidater et réserver.", to: verificationLink('/locataire'), cta: 'Vérifier', done: identityVerified.value },
+    { key: 'kyc', title: 'Vérifier mon identité', text: "Une pièce d'identité suffit pour demander une visite et candidater. Pas besoin pour réserver un séjour.", to: verificationLink('/locataire'), cta: 'Vérifier', done: identityVerified.value },
     { key: 'search', title: 'Trouver un logement', text: 'Cherchez, visitez, puis candidatez ou réservez.', to: '/recherche', cta: 'Chercher', done: activity > 0 },
     { key: 'lease', title: 'Signer mon bail', text: "Le bail et l'état des lieux se signent dans l'application.", to: '/locataire/bail', cta: 'Ma location', done: leasesBlock.leases.value.length > 0 }
   ]

@@ -15,13 +15,23 @@ definePageMeta({ layout: 'blank' })
  * non vérifiable sans un vrai retour FedaPay. Plusieurs noms plausibles sont
  * tentés ; si aucun ne correspond, message explicite plutôt qu'un échec silencieux.
  *
- * Le paiement en mode redirect est une recharge lancée depuis la fenêtre de paiement de
- * l'espace locataire, qui a ouvert FedaPay dans un nouvel onglet : la page ne sait pas
- * pour quoi la recharge était faite (loyer, réservation), elle propose donc de revenir à
- * l'onglet d'origine, où « J'ai terminé le paiement » attend, ou d'ouvrir l'espace.
+ * Le paiement en mode redirect est une recharge lancée depuis une fenêtre de paiement
+ * (loyer, séjour, ou recharge de l'espace pro), qui a ouvert FedaPay dans un nouvel onglet :
+ * la page ne sait pas pour quoi la recharge était faite, elle propose donc de revenir à
+ * l'onglet d'origine, où la confirmation s'affiche d'elle-même, ou d'ouvrir le portefeuille.
  */
 const route = useRoute()
 const paymentApi = usePaymentApi()
+/** Recharge faite depuis l'espace pro : pas de loyer ni de séjour à proposer. */
+const authUser = useAuthUser()
+const isPro = computed(() => ['landlord', 'agent', 'agency'].includes(authUser.value?.role ?? ''))
+const walletPath = computed(() => (isPro.value ? '/pro/wallet' : '/locataire/wallet'))
+/** Accord avec « XX FCFA crédités » (pluriel) ou « Le montant est crédité » (singulier). */
+function usageText(plural: boolean) {
+  return isPro.value
+    ? 'pour payer vos interventions d\'artisans'
+    : `${plural ? 'réservés' : 'réservé'} au logement, pour payer un loyer ou un séjour`
+}
 const { accessToken } = useApiAuth()
 
 type State = 'verifying' | 'success' | 'pending' | 'error' | 'session' | 'unknown'
@@ -107,26 +117,26 @@ const amountLabel = computed(() => (amount.value ? formatFcfa(amount.value) : ''
         <h1 class="mb-0 mt-4 font-display text-[22px] font-bold tracking-[-.02em]">Recharge confirmée</h1>
         <p class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
           <template v-if="alreadyCredited">Ce paiement avait déjà été confirmé : rien n'a été crédité une seconde fois.</template>
-          <template v-else-if="amountLabel"><span class="font-mono font-bold text-green-900">{{ amountLabel }}</span> crédités sur votre portefeuille et réservés au logement, pour payer un loyer ou un séjour.</template>
-          <template v-else>Le montant est crédité sur votre portefeuille et réservé au logement, pour payer un loyer ou un séjour.</template>
+          <template v-else-if="amountLabel"><span class="font-mono font-bold text-green-900">{{ amountLabel }}</span> crédités sur votre portefeuille, {{ usageText(true) }}.</template>
+          <template v-else>Le montant est crédité sur votre portefeuille, {{ usageText(false) }}.</template>
         </p>
 
         <div class="mt-5 rounded-md border border-info-border bg-info-bg px-3.5 py-3 text-left text-[14px] leading-[1.55] text-info-fg-deep">
-          Vous aviez lancé ce paiement depuis un autre onglet Bayo ? Revenez-y et touchez «&nbsp;J'ai terminé le paiement&nbsp;» : votre loyer ou votre séjour vous y attend.
+          Vous aviez lancé ce paiement depuis un autre onglet Bayo ? Revenez-y : la confirmation s'y affiche d'elle-même et vous reprenez là où vous en étiez.
         </div>
 
         <div class="mt-5 flex flex-col gap-2.5">
           <template v-if="hasOpener && !closeFailed">
             <CoreButton full-width @click="closeTab">Revenir à l'onglet du paiement</CoreButton>
-            <NuxtLink to="/locataire/wallet" class="rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900">Voir mon portefeuille ici</NuxtLink>
+            <NuxtLink :to="walletPath" class="rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900">Voir mon portefeuille ici</NuxtLink>
           </template>
           <template v-else>
             <p v-if="closeFailed" class="m-0 text-[14px] text-[var(--text-muted)]">Le navigateur n'a pas fermé cet onglet : fermez-le vous-même, ou continuez ici.</p>
-            <NuxtLink to="/locataire/wallet" class="flex items-center justify-center gap-1.5 rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">
+            <NuxtLink :to="walletPath" class="flex items-center justify-center gap-1.5 rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">
               Voir mon portefeuille<ArrowRight class="h-4 w-4" :stroke-width="1.9" />
             </NuxtLink>
           </template>
-          <div class="flex flex-wrap justify-center gap-x-4 gap-y-1.5 pt-1">
+          <div v-if="!isPro" class="flex flex-wrap justify-center gap-x-4 gap-y-1.5 pt-1">
             <NuxtLink to="/locataire/bail" class="text-[14px] font-bold text-green-700">Payer mon loyer</NuxtLink>
             <NuxtLink to="/locataire/reservations" class="text-[14px] font-bold text-green-700">Mes séjours</NuxtLink>
           </div>
@@ -168,7 +178,7 @@ const amountLabel = computed(() => (amount.value ? formatFcfa(amount.value) : ''
         </p>
         <div class="mt-5 flex flex-col gap-2.5">
           <CoreButton v-if="state === 'error'" full-width @click="verify"><span class="inline-flex items-center gap-1.5"><RefreshCw class="h-4 w-4" :stroke-width="1.9" />Réessayer la vérification</span></CoreButton>
-          <NuxtLink v-else to="/locataire/wallet" class="flex items-center justify-center gap-1.5 rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">
+          <NuxtLink v-else :to="walletPath" class="flex items-center justify-center gap-1.5 rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">
             Voir mon portefeuille<ArrowRight class="h-4 w-4" :stroke-width="1.9" />
           </NuxtLink>
           <NuxtLink :to="supportLink" class="rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900">Signaler un problème de paiement</NuxtLink>

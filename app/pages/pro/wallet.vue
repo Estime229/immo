@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDownToLine } from '@lucide/vue'
+import { ArrowDownToLine, Plus } from '@lucide/vue'
 import { walletBreakdown, walletBreakdownLine } from '~/utils/wallet'
 
 definePageMeta({ layout: 'pro' })
@@ -11,7 +11,12 @@ const authUser = useAuthUser()
 const history = ref<{ load: () => Promise<void>; failed: boolean } | null>(null)
 onMounted(wallet.ensureLoaded)
 onMounted(() => useWalletBadge().markAllSeen())
-watch(modal, (v, prev) => { if (prev === 'retrait' && v === '') history.value?.load() })
+// Un retrait ou une recharge change l'historique : relu à la fermeture.
+watch(modal, (v, prev) => { if ((prev === 'retrait' || prev === 'recharge') && v === '') history.value?.load() })
+function openRecharge() {
+  useProRechargeContext().value = null
+  modal.value = 'recharge'
+}
 
 /**
  * Part réservée au logement (balance_savings, une PARTIE du solde) : même présentation que le
@@ -47,11 +52,16 @@ function retryAll() {
         <p class="m-0 text-[13px] font-bold uppercase tracking-label text-white/[.62]">Solde disponible</p>
         <p class="mb-0 mt-3 font-mono text-[34px] font-bold tracking-[-.02em]">{{ formatFcfa(wallet.balanceTotal.value) }}</p>
         <p v-if="showSavings && splitLine" class="mb-0 mt-1.5 text-[14px] font-semibold text-white/85">{{ splitLine }}</p>
-        <p class="mb-0 mt-2.5 text-[15px] leading-[1.55] text-white/75">Alimenté par vos loyers et séjours encaissés. Retirable vers Mobile Money (MTN ou Moov).</p>
+        <p class="mb-0 mt-2.5 text-[15px] leading-[1.55] text-white/75">Alimenté par vos loyers et séjours encaissés. Retirable vers Mobile Money (MTN ou Moov), rechargeable pour payer vos interventions d'artisans.</p>
         <p v-if="withdrawals.pending.value" class="mb-0 mt-1.5 text-[14px] font-semibold text-white/90"><span class="font-mono">{{ formatFcfa(Number(withdrawals.pending.value.amount)) }}</span> en cours de retrait, déjà déduits de ce solde.</p>
-        <button type="button" class="mt-4.5 inline-flex items-center gap-1.5 rounded-pill bg-white px-5 py-3 text-[15px] font-bold text-green-900" @click="modal = 'retrait'">
-          <ArrowDownToLine class="h-4 w-4" :stroke-width="1.9" />Retirer
-        </button>
+        <div class="mt-4.5 flex flex-wrap gap-2.5">
+          <button type="button" class="inline-flex items-center gap-1.5 rounded-pill bg-white px-5 py-3 text-[15px] font-bold text-green-900" @click="modal = 'retrait'">
+            <ArrowDownToLine class="h-4 w-4" :stroke-width="1.9" />Retirer
+          </button>
+          <button type="button" class="inline-flex items-center gap-1.5 rounded-pill bg-white/10 px-5 py-3 text-[15px] font-bold text-white ring-1 ring-white/25 hover:bg-white/[.16]" @click="openRecharge">
+            <Plus class="h-4 w-4" :stroke-width="2.2" />Recharger
+          </button>
+        </div>
       </section>
     </div>
 

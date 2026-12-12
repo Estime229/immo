@@ -59,7 +59,7 @@ export function useMobileMoneyCheckout() {
   /** Le navigateur a bloqué l'ouverture de la page de paiement : on affiche un lien à toucher. */
   const popupBlocked = ref(false)
   const checking = ref(false)
-  /** Démontage du composant : plus aucun sondage. */
+  /** Démontage du composant : plus aucun sondage, définitivement. */
   let cancelled = false
   /** Chaque paiement lancé a son numéro : un ancien sondage s'arrête dès qu'un autre démarre ou qu'on revient au choix. */
   let runId = 0
@@ -158,8 +158,16 @@ export function useMobileMoneyCheckout() {
     popupBlocked.value = false
   }
 
-  function cancel() { cancelled = true }
-  onUnmounted(cancel)
+  /**
+   * Arrête le sondage en cours (fenêtre fermée). Avant : un drapeau jamais remis à zéro, si bien
+   * qu'après une fermeture tout paiement suivant dans la même fenêtre restait sur « Vérification… »
+   * (le paiement partait, mais plus aucune confirmation n'était demandée).
+   */
+  function cancel() { runId++ }
+  onUnmounted(() => {
+    cancelled = true
+    runId++
+  })
 
   const busy = computed(() => step.value === 'waiting' || step.value === 'redirect')
 

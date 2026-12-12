@@ -5,7 +5,7 @@ import type { MobileTab } from '~/utils/mobileNav'
 import { groupBadge, TENANT_GROUPS, tenantGroupOf, type TenantGroup } from '~/utils/tenantNav'
 
 const route = useRoute()
-const { leases, activeLeaseId, activeLease, ensureLoaded, selectLease: selectTenantLease } = useTenantLeases()
+const { leases, state: leasesState, activeLeaseId, activeLease, ensureLoaded, selectLease: selectTenantLease } = useTenantLeases()
 onMounted(ensureLoaded)
 
 const currentUser = useAuthUser()
@@ -122,8 +122,15 @@ const MOBILE_SHORTCUTS = [
   { key: 'wallet', label: 'Solde', icon: 'wallet' },
   { key: 'messages', label: 'Messages', icon: 'message' }
 ] as const
+/**
+ * Sans aucun bail, « Location » menait à une page vide : l'onglet devient « Démarches » (visites,
+ * candidatures, séjours). Tant que les baux ne sont pas chargés, on garde « Location ».
+ */
+const DEMARCHES_SHORTCUT = { key: 'demarches', label: 'Démarches', icon: 'list' } as const
+const noLease = computed(() => leasesState.value === 'empty' || (leasesState.value === 'success' && !leases.value.length))
 const mobileTabs = computed<MobileTab[]>(() => {
-  const tabs: MobileTab[] = MOBILE_SHORTCUTS.map(t => ({ ...t, to: NAV_ITEMS.find(n => n.key === t.key)!.to, active: !drawerOpen.value && currentKey.value === t.key, badge: navCount(t) || undefined }))
+  const shortcuts = MOBILE_SHORTCUTS.map(t => (t.key === 'bail' && noLease.value ? DEMARCHES_SHORTCUT : t))
+  const tabs: MobileTab[] = shortcuts.map(t => ({ ...t, to: NAV_ITEMS.find(n => n.key === t.key)!.to, active: !drawerOpen.value && currentKey.value === t.key, badge: navCount(t) || undefined }))
   tabs.push({ key: 'menu', label: 'Menu', icon: 'menu', active: drawerOpen.value || !tabs.some(t => t.active) })
   return tabs
 })

@@ -207,6 +207,9 @@ const listingOf = (id, name, city, neighborhood, photos, units) => ({
   city: { id: city[0], name: city[1] }, neighborhood: { id: neighborhood[0], name: neighborhood[1] },
   owner: { id: LANDLORD_ID, first_name: 'Koffi', last_name: 'Proprietaire', avatar_url: null }
 })
+/** Biens créés par l'assistant pendant la session de la maquette (perdus au redémarrage). */
+const DRAFTS = new Map()
+let uploadCount = 0
 const LISTINGS = [
   listingOf('prop-7', 'Résidence Océane', ['city-1', 'Cotonou'], ['city-1-n1', 'Fidjrossè'], [1, 2, 3], [listingUnit('unit-7', 'prop-7', 'Studio vue mer', { nightly: 20000, surface: 28, bedrooms: 0, description: 'Studio meublé à deux pas de la plage.' })]),
   listingOf('prop-3', 'Résidence Lumière', ['city-1', 'Cotonou'], ['city-1-n3', 'Cadjèhoun'], [2, 3, 1], [listingUnit('unit-3', 'prop-3', 'Appartement 2 pièces', { monthly: 85000, surface: 55, bedrooms: 1, caution: 2, advance: 1, description: 'Deux pièces lumineux, compteur individuel.' })]),
@@ -450,8 +453,15 @@ createServer(async (req, res) => {
     return send(res, 200, { data: found.slice((page - 1) * limit, page * limit), total: found.length, page, limit, totalPages: Math.max(1, Math.ceil(found.length / limit)) })
   }
   const propMatch = /^\/property\/([^/]+)$/.exec(path)
-  const shown = propMatch && [...LISTINGS, ...LEASED].find(p => p.id === propMatch[1])
+  const shown = propMatch && ([...LISTINGS, ...LEASED].find(p => p.id === propMatch[1]) ?? DRAFTS.get(propMatch[1]))
   if (req.method === 'GET' && shown) return send(res, 200, shown)
+  if (req.method === 'PATCH' && shown && DRAFTS.has(shown.id) && session?.account.id === shown.owner_id) {
+    const { images, ...rest } = body
+    Object.assign(shown, rest)
+    // Comme l'API : les lignes média sont recréées (nouveaux id).
+    if (Array.isArray(images)) shown.media = images.map((m, i) => ({ id: `m-${shown.id}-${i + 1}-${Date.now()}`, url: m.url, type: 'image', rank: m.rank, is_primary: !!m.is_primary }))
+    return send(res, 200, shown)
+  }
   if (req.method === 'PATCH' && shown && session?.account.id === LANDLORD_ID) {
     if ('agent_id' in body) shown.agent_id = body.agent_id
     console.log('  → bien modifié :', shown.name, JSON.stringify(body))
@@ -495,6 +505,13 @@ createServer(async (req, res) => {
 
   if (path === '/auth/me') return send(res, 200, userOf(account, role))
   if (path === '/auth/roles') return send(res, 200, { roles: account.roles, active_role: role })
+  /* Ajout d'un rôle (idempotent, comme l'API) : « Publier mon bien » depuis un compte locataire. */
+  if (req.method === 'POST' && path === '/user/roles') {
+    if (!['tenant', 'landlord', 'agent', 'artisan'].includes(body.role)) return send(res, 400, { message: 'Données invalides' })
+    if (!account.roles.includes(body.role)) account.roles.push(body.role)
+    console.log('  → rôle ajouté :', account.email, body.role)
+    return send(res, 201, { roles: account.roles, active_role: role })
+  }
   if (req.method === 'POST' && path === '/auth/switch-role') {
     if (!account.roles.includes(body.role)) return send(res, 403, { message: 'Rôle non attribué à ce compte.' })
     return send(res, 200, { ...tokens(account, body.role), active_role: body.role })
@@ -938,7 +955,22 @@ createServer(async (req, res) => {
   }
   if (req.method === 'POST' && path === '/property') {
     console.log('  → bien créé :', JSON.stringify({ name: body.name, building_type: body.building_type, city_id: body.city_id }))
-    return send(res, 201, { id: `prop-new-${Date.now()}`, ...body, media: [], units: [] })
+    // Gardé en mémoire : l'assistant de création le relit après un rechargement (`?id=`).
+    const draft = { id: `prop-new-${Date.now()}`, owner_id: account.id, address: null, neighborhood_id: null, gps_latitude: null, gps_longitude: null, description: {}, status: 'active', is_publicly_listed: true, ...body, media: [], units: [] }
+    DRAFTS.set(draft.id, draft)
+    return send(res, 201, draft)
+  }
+  /* Photos de l'assistant : l'envoi rend une des photos de démonstration, puis le média est rattaché au bien créé. */
+  if (req.method === 'POST' && path === '/property/upload-image') {
+    uploadCount += 1
+    return send(res, 201, { url: PHOTO(((uploadCount - 1) % 3) + 1) })
+  }
+  if (req.method === 'POST' && path === '/property/media') {
+    const draft = DRAFTS.get(body.property_id)
+    if (!draft) return send(res, 404, { message: 'Bien introuvable.' })
+    const media = { id: `m-${draft.id}-${draft.media.length + 1}-${Date.now()}`, url: body.url, type: 'image', rank: body.rank ?? draft.media.length + 1, is_primary: !!body.is_primary }
+    draft.media.push(media)
+    return send(res, 201, media)
   }
   /* Tableau de bord pro : chiffres plausibles pour le propriétaire de test (un compte sans bien voit des zéros). */
   if (req.method === 'GET' && (path === '/property/landlord/stats' || path === '/property/landlord/stats/advanced')) {

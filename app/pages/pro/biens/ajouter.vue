@@ -66,6 +66,82 @@ const propertyId = ref<string | null>(null)
 const step1Error = ref('')
 const step1Loading = ref(false)
 
+/* ---- Reprise après un rechargement (`?id=`) ---- */
+const route = useRoute()
+const router = useRouter()
+/** Étape où l'assistant a repris le bien (message affiché tant qu'on y reste). Un rechargement ne recrée plus de doublon ni ne perd les photos. */
+const resumedAt = ref<number | null>(null)
+const resumeError = ref('')
+/**
+ * Prix, type et nom du logement ne sont enregistrés qu'à la mise en ligne (le logement est créé à la
+ * dernière étape) : gardés dans la session de l'onglet pour survivre à un rechargement.
+ */
+function draftKey(id: string) {
+  return `bayo-ajouter-${id}`
+}
+interface UnitDraft { step: number; rentalChoice: RentalChoice; monthlyPrice: string; nightlyPrice: string; unitTypeId: string; unitName: string }
+/** Pendant la reprise, les champs se remplissent un à un : ne pas écraser le brouillon avec un état partiel. */
+let restoring = false
+function saveUnitDraft() {
+  if (!import.meta.client || !propertyId.value || restoring) return
+  const draft: UnitDraft = { step: step.value, rentalChoice: rentalChoice.value, monthlyPrice: monthlyPrice.value, nightlyPrice: nightlyPrice.value, unitTypeId: unitTypeId.value, unitName: unitName.value }
+  try { sessionStorage.setItem(draftKey(propertyId.value), JSON.stringify(draft)) } catch { /* stockage plein ou refusé : la reprise repartira de l'étape 1 */ }
+}
+function readUnitDraft(id: string): UnitDraft | null {
+  try {
+    const raw = sessionStorage.getItem(draftKey(id))
+    return raw ? JSON.parse(raw) as UnitDraft : null
+  } catch {
+    return null
+  }
+}
+async function resumeDraft() {
+  const id = typeof route.query.id === 'string' ? route.query.id : ''
+  if (!id) return
+  const draft = readUnitDraft(id)
+  restoring = true
+  try {
+    const p = await searchApi.fetchById(id)
+    // Logement déjà créé : l'assistant est allé au bout, la suite se fait depuis la fiche.
+    if (p.units?.length) {
+      await navigateTo({ path: '/pro/biens/fiche', query: { id } }, { replace: true })
+      return
+    }
+    propertyId.value = p.id
+    name.value = p.name ?? ''
+    buildingType.value = p.building_type || buildingType.value
+    address.value = p.address ?? ''
+    description.value = p.description?.fr ?? ''
+    onVitrine.value = p.is_publicly_listed
+    characteristics.value = Object.fromEntries(Object.entries(p.characteristics ?? {}).filter(([, v]) => v === true)) as Record<string, boolean>
+    if (p.gps_latitude && p.gps_longitude) {
+      gps.value = { lat: Number(p.gps_latitude), lng: Number(p.gps_longitude) }
+      gpsSaved.value = true
+    }
+    if (p.city_id) {
+      cityId.value = p.city_id
+      await nextTick() // laisse `watch(cityId)` vider le quartier avant de le remettre
+      neighborhoodId.value = p.neighborhood_id ?? ''
+    }
+    photos.value = [...p.media].sort((x, y) => Number(!!y.is_primary) - Number(!!x.is_primary)).map(m => ({ id: m.id, url: m.url, is_primary: !!m.is_primary }))
+    if (draft) {
+      rentalChoice.value = draft.rentalChoice
+      monthlyPrice.value = draft.monthlyPrice
+      nightlyPrice.value = draft.nightlyPrice
+      unitTypeId.value = draft.unitTypeId || unitTypeId.value
+      unitName.value = draft.unitName
+      step.value = Math.min(Math.max(draft.step, 1), STEP_LABELS.length)
+    }
+    resumedAt.value = step.value
+  } catch {
+    resumeError.value = "Le bien commencé n'a pas pu être rechargé : il reste dans vos biens, d'où vous pourrez le compléter."
+  } finally {
+    // Après le passage des observateurs déclenchés par la reprise.
+    await nextTick()
+    restoring = false
+  }
+}
+
 /* ---- Référentiels ---- */
 const propertyTypes = ref<{ code: string; label: string }[]>([])
 const cities = ref<{ id: string; name: string }[]>([])
@@ -91,6 +167,7 @@ onMounted(async () => {
   buildingType.value ||= propertyTypes.value[0]?.code ?? ''
   cityId.value ||= cities.value[0]?.id ?? ''
   unitTypeId.value ||= unitTypes.value[0]?.id ?? ''
+  await resumeDraft()
   refsReady.value = true
 })
 const cityName = computed(() => cities.value.find(c => c.id === cityId.value)?.name ?? null)
@@ -134,6 +211,8 @@ async function submitStep1() {
     } else {
       const created = await propertiesApi.create(propertyPayload())
       propertyId.value = created.id
+      // Un rechargement reprend ce bien au lieu d'en créer un second (`resumeDraft`).
+      await router.replace({ query: { ...route.query, id: created.id } })
     }
     if (gps.value) gpsSaved.value = true
     step.value = 2
@@ -148,27 +227,42 @@ async function submitStep1() {
 const photos = ref<{ id: string; url: string; is_primary: boolean }[]>([])
 const uploading = ref(false)
 const uploadError = ref('')
-async function addPhoto(e: Event) {
+/** Envoi en cours : « 2 / 5 » quand plusieurs photos sont choisies d'un coup. */
+const uploadProgress = ref<{ done: number; total: number } | null>(null)
+/** Plusieurs photos d'un coup, envoyées une par une : une photo refusée n'arrête pas les autres. */
+async function addPhotos(e: Event) {
   const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file || !propertyId.value) return
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  const id = propertyId.value
+  if (!files.length || !id) return
   uploading.value = true
   uploadError.value = ''
-  try {
-    const ready = await prepareUpload(file)
-    if (ready.error !== null) {
-      uploadError.value = ready.error
-      return
+  uploadProgress.value = { done: 0, total: files.length }
+  const errors: string[] = []
+  for (const file of files) {
+    try {
+      const ready = await prepareUpload(file)
+      if (ready.error !== null) {
+        errors.push(ready.error)
+        continue
+      }
+      const uploaded = await propertiesApi.uploadImage(ready.file)
+      const media = await propertiesApi.addMedia(id, uploaded.url, { isPrimary: photos.value.length === 0, rank: photos.value.length + 1 })
+      photos.value.push({ id: media.id, url: uploaded.url, is_primary: photos.value.length === 0 })
+    } catch (e2) {
+      errors.push(formatError(e2, "L'envoi a échoué."))
+    } finally {
+      uploadProgress.value = { done: uploadProgress.value.done + 1, total: files.length }
     }
-    const uploaded = await propertiesApi.uploadImage(ready.file)
-    const media = await propertiesApi.addMedia(propertyId.value, uploaded.url, { isPrimary: photos.value.length === 0, rank: photos.value.length + 1 })
-    photos.value.push({ id: media.id, url: uploaded.url, is_primary: photos.value.length === 0 })
-  } catch (e2) {
-    uploadError.value = formatError(e2, "L'envoi a échoué.")
-  } finally {
-    uploading.value = false
-    input.value = ''
   }
+  if (errors.length) {
+    uploadError.value = files.length === 1
+      ? errors[0]!
+      : `${errors.length === 1 ? 'Une photo n\'a' : `${errors.length} photos n'ont`} pas pu être ajoutée${errors.length > 1 ? 's' : ''} : ${errors[0]}`
+  }
+  uploading.value = false
+  uploadProgress.value = null
 }
 /** Retirer une photo se confirme sur place (5 au minimum pour publier). */
 const confirmPhotoId = ref<string | null>(null)
@@ -314,6 +408,7 @@ async function submitUnit() {
     return
   }
   if (pricingWarning.value) return
+  try { sessionStorage.removeItem(draftKey(propertyId.value)) } catch { /* sans effet */ }
   await navigateTo({ path: '/pro/biens/fiche', query: { id: propertyId.value, created: '1' } })
 }
 
@@ -328,6 +423,7 @@ function prev() {
   showStepError.value = false
   step.value = Math.max(1, step.value - 1)
 }
+watch([step, rentalChoice, monthlyPrice, nightlyPrice, unitTypeId, unitName, propertyId], saveUnitDraft)
 const nextLabel = computed(() => {
   if (step.value === 1) return step1Loading.value ? 'Enregistrement…' : 'Continuer'
   if (step.value === 3) return finalLoading.value ? 'Mise en ligne…' : 'Mettre en ligne'
@@ -407,6 +503,12 @@ const summary = computed(() => {
       <section class="rounded-card bg-white shadow-soft p-5.5">
         <h2 class="m-0 hidden text-[16px] font-bold lg:block">{{ STEP_LABELS[step - 1] }}</h2>
         <p class="mb-5 mt-0 text-[15px] text-[var(--text-muted)] lg:mt-1">{{ hint }}</p>
+        <p v-if="resumedAt === step" class="mb-4 mt-0 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[14px] leading-[1.5] text-info-fg-deep">
+          Vous reprenez le bien commencé : ses informations et ses photos sont conservées.
+        </p>
+        <p v-else-if="resumeError" class="mb-4 mt-0 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] leading-[1.5] text-warn-fg-deep" role="alert">
+          {{ resumeError }} <NuxtLink to="/pro/biens" class="font-bold underline">Mes biens</NuxtLink>
+        </p>
 
         <div v-if="step === 1" class="flex flex-col gap-4">
           <p v-if="step1Error" class="m-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ step1Error }}</p>
@@ -505,10 +607,13 @@ const summary = computed(() => {
             <Check v-if="photos.length >= MIN_PHOTOS" class="h-4 w-4" :stroke-width="2.2" /><span class="font-mono">{{ photos.length }} / {{ MIN_PHOTOS }}</span> photos
           </p>
           <label class="block cursor-pointer rounded-lg border-[1.5px] border-dashed border-[var(--border-default)] bg-[var(--surface-page)] p-7 text-center hover:border-green-600">
-            <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" :disabled="uploading" @change="addPhoto">
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" :disabled="uploading" @change="addPhotos">
             <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><ImagePlus class="h-5 w-5" :stroke-width="1.9" /></span>
-            <p class="mb-0 mt-3 text-[15px] font-bold">{{ uploading ? 'Envoi en cours…' : 'Ajouter une photo' }}</p>
-            <p class="mb-0 mt-1.5 text-[14px] text-[var(--text-muted)]">JPG, PNG ou WebP · les photos lourdes sont réduites automatiquement · une à la fois</p>
+            <p class="mb-0 mt-3 text-[15px] font-bold">
+              <template v-if="uploadProgress && uploadProgress.total > 1">Envoi des photos… <span class="font-mono">{{ Math.min(uploadProgress.done + 1, uploadProgress.total) }} / {{ uploadProgress.total }}</span></template>
+              <template v-else>{{ uploading ? 'Envoi en cours…' : 'Ajouter des photos' }}</template>
+            </p>
+            <p class="mb-0 mt-1.5 text-[14px] text-[var(--text-muted)]">JPG, PNG ou WebP · plusieurs à la fois · les photos lourdes sont réduites automatiquement</p>
           </label>
           <p v-if="uploadError" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ uploadError }}</p>
           <div v-if="photos.length" class="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">

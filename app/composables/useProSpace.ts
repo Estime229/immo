@@ -124,7 +124,15 @@ export function useProTenantCounts() {
 }
 
 export function useProModal() {
-  return useState<'' | 'retrait' | 'invite' | 'unite' | 'promo' | 'artisanReq' | 'payerIntervention'>('proModal', () => '')
+  return useState<'' | 'retrait' | 'recharge' | 'invite' | 'unite' | 'promo' | 'artisanReq' | 'payerIntervention'>('proModal', () => '')
+}
+
+/**
+ * Recharge ouverte depuis le paiement d'une intervention : montant manquant proposé, puis retour
+ * au paiement une fois la recharge confirmée. `null` : recharge libre depuis le portefeuille.
+ */
+export function useProRechargeContext() {
+  return useState<{ missing: number } | null>('proRechargeContext', () => null)
 }
 
 /** Demande d'intervention (`ArtisanRequestSummary.id`) ciblée par la modale de paiement — même motif que `useArtisanModalTarget()`. */

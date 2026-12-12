@@ -40,6 +40,8 @@ const missionName = computed(() => {
   const r = snapshot.value
   return r ? `${tradeLabel(r.trade_reference_id)} — ${r.unit?.name ?? 'Logement'}` : ''
 })
+/** Sans retenue, l'API clôture la demande dès la fin des travaux : pas de fenêtre de signalement. */
+const closedNow = computed(() => result.value?.status === 'closed')
 const warrantyEnd = computed(() => (result.value?.warranty_expires_at
   ? frDate(result.value.warranty_expires_at, { day: 'numeric', month: 'long', year: 'numeric' })
   : null))
@@ -84,10 +86,15 @@ function seeMission() {
         </p>
       </div>
       <p class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">
-        Ne le faites qu'une fois le travail fini : la garantie convenue démarre maintenant.
-        <template v-if="retained > 0">La part retenue vous sera versée à son terme, sauf si le {{ requesterNoun }} signale un problème d'ici là.</template>
-        <template v-else>Le {{ requesterNoun }} peut signaler un problème jusqu'à la fin de la garantie.</template>
-        Il pourra laisser un avis une fois la demande clôturée.
+        <template v-if="retained > 0">
+          Ne le faites qu'une fois le travail fini : la garantie convenue démarre maintenant.
+          La part retenue vous sera versée à son terme, sauf si le {{ requesterNoun }} signale un problème d'ici là.
+          Il pourra laisser un avis une fois la demande clôturée.
+        </template>
+        <template v-else>
+          Ne le faites qu'une fois le travail fini : sans retenue, la demande est clôturée dès votre confirmation.
+          Le {{ requesterNoun }} pourra alors laisser un avis.
+        </template>
       </p>
       <p v-if="errorMessage" class="mb-0 mt-3.5 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
     </template>
@@ -96,13 +103,17 @@ function seeMission() {
       <div class="mx-auto grid h-[46px] w-[46px] animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-50 text-green-700">
         <CircleCheck class="h-6 w-6" :stroke-width="1.9" />
       </div>
-      <p v-if="warrantyEnd" class="mx-auto mb-0 mt-3.5 max-w-[360px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
+      <p v-if="warrantyEnd && !closedNow" class="mx-auto mb-0 mt-3.5 max-w-[360px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
         Garantie jusqu'au <strong class="font-mono text-[var(--text-primary)]">{{ warrantyEnd }}</strong>. D'ici là, le {{ requesterNoun }} peut signaler un problème<template v-if="retained > 0"> ; sans signalement, les <span class="font-mono">{{ formatFcfa(retained) }}</span> retenus vous sont versés à cette date</template>.
       </p>
       <p v-else class="mx-auto mb-0 mt-3.5 max-w-[360px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
-        Aucune période de garantie n'a été convenue : l'intervention est terminée.
+        <template v-if="closedNow">Sans retenue, la demande est clôturée : l'intervention est terminée.</template>
+        <template v-else>Aucune période de garantie n'a été convenue : l'intervention est terminée.</template>
       </p>
-      <p class="mx-auto mb-0 mt-2 max-w-[360px] text-[13px] text-[var(--text-faint)]">Le {{ requesterNoun }} pourra laisser un avis une fois la demande clôturée.</p>
+      <p class="mx-auto mb-0 mt-2 max-w-[360px] text-[13px] text-[var(--text-faint)]">
+        <template v-if="closedNow">Le {{ requesterNoun }} peut maintenant laisser un avis.</template>
+        <template v-else>Le {{ requesterNoun }} pourra laisser un avis une fois la demande clôturée.</template>
+      </p>
     </div>
 
     <template #footer>

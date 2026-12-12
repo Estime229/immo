@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BedDouble, ChevronDown, Droplets, House, LoaderCircle, MapPin, RefreshCw, Search, SearchX, SlidersHorizontal, Wallet, X, Zap } from '@lucide/vue'
+import { BedDouble, ChevronDown, Droplets, House, LoaderCircle, MapPin, Megaphone, RefreshCw, Search, SearchX, SlidersHorizontal, Wallet, X, Zap } from '@lucide/vue'
 import type { PropertySearchFilters, PropertySearchResult } from '~/types/property'
 import { flattenSearchResults, type ListingCard } from '~/utils/propertyListing'
 import { approximateArea, resolveLocation, type MapMarker } from '~/utils/geo'
@@ -701,26 +701,38 @@ function onMapSelect(id: string) {
     </FeedbackAlertBanner>
 
     <!-- Rien pour ces critères : les effacer, ou essayer une autre ville (la recherche en cours n'est pas reproposée). -->
-    <FeedbackEmptyState
-      v-else-if="status === 'emptyFiltered'"
-      :icon="SearchX"
-      title="Aucun logement pour ces critères"
-      :description="emptyHint"
-      action-label="Effacer tous les critères"
-      action-tone="secondary"
-      suggest="cities"
-      @action="clearAll"
-    />
-
-    <FeedbackEmptyState
-      v-else-if="status === 'empty'"
-      :icon="House"
-      title="Aucun logement n'est en ligne pour le moment"
-      description="Vous êtes propriétaire ? Publiez votre logement : il apparaîtra dans cette recherche dès sa mise en ligne."
-      action-label="Publier un logement"
-      to="/louer"
-      action-tone="secondary"
-    />
+    <template v-else-if="status === 'emptyFiltered' || status === 'empty'">
+      <FeedbackEmptyState
+        v-if="status === 'emptyFiltered'"
+        :icon="SearchX"
+        title="Aucun logement pour ces critères"
+        :description="emptyHint"
+        action-label="Effacer tous les critères"
+        action-tone="secondary"
+        suggest="cities"
+        @action="clearAll"
+      />
+      <FeedbackEmptyState
+        v-else
+        :icon="House"
+        title="Aucun logement n'est en ligne pour le moment"
+        description="Vous êtes propriétaire ? Publiez votre logement : il apparaîtra dans cette recherche dès sa mise en ligne."
+        action-label="Publier un logement"
+        to="/louer"
+        action-tone="secondary"
+      />
+      <!-- Rien ne correspond : dire aux propriétaires ce qu'on cherche plutôt que repartir les mains vides. -->
+      <div class="mt-4 flex flex-col items-start gap-3.5 rounded-card bg-tile-sand p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3">
+          <Megaphone class="mt-0.5 h-5 w-5 flex-none text-tile-sand-ink" :stroke-width="1.9" aria-hidden="true" />
+          <div>
+            <p class="m-0 text-[16px] font-bold text-[var(--text-primary)]">Dites aux propriétaires ce que vous cherchez</p>
+            <p class="mb-0 mt-1 text-[15px] leading-[1.5] text-[var(--text-muted)]">Publiez une demande de logement : ceux qui ont un bien qui vous correspond vous répondent.</p>
+          </div>
+        </div>
+        <NuxtLink :to="{ path: '/locataire/demandes', query: { nouvelle: '1' } }" class="inline-flex min-h-11 flex-none items-center justify-center rounded-pill bg-green-900 px-5 text-[15px] font-bold text-white hover:bg-green-800">Publier une demande</NuxtLink>
+      </div>
+    </template>
 
     <template v-else>
       <!-- Carte : en tête et avec la liste en bandeau horizontal sous lg ; à droite, collante, sur grand écran. -->

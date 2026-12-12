@@ -9,7 +9,7 @@ import { roleHomePath } from '~/utils/roleRoutes'
 
 export type NavIconName =
   | 'search' | 'heart' | 'plus' | 'message' | 'user' | 'menu' | 'grid'
-  | 'key' | 'wallet' | 'building' | 'inbox' | 'wrench' | 'calendar' | 'receipt'
+  | 'key' | 'wallet' | 'building' | 'inbox' | 'wrench' | 'calendar' | 'receipt' | 'list'
 
 export interface MobileTab {
   key: string

@@ -281,6 +281,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
     <LayoutMobileTabBar :items="mobileTabs" @select="drawerOpen = !drawerOpen" />
 
     <ProRetraitModal />
+    <ProRechargeModal />
     <ProPromoModal />
     <ProArtisanReqModal />
     <ProPayInterventionModal />

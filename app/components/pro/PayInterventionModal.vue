@@ -78,6 +78,14 @@ const immediateAmount = computed(() => price.value - retainedAmount.value)
 const balanceKnown = computed(() => wallet.state.value === 'success')
 const balanceAfter = computed(() => wallet.balanceTotal.value - price.value)
 const insufficientBalance = computed(() => balanceKnown.value && price.value > wallet.balanceTotal.value)
+const missingAmount = computed(() => Math.max(price.value - wallet.balanceTotal.value, 0))
+
+/** Solde trop court : recharger le manque, puis la recharge ramène ici (`ProRechargeModal`). */
+const rechargeContext = useProRechargeContext()
+function goRecharge() {
+  rechargeContext.value = { missing: missingAmount.value }
+  modal.value = 'recharge'
+}
 
 const modalTitle = computed(() => (step.value === 'done' ? 'Paiement effectué' : "Payer l'intervention"))
 
@@ -131,7 +139,7 @@ async function submit() {
       </div>
       <p v-if="!balanceKnown" class="mb-0 mt-1.5 px-1 text-[13px] text-[var(--text-faint)]">Votre solde sera vérifié au moment du paiement.</p>
       <p v-if="insufficientBalance" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">
-        Il manque <span class="font-mono">{{ formatFcfa(price - wallet.balanceTotal.value) }}</span> sur votre solde pour payer. <NuxtLink to="/pro/wallet" class="font-bold underline" @click="close">Voir mon portefeuille</NuxtLink>
+        Il manque <span class="font-mono">{{ formatFcfa(missingAmount) }}</span> sur votre solde pour payer.
       </p>
       <p v-if="submitError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ submitError }}</p>
     </template>
@@ -146,7 +154,8 @@ async function submit() {
     <template v-if="step === 'confirm' || step === 'done'" #footer>
       <div v-if="step === 'confirm'" class="flex flex-wrap justify-end gap-2.5">
         <CoreButton tone="secondary" :disabled="submitting" @click="close">Annuler</CoreButton>
-        <CoreButton :disabled="insufficientBalance || submitting" @click="submit">{{ submitting ? 'Paiement…' : `Payer ${formatFcfa(price)}` }}</CoreButton>
+        <CoreButton v-if="insufficientBalance" @click="goRecharge">Recharger {{ formatFcfa(missingAmount) }}</CoreButton>
+        <CoreButton v-else :disabled="submitting" @click="submit">{{ submitting ? 'Paiement…' : `Payer ${formatFcfa(price)}` }}</CoreButton>
       </div>
       <CoreButton v-else full-width @click="close">Terminé</CoreButton>
     </template>

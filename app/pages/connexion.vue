@@ -65,8 +65,32 @@ function handleOutcome(outcome: SessionOutcome) {
     return
   }
   if (outcome.kind === 'ok' || outcome.kind === 'restricted') {
+    if (wantedRole === 'bailleur' && !NON_SWITCH_ROLES.includes(outcome.user.role)) {
+      void openLandlordSpace()
+      return
+    }
     // Redirige selon le rôle réel renvoyé par l'API — jamais le rôle choisi localement à l'étape signup.
     navigateTo(safeRedirect(route.query.redirect) ?? roleHomePath(outcome.user.role))
+  }
+}
+
+/**
+ * Venu de « Publier mon bien » (`?role=bailleur`) avec un compte existant, locataire ou artisan :
+ * avant, il atterrissait dans son espace sans moyen de publier. Même bascule que /louer
+ * (`POST /user/roles`, idempotent, puis `POST /auth/switch-role`). En cas d'échec, /louer
+ * propose la même bascule avec son bouton.
+ */
+const NON_SWITCH_ROLES = ['landlord', 'agent', 'agency', 'admin']
+async function openLandlordSpace() {
+  loading.value = true
+  try {
+    await auth.addRole('landlord')
+    await auth.switchRole('landlord')
+    await navigateTo(safeRedirect(route.query.redirect) ?? '/pro')
+  } catch {
+    await navigateTo('/louer')
+  } finally {
+    loading.value = false
   }
 }
 

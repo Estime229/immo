@@ -57,9 +57,9 @@ const ratingTile = computed(() => {
 /* ---- Parcours « Bien démarrer » : chaque étape se coche d'après les données réelles ---- */
 const guideReady = computed(() => artisan.state.value === 'success' && mineSettled.value)
 const guideSteps = computed<GuideStep[]>(() => [
-  { key: 'kyc', title: 'Vérifier mon identité', text: "Une pièce d'identité suffit pour candidater aux interventions.", to: verificationLink('/artisan'), cta: 'Vérifier', done: identityVerified.value },
+  { key: 'kyc', title: 'Vérifier mon identité', text: "Une pièce d'identité et un justificatif, comme une attestation d'assurance : un profil vérifié rassure les propriétaires.", to: verificationLink('/artisan'), cta: 'Vérifier', done: identityVerified.value },
   { key: 'trade', title: 'Choisir mon métier', text: 'Il sert à vous montrer les demandes de votre domaine.', to: '/artisan/profil', cta: 'Mon profil', done: !!artisan.tradeId.value },
-  { key: 'offer', title: 'Répondre à une première demande', text: 'Proposez votre prix, votre garantie et vos dates.', to: '/artisan/missions', cta: 'Les demandes', done: mineBlock.items.value.length > 0 },
+  { key: 'offer', title: 'Répondre à une première demande', text: 'Proposez votre prix et votre garantie.', to: '/artisan/missions', cta: 'Les demandes', done: mineBlock.items.value.length > 0 },
   { key: 'done', title: 'Terminer une première intervention', text: "Le paiement est versé à la fin, selon la retenue de garantie de l'offre.", to: '/artisan/missions', cta: 'Mes interventions', done: completed.value.length > 0 }
 ])
 

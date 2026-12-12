@@ -7,13 +7,23 @@ import { frDate } from '~/utils/dates'
 definePageMeta({ layout: 'locataire' })
 
 const route = useRoute()
+const router = useRouter()
 const housingRequestsApi = useHousingRequestsApi()
 const block = useFetchBlock(() => housingRequestsApi.fetchMine())
 /** `?request=<id>` ouvre directement la demande (lien des notifications « Un propriétaire a répondu » et du tableau de bord). */
 onMounted(async () => {
+  openCreateFromQuery()
   await block.load()
   openFromQuery()
 })
+/** `?nouvelle=1` (recherche sans résultat) ouvre directement le formulaire, une seule fois. */
+function openCreateFromQuery() {
+  if (route.query.nouvelle !== '1') return
+  showCreate.value = true
+  const query = { ...route.query }
+  delete query.nouvelle
+  void router.replace({ query })
+}
 watch(() => route.query.request, async () => {
   await block.load()
   openFromQuery()

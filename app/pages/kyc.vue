@@ -321,7 +321,7 @@ const WHY: Record<UserRole, string> = {
   // Retraits : non bloqués par l'API (retrait d'un compte non vérifié → contrôle du solde, constaté le 2026-09-28).
   locataire: 'Sans vérification, vous pouvez parcourir les annonces et réserver un séjour, mais pas demander de visite ni candidater à un logement.',
   bailleur: 'Sans vérification, vous ne pouvez ni publier ou modifier un bien, ni demander un artisan. Les locataires voient le badge «\u00a0Vérifié\u00a0» sur vos annonces.',
-  artisan: 'Sans vérification, vos certifications n\'apparaissent pas sur votre vitrine, et les propriétaires ne voient pas le badge «\u00a0Vérifié\u00a0».'
+  artisan: 'Sans vérification, vous pouvez déjà répondre aux demandes d\'intervention ; un profil vérifié rassure les propriétaires qui vous choisissent.'
 }
 const DOCS_SUBTITLE: Record<UserRole, string> = {
   locataire: 'Ils rassurent les propriétaires sur votre capacité à payer le loyer.',
@@ -335,13 +335,13 @@ const DOCS_SUBTITLE: Record<UserRole, string> = {
 const DONE_TEXT: Record<UserRole, string> = {
   locataire: 'L\'équipe Bayo examine votre dossier. La demande de visite et la candidature à un logement s\'ouvriront dès sa validation ; en attendant, vous pouvez parcourir les annonces et réserver un séjour.',
   bailleur: 'L\'équipe Bayo examine votre dossier. Dès sa validation, vous pourrez publier et modifier vos biens, et demander un artisan.',
-  artisan: 'L\'équipe Bayo examine votre dossier. Une fois validées, vos certifications s\'afficheront sur votre vitrine avec le badge «\u00a0Vérifié\u00a0».'
+  artisan: 'L\'équipe Bayo examine votre dossier. En attendant, vous pouvez déjà répondre aux demandes d\'intervention.'
 }
 const DONE_CTA: Record<UserRole, string> = { locataire: 'Aller à mon espace locataire', bailleur: 'Aller à mon espace pro', artisan: 'Aller à mon espace artisan' }
 const NEXT_STEPS: Record<UserRole, string[]> = {
   locataire: ['Examen de votre dossier par l\'équipe Bayo', 'Dès la validation : demandez une visite ou déposez une candidature', 'Signez votre bail et payez depuis votre portefeuille'],
   bailleur: ['Examen de votre dossier par l\'équipe Bayo', 'Dès la validation : publiez votre premier bien et ses logements', 'Recevez des candidatures et retenez vos locataires'],
-  artisan: ['Examen de votre dossier par l\'équipe Bayo', 'Complétez votre vitrine et vos zones d\'intervention', 'Répondez aux demandes et faites vos premières offres']
+  artisan: ['Examen de votre dossier par l\'équipe Bayo', 'Choisissez votre métier dans votre profil', 'Répondez aux demandes et faites vos premières offres']
 }
 const introTitle = computed(() => (isVerified.value ? 'Votre compte est vérifié' : isRejected.value ? 'Votre vérification doit être reprise' : inReview.value ? 'Vérification en cours' : 'Vérifiez votre compte'))
 const introText = computed(() => {

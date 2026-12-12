@@ -37,6 +37,11 @@ defineProps<{ name: NavIconName; size?: number }>()
       <path d="M6.6 18.5a6 6 0 0 1 10.8 0" />
     </template>
     <path v-else-if="name === 'menu'" d="M4.5 7h15M4.5 12h15M4.5 17h15" />
+    <template v-else-if="name === 'list'">
+      <path d="m3.5 7 2 2 4-4" />
+      <path d="m3.5 17 2 2 4-4" />
+      <path d="M13 6.5h7.5M13 12h7.5M13 17.5h7.5" />
+    </template>
     <template v-else-if="name === 'grid'">
       <rect x="4" y="4" width="6.5" height="8" rx="1.5" />
       <rect x="13.5" y="4" width="6.5" height="4.5" rx="1.5" />
