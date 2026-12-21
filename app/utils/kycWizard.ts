@@ -80,8 +80,8 @@ export const ROLE_DOCS: Record<KycRole, DocOption[]> = {
     { type: 'guarantor_id', label: 'Pièce du garant', description: 'Si une personne se porte garante de votre loyer.', recommended: false }
   ],
   bailleur: [
-    { type: 'title_deed', label: 'Titre de propriété', description: 'Un par bien mis en location : titre foncier, acte de vente, attestation de détention…', recommended: true },
-    { type: 'rccm_certificate', label: 'Certificat RCCM', description: 'Si vous louez au nom d\'une entreprise ou d\'une agence.', recommended: false },
+    { type: 'title_deed', label: 'Preuve de propriété', description: 'Un par bien mis en location : titre foncier ou certificat de propriété foncière, acte ou convention de vente, attestation de détention, ou facture SBEE ou SONEB du bien à votre nom. Vous gérez le bien pour quelqu\'un ? Son mandat ou sa procuration.', recommended: true },
+    { type: 'rccm_certificate', label: 'Certificat RCCM', description: 'Si vous louez au nom d\'une société.', recommended: false },
     { type: 'proof_of_address', label: 'Justificatif de domicile', description: 'Facture SBEE ou SONEB de moins de 3 mois.', recommended: false }
   ],
   artisan: [
@@ -94,13 +94,30 @@ export const ROLE_DOCS: Record<KycRole, DocOption[]> = {
 /* ---- Coordonnées ---- */
 export interface CoordForm { fullName: string; company: string; ifu: string; rccm: string }
 
-export function coordErrors(f: CoordForm, opts: { business: boolean; nameSaved: boolean }): Partial<Record<keyof CoordForm, string>> {
+/**
+ * Le propriétaire loue « en son nom » (par défaut : aucun champ d'entreprise) ou « au nom d'une
+ * société » (décision produit du 21/12/2026). Avant, tout propriétaire voyait raison sociale, IFU
+ * et RCCM, même pour louer une chambre, et croyait qu'il fallait une entreprise.
+ */
+export type LandlordIdentity = 'personne' | 'societe'
+
+/** Déjà enregistrés (l'API ne les renvoie que masqués) : pas besoin de les ressaisir. */
+export interface SavedCompany { company?: boolean; ifu?: boolean; rccm?: boolean }
+
+/**
+ * `business` : le propriétaire a choisi « au nom d'une société ». La raison sociale, l'IFU et le
+ * RCCM deviennent alors obligatoires (sauf déjà enregistrés), et l'IFU et le RCCM doivent avoir
+ * le bon format.
+ */
+export function coordErrors(f: CoordForm, opts: { business: boolean; nameSaved: boolean; saved?: SavedCompany }): Partial<Record<keyof CoordForm, string>> {
   const e: Partial<Record<keyof CoordForm, string>> = {}
   if (!f.fullName.trim() && !opts.nameSaved) e.fullName = 'Indiquez votre nom tel qu\'il figure sur votre pièce d\'identité.'
   if (opts.business) {
-    const ifu = validateIfu(f.ifu)
+    const saved = opts.saved ?? {}
+    if (!f.company.trim() && !saved.company) e.company = 'Indiquez le nom de la société.'
+    const ifu = f.ifu.trim() ? validateIfu(f.ifu) : saved.ifu ? null : 'Indiquez l\'IFU de la société.'
     if (ifu) e.ifu = ifu
-    const rccm = validateRccm(f.rccm)
+    const rccm = f.rccm.trim() ? validateRccm(f.rccm) : saved.rccm ? null : 'Indiquez le RCCM de la société.'
     if (rccm) e.rccm = rccm
   }
   return e
@@ -120,10 +137,21 @@ export interface WizardState {
 
 /**
  * Profils pour lesquels les justificatifs sont facultatifs (audit « utilisateur le moins instruit », #5).
- * Le propriétaire (titre de propriété) et l'artisan (assurance) en gardent au moins un obligatoire.
+ * Le propriétaire les a rejoints le 21/12/2026 (décision produit) : sa pièce d'identité suffit, et la
+ * preuve de propriété devient facultative (elle donnera un badge « Bien vérifié », BACKEND-ISSUES #110).
+ * L'artisan garde au moins un justificatif obligatoire (son assurance).
  */
 export function docsOptionalFor(role: KycRole): boolean {
-  return role === 'locataire'
+  return role === 'locataire' || role === 'bailleur'
+}
+
+/**
+ * Dossier déposé, donc « en cours d'examen » : la pièce d'identité, plus un justificatif quand le
+ * profil en exige un (artisan). Avant le 21/12/2026, un justificatif était exigé pour tous : un
+ * locataire qui n'avait déposé que sa pièce (ce que le parcours lui permet) restait « à faire ».
+ */
+export function isDossierSubmitted(s: { idCardOnFile: boolean; docCount: number; role: KycRole }): boolean {
+  return s.idCardOnFile && (docsOptionalFor(s.role) || s.docCount > 0)
 }
 
 /** Pourquoi « Suivant » est inactif (null : on peut continuer). */

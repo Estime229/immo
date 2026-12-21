@@ -5,6 +5,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { deriveHoldCountdown } from '~/utils/bookingHold'
 import { frDate } from '~/utils/dates'
+import { stageAllows, verificationGateCopy, verificationLink } from '~/utils/kycStatus'
 
 const props = defineProps<{ booking: BookingSummary }>()
 /** `paid` seulement sur un vrai paiement ; `changed` quand la réservation n'est plus payable (dates prises → annulée par l'API, ou délai dépassé). */
@@ -12,6 +13,17 @@ const emit = defineEmits<{ close: []; paid: []; changed: [] }>()
 
 const route = useRoute()
 const bookingsApi = useBookingsApi()
+
+/**
+ * Payer un séjour demande une pièce d'identité déposée, même pas encore validée : l'équipe Ekaaro
+ * la vérifie avant l'arrivée (décision produit du 21/12/2026, BACKEND-ISSUES #105 ; l'API ne le
+ * contrôle pas encore). Au retour du parcours, « Mes séjours » rouvre ce paiement (`?booking=`),
+ * d'où qu'on soit parti.
+ */
+const { stage } = useVerification()
+const currentUser = useAuthUser()
+const verification = computed(() => (!currentUser.value || stageAllows(stage.value, 'deposited') ? null : verificationGateCopy(stage.value, 'payer ce séjour', 'deposited')))
+const verificationTarget = computed(() => verificationLink(`/locataire/reservations?booking=${props.booking.id}`))
 
 const promoCode = ref('')
 const previewLoading = ref(false)
@@ -65,7 +77,7 @@ onMounted(() => { pay.wallet.reload() })
 watch(() => pay.step, (s) => { if (s === 'done') pay.wallet.reload() })
 /** L'argent Mobile Money est arrivé sur le portefeuille : un échec de règlement ne doit jamais faire repayer. */
 const momoArrived = computed(() => pay.momo.step === 'done')
-const canStart = computed(() => pay.canPay && !blocking.value && !hold.value?.expired)
+const canStart = computed(() => pay.canPay && !blocking.value && !hold.value?.expired && !verification.value)
 
 const listingLink = computed(() => props.booking.unit?.property_id ? `/biens/${props.booking.unit.property_id}` : '/recherche?mode=nuit')
 /** Depuis « Mes séjours », la page bascule elle-même sur le séjour : le lien serait redondant. */
@@ -96,7 +108,8 @@ function close() {
         Le délai de 15 minutes est dépassé : les dates ont été libérées. <NuxtLink :to="listingLink" class="underline">Réserver à nouveau</NuxtLink>
       </p>
 
-      <template v-if="!blocking">
+      <LayoutVerificationRequired v-if="verification && !blocking && !hold?.expired" class="mt-4" :stage="stage" :title="verification.title" :text="verification.text" />
+      <template v-else-if="!blocking">
         <div class="mt-4 flex gap-2">
           <input
             v-model="promoCode"
@@ -187,7 +200,8 @@ function close() {
     <template #footer>
       <div v-if="pay.step === 'form'" class="flex gap-2.5">
         <CoreButton tone="secondary" full-width @click="close">{{ blocking || hold?.expired ? 'Fermer' : 'Plus tard' }}</CoreButton>
-        <CoreButton v-if="!blocking && !hold?.expired" full-width :disabled="!canStart" @click="pay.start()">
+        <NuxtLink v-if="verification && !blocking && !hold?.expired" :to="verificationTarget" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-center text-[15px] font-bold text-white shadow-action" @click="close">{{ verification.cta }}</NuxtLink>
+        <CoreButton v-else-if="!blocking && !hold?.expired" full-width :disabled="!canStart" @click="pay.start()">
           {{ pay.ctaLabel }}
         </CoreButton>
       </div>

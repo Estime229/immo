@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deriveVerificationNotice, verificationGateCopy, verificationLink, verificationStage } from '../app/utils/kycStatus'
+import { deriveVerificationNotice, REVIEW_DELAY, stageAllows, verificationGateCopy, verificationLink, verificationStage } from '../app/utils/kycStatus'
 
 describe('verificationStage', () => {
   it('suit `is_verified`, comme l\'API — même si `kyc_status` est repassé à «\u00a0pending\u00a0» après une modification du profil', () => {
@@ -43,7 +43,14 @@ describe('deriveVerificationNotice', () => {
     expect(pro?.title).toBe('Compte non vérifié')
     expect(pro?.text).toContain('publier ou modifier un bien')
     expect(pro?.text).not.toContain('retirer')
-    expect(deriveVerificationNotice('todo', 'locataire')?.text).toContain('demander une visite ni candidater')
+    expect(deriveVerificationNotice('todo', 'locataire')?.text).toContain('demander une visite, candidater à un logement ni signer un bail')
+  })
+
+  it('locataire : rappelle qu\'une pièce déposée suffit pour payer un séjour, et annonce le délai', () => {
+    expect(deriveVerificationNotice('todo', 'locataire')?.text).toContain('Pour payer un séjour')
+    expect(deriveVerificationNotice('review', 'locataire')?.text).toContain('Vous pouvez déjà payer un séjour')
+    expect(deriveVerificationNotice('review', 'pro')?.text).not.toContain('séjour')
+    expect(deriveVerificationNotice('review', 'pro')?.text).toContain(REVIEW_DELAY)
   })
 
   it('en cours d\'examen : bleu, suivi du dossier', () => {
@@ -72,8 +79,34 @@ describe('verificationGateCopy / verificationLink', () => {
     expect(verificationGateCopy('rejected', 'candidater à un logement').cta).toBe('Redéposer mes documents')
   })
 
+  it('pièce déposée (payer un séjour) : demande seulement de déposer la pièce', () => {
+    const c = verificationGateCopy('todo', 'payer ce séjour', 'deposited')
+    expect(c.title).toBe('Déposez votre pièce d\'identité')
+    expect(c.text).toContain('Pour payer ce séjour')
+    expect(c.cta).toBe('Déposer ma pièce')
+    expect(verificationGateCopy('rejected', 'payer ce séjour', 'deposited').text).toContain('Déposez-en une nouvelle')
+  })
+
+  it('annonce le délai de validation', () => {
+    expect(verificationGateCopy('todo', 'publier un bien').text).toContain(REVIEW_DELAY)
+    expect(verificationGateCopy('review', 'signer votre bail').text).toContain(REVIEW_DELAY)
+  })
+
   it('ramène à la page d\'origine après le parcours', () => {
     expect(verificationLink()).toBe('/kyc')
     expect(verificationLink('/biens/abc?unit=1')).toBe('/kyc?redirect=%2Fbiens%2Fabc%3Funit%3D1')
+  })
+})
+
+describe('stageAllows', () => {
+  it('identité validée : seulement « vérifié »', () => {
+    expect(stageAllows('verified', 'verified')).toBe(true)
+    expect(stageAllows('review', 'verified')).toBe(false)
+  })
+  it('pièce déposée : « en cours d\'examen » suffit, pas un refus ni « à faire »', () => {
+    expect(stageAllows('review', 'deposited')).toBe(true)
+    expect(stageAllows('verified', 'deposited')).toBe(true)
+    expect(stageAllows('rejected', 'deposited')).toBe(false)
+    expect(stageAllows('todo', 'deposited')).toBe(false)
   })
 })

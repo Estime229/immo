@@ -12,7 +12,7 @@ export const FAQ: Record<string, FaqItem[]> = {
     { question: "Puis-je visiter avant de m'engager ?", answer: "Oui, pour une location : sur l'annonce, touchez «\u00a0Demander une visite\u00a0» et proposez une date. Le propriétaire confirme, propose un autre horaire ou refuse." },
     { question: 'Comment candidater pour une location ?', answer: "Sur l'annonce, envoyez une candidature avec votre date d'arrivée : rien n'est payé à ce moment-là. Si le propriétaire vous retient, il prépare le bail." },
     { question: 'Le propriétaire ne répond pas, que faire ?', answer: "Votre demande reste en attente tant qu'il n'a pas répondu. Vous pouvez l'annuler depuis «\u00a0Mes visites\u00a0» ou «\u00a0Mes candidatures\u00a0» et chercher un autre logement." },
-    { question: 'Comment sont vérifiés les propriétaires ?', answer: "Chaque propriétaire envoie une pièce d'identité et des justificatifs, examinés par l'équipe Ekaaro. Tant que son compte n'est pas validé, il ne peut pas publier." }
+    { question: 'Comment sont vérifiés les propriétaires ?', answer: "Chaque propriétaire envoie sa pièce d'identité, examinée par l'équipe Ekaaro sous 24\u00a0h. Tant que son compte n'est pas validé, il ne peut pas publier." }
   ],
   'Propriétaires': [
     { question: "Combien coûte la publication d'une annonce ?", answer: "Les tarifs pour les propriétaires ne sont pas encore publiés. Écrivez-nous pour les connaître avant de publier." },
@@ -28,7 +28,7 @@ export const FAQ: Record<string, FaqItem[]> = {
     { question: 'Pourquoi une partie de mon solde est-elle «\u00a0réservée au logement\u00a0» ?', answer: "C'est la part qui paie le loyer, la caution et l'avance, ou un séjour. Un paiement Mobile Money y va directement, pas les autres rentrées." }
   ],
   'Sécurité et vérification': [
-    { question: 'Quels documents dois-je fournir pour être vérifié ?', answer: "Une pièce d'identité : carte d'identité ou CIP, passeport, permis de conduire ou carte de séjour. Un propriétaire ou un artisan ajoute un justificatif ; pour un locataire, c'est facultatif." },
+    { question: 'Quels documents dois-je fournir pour être vérifié ?', answer: "Votre pièce d'identité ou votre permis : carte d'identité ou CIP, passeport, carte de séjour ou permis de conduire, validés sous 24\u00a0h. Les autres justificatifs sont facultatifs ; une société ajoute son IFU et son RCCM, un artisan un justificatif comme son assurance." },
     { question: 'Je ne suis pas salarié, comment faire ?', answer: "Ce n'est pas un problème : pour un locataire, la pièce d'identité suffit. Vous pouvez ajouter une attestation ou un justificatif de domicile si vous en avez." },
     { question: 'Le code de connexion arrive-t-il par SMS ?', answer: "Non, le code arrive par email. Vérifiez vos courriers indésirables, puis demandez un nouveau code si besoin." },
     { question: 'Mon compte est suspendu, que faire ?', answer: "Vos données restent intactes. Écrivez-nous pour connaître le motif et régler la situation." }

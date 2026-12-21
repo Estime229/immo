@@ -2,11 +2,11 @@
 import { verificationGateCopy, verificationLink } from '~/utils/kycStatus'
 
 /**
- * Fenêtre ouverte par `requireVerified()` quand on touche une action que l'API
- * refuserait (403 `KYC_REQUIRED`). Montée une seule fois, dans app.vue.
+ * Fenêtre ouverte par `requireVerified()` (identité validée) ou `requireDeposited()` (pièce
+ * déposée) quand on touche une action verrouillée. Montée une seule fois, dans app.vue.
  */
 const { gate, stage, closeGate } = useVerification()
-const copy = computed(() => (gate.value ? verificationGateCopy(stage.value, gate.value.action) : null))
+const copy = computed(() => (gate.value ? verificationGateCopy(stage.value, gate.value.action, gate.value.level) : null))
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') closeGate()

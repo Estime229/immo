@@ -15,6 +15,25 @@ export type VerificationSpace = 'locataire' | 'pro' | 'artisan'
 /** `todo` : rien de déposé · `review` : dossier envoyé, en attente d'un admin · `rejected` : refusé. */
 export type VerificationStage = 'verified' | 'todo' | 'review' | 'rejected'
 
+/**
+ * Délai d'examen annoncé partout (décision produit du 21/12/2026). C'est un engagement de l'équipe
+ * Ekaaro, pas une garantie de l'API : ne l'écrire qu'à travers cette constante.
+ */
+export const REVIEW_DELAY = 'sous 24\u00a0h'
+
+/**
+ * Ce qu'une action exige :
+ * - `verified` : identité validée par l'équipe (visite, candidature, signature d'un bail, publication) ;
+ * - `deposited` : pièce déposée, même en cours d'examen (payer un séjour : l'équipe la valide avant
+ *   l'arrivée, décision du 21/12/2026, BACKEND-ISSUES #105).
+ */
+export type VerificationLevel = 'verified' | 'deposited'
+
+/** L'étape suffit-elle pour l'action ? Une pièce refusée ne compte plus comme déposée. */
+export function stageAllows(stage: VerificationStage, level: VerificationLevel): boolean {
+  return stage === 'verified' || (level === 'deposited' && stage === 'review')
+}
+
 /** Pastille d'étape affichée dans les pages profil des trois espaces. */
 export const VERIFICATION_STAGE_BADGE: Record<VerificationStage, { label: string; tone: 'ok' | 'warn' | 'danger' | 'info' }> = {
   verified: { label: 'Vérifiée', tone: 'ok' },
@@ -37,24 +56,24 @@ export interface VerificationSubject {
 }
 
 /**
- * Actions refusées par l'API (403 `error.KYC_REQUIRED`) tant que `is_verified`
- * est faux — relevé dans le code backend (`VerifiedUserGuard`) et rejoué en
- * production. Réserver un séjour et demander un retrait n'en font PAS partie :
- * un retrait par un compte non vérifié va jusqu'au contrôle du solde (constaté
- * le 2026-09-28). Côté artisan, rien n'est bloqué.
+ * Actions bloquées tant que `is_verified` est faux. Visite, candidature et publication : refusées
+ * par l'API (403 `error.KYC_REQUIRED`, `VerifiedUserGuard`). Signature d'un bail : bloquée par le
+ * site depuis le 21/12/2026, l'API ne la contrôle pas encore (BACKEND-ISSUES #105). Payer un
+ * séjour demande seulement une pièce déposée. Les retraits n'en font pas partie : un retrait par
+ * un compte non vérifié va jusqu'au contrôle du solde (constaté le 2026-09-28). Côté artisan, rien
+ * n'est bloqué.
  */
 const BLOCKED_ACTIONS: Record<VerificationSpace, string | null> = {
-  locataire: 'demander une visite ni candidater à un logement',
+  locataire: 'demander une visite, candidater à un logement ni signer un bail',
   pro: 'publier ou modifier un bien, ni demander un artisan',
   artisan: null
 }
 
 /**
- * `submitted` : dossier complet déposé — pièce d'identité présente
- * (`GET /user/:id/id-card` → 200) ET au moins un justificatif
- * (`GET /kyc/documents/mine`). Même règle que l'introduction de /kyc.
- * `has_id_card` de `/auth/me` ne peut pas servir : il reste `false` même après
- * le dépôt d'une pièce (constaté par im-a0).
+ * `submitted` : dossier déposé (voir `isDossierSubmitted`, utils/kycWizard.ts) — pièce d'identité
+ * présente (`GET /user/:id/id-card` → 200), plus un justificatif pour l'artisan seulement. Même
+ * règle que l'introduction de /kyc. `has_id_card` de `/auth/me` ne peut pas servir : il reste
+ * `false` même après le dépôt d'une pièce (constaté par im-a0).
  */
 export function verificationStage(user: VerificationSubject | null | undefined, submitted = false): VerificationStage {
   if (!user) return 'todo'
@@ -89,8 +108,8 @@ export function deriveVerificationNotice(stage: VerificationStage, space: Verifi
       tone: 'info',
       title: 'Vérification en cours',
       text: blocked
-        ? `L'équipe Ekaaro examine vos documents. D'ici là, vous ne pouvez pas ${blocked}.`
-        : "L'équipe Ekaaro examine vos documents.",
+        ? `L'équipe Ekaaro examine vos documents, avec une réponse ${REVIEW_DELAY}. D'ici là, vous ne pouvez pas ${blocked}.${space === 'locataire' ? ' Vous pouvez déjà payer un séjour.' : ''}`
+        : `L'équipe Ekaaro examine vos documents, avec une réponse ${REVIEW_DELAY}.`,
       cta: 'Suivre ma vérification'
     }
   }
@@ -98,31 +117,44 @@ export function deriveVerificationNotice(stage: VerificationStage, space: Verifi
     tone: 'warn',
     title: 'Compte non vérifié',
     text: blocked
-      ? `Déposez votre pièce d'identité pour faire vérifier votre compte. Sans vérification, vous ne pouvez pas ${blocked}.`
+      ? `Déposez votre pièce d'identité ou votre permis pour faire vérifier votre compte (validation ${REVIEW_DELAY}). Sans vérification, vous ne pouvez pas ${blocked}.${space === 'locataire' ? ' Pour payer un séjour, il suffit d\'avoir déposé votre pièce.' : ''}`
       : "Déposez votre pièce d'identité : un profil vérifié rassure les propriétaires qui vous confient une intervention.",
     cta: 'Vérifier mon compte'
   }
 }
 
-/** Fenêtre affichée quand on touche une action verrouillée. `action` est à l'infinitif (« publier un bien »). */
-export function verificationGateCopy(stage: VerificationStage, action: string) {
+/**
+ * Fenêtre affichée quand on touche une action verrouillée. `action` est à l'infinitif (« publier un bien »).
+ * `level` : ce que l'action exige (voir `VerificationLevel`). Pour `deposited`, la fenêtre ne s'ouvre
+ * qu'en « à faire » ou « refusé » : elle demande seulement de déposer la pièce.
+ */
+export function verificationGateCopy(stage: VerificationStage, action: string, level: VerificationLevel = 'verified') {
   if (stage === 'review') {
     return {
       title: 'Vérification en cours',
-      text: `Vos documents sont en cours d'examen. Vous pourrez ${action} dès que votre identité sera validée.`,
+      text: `Vos documents sont en cours d'examen, avec une réponse ${REVIEW_DELAY}. Vous pourrez ${action} dès que votre identité sera validée.`,
       cta: 'Suivre ma vérification'
     }
   }
   if (stage === 'rejected') {
     return {
       title: 'Vérification refusée',
-      text: `Un ou plusieurs documents ont été refusés. Redéposez-les pour pouvoir ${action}.`,
+      text: level === 'deposited'
+        ? `Votre pièce d'identité a été refusée. Déposez-en une nouvelle pour pouvoir ${action}.`
+        : `Un ou plusieurs documents ont été refusés. Redéposez-les pour pouvoir ${action}.`,
       cta: 'Redéposer mes documents'
+    }
+  }
+  if (level === 'deposited') {
+    return {
+      title: 'Déposez votre pièce d\'identité',
+      text: `Pour ${action}, déposez d'abord votre pièce d'identité ou votre permis : quelques minutes suffisent, et vous pourrez payer tout de suite. L'équipe Ekaaro la vérifie avant votre arrivée.`,
+      cta: 'Déposer ma pièce'
     }
   }
   return {
     title: 'Vérifiez votre compte',
-    text: `Pour la sécurité de tous, Ekaaro vérifie l'identité de chacun avant de ${action}. Le dépôt des documents prend quelques minutes.`,
+    text: `Pour la sécurité de tous, Ekaaro vérifie l'identité de chacun avant de ${action}. Votre pièce d'identité ou votre permis suffit : quelques minutes pour la déposer, validation ${REVIEW_DELAY}.`,
     cta: 'Vérifier mon compte'
   }
 }

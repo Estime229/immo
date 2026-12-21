@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BookOpen, Camera, Car, Check, ChevronRight, CircleAlert, CircleCheck, Eye, FileText, Globe, IdCard, Lock, Plus, Trash, Upload } from '@lucide/vue'
+import { BookOpen, Building2, Camera, Car, Check, ChevronRight, CircleAlert, CircleCheck, Eye, FileText, Globe, IdCard, Lock, Plus, Trash, Upload, UserRound } from '@lucide/vue'
 import type { UserRole } from '~/composables/useAuthRole'
 import type { KycDocumentType } from '~/types/kyc'
 import { KYC_DOCUMENT_TYPE_LABELS } from '~/types/kyc'
@@ -9,8 +9,8 @@ import { errorText } from '~/utils/apiErrors'
 import { apiRoleToSignupRole, RCCM_FORMAT_HINT, safeRedirect } from '~/utils/onboarding'
 import { UPLOAD_ACCEPT_ATTR, UPLOAD_HINT, checkUploadFile, prepareUpload } from '~/utils/uploadFile'
 import { mergeIdSides } from '~/utils/idCardImage'
-import { verificationStage } from '~/utils/kycStatus'
-import { asStep, blockReason, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, missingSides, nextStep, prevStep, progressIndex, PROGRESS_SEGMENTS, ROLE_DOCS, SIDE_LABEL, type IdSide, type IdTypeKey, type KycStep } from '~/utils/kycWizard'
+import { REVIEW_DELAY, verificationStage } from '~/utils/kycStatus'
+import { asStep, blockReason, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, isDossierSubmitted, missingSides, nextStep, prevStep, progressIndex, PROGRESS_SEGMENTS, ROLE_DOCS, SIDE_LABEL, type IdSide, type IdTypeKey, type KycStep, type LandlordIdentity } from '~/utils/kycWizard'
 import { frDate } from '~/utils/dates'
 
 /**
@@ -32,7 +32,15 @@ const profileApi = useProfileApi()
 
 /** Rôle réel (/auth/me) d'abord : `useAuthRole()` repart à « locataire » à chaque rechargement (Lot 44). */
 const role = computed<UserRole>(() => apiRoleToSignupRole(auth.user.value?.role) ?? localRole.value)
-const isBusiness = computed(() => ['landlord', 'agent', 'agency'].includes(auth.user.value?.role ?? ''))
+/** Côté propriétaire (les comptes agence ou agent créés par l'admin compris) : le choix « en mon nom / au nom d'une société » s'affiche. */
+const isLandlordSide = computed(() => ['landlord', 'agent', 'agency'].includes(auth.user.value?.role ?? ''))
+const identity = ref<LandlordIdentity>('personne')
+/** Raison sociale, IFU et RCCM : seulement pour un propriétaire qui loue au nom d'une société. */
+const isBusiness = computed(() => isLandlordSide.value && identity.value === 'societe')
+const IDENTITY_OPTIONS: { key: LandlordIdentity; label: string; hint: string; icon: typeof UserRound }[] = [
+  { key: 'personne', label: 'En mon nom', hint: 'Particulier', icon: UserRound },
+  { key: 'societe', label: 'Au nom d\'une société', hint: 'Nom de la société, IFU et RCCM', icon: Building2 }
+]
 
 /* ---- Étape courante ---- */
 const step = computed<KycStep>(() => asStep(route.query.etape))
@@ -74,6 +82,10 @@ async function loadDocs() {
   }
 }
 onMounted(() => Promise.all([loadSavedProfile(), loadIdCard(), loadDocs()]))
+/** Une société déjà enregistrée : le choix part sur « au nom d'une société ». */
+watch(savedProfile, p => {
+  if (p && (p.company_masked || p.ifu_masked || p.rccm_masked)) identity.value = 'societe'
+})
 watch(() => auth.user.value?.id, id => { if (id && idCardState.value === 'loading') loadIdCard() })
 
 /**
@@ -81,7 +93,7 @@ watch(() => auth.user.value?.id, id => { if (id && idCardState.value === 'loadin
  * suit `is_verified`, comme l'API — `kyc_status` repasse à `pending` à chaque
  * modification du profil sans retirer les droits (BACKEND-ISSUES #7).
  */
-const pageStage = computed(() => verificationStage(auth.user.value, idCardOnFile.value && docs.value.length > 0))
+const pageStage = computed(() => verificationStage(auth.user.value, isDossierSubmitted({ idCardOnFile: idCardOnFile.value, docCount: docs.value.length, role: role.value })))
 const isVerified = computed(() => pageStage.value === 'verified')
 const isRejected = computed(() => pageStage.value === 'rejected')
 const inReview = computed(() => pageStage.value === 'review')
@@ -212,7 +224,7 @@ async function deleteDoc(id: string) {
     await kyc.remove(id)
     docs.value = docs.value.filter(d => d.id !== id)
     confirmingDocId.value = null
-    docInfo.value = docs.value.length
+    docInfo.value = docs.value.length || docsOptional.value
       ? 'Document supprimé de votre dossier.'
       : 'Document supprimé. Votre dossier n\'a plus aucun justificatif : ajoutez-en au moins un pour qu\'il puisse être examiné.'
   } catch (err) {
@@ -239,10 +251,19 @@ const form = reactive({ fullName: '', company: '', ifu: '', rccm: '' })
 const triedCoord = ref(false)
 const coordSaving = ref(false)
 const coordError = ref('')
-const fieldErrors = computed(() => coordErrors(form, { business: isBusiness.value, nameSaved: !!savedProfile.value?.full_name_masked }))
+const fieldErrors = computed(() => coordErrors(form, {
+  business: isBusiness.value,
+  nameSaved: !!savedProfile.value?.full_name_masked,
+  saved: { company: !!savedProfile.value?.company_masked, ifu: !!savedProfile.value?.ifu_masked, rccm: !!savedProfile.value?.rccm_masked }
+}))
+/** Le nom vient de l'inscription : on demande seulement de le confirmer, pas de le ressaisir. */
+const namePrefilled = ref(false)
 const shownErrors = computed(() => (triedCoord.value ? fieldErrors.value : {}))
 watch(() => [auth.user.value, savedProfile.value] as const, ([u, p]) => {
-  if (!form.fullName && p && !p.full_name_masked && u) form.fullName = `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim()
+  if (!form.fullName && p && !p.full_name_masked && u) {
+    form.fullName = `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim()
+    namePrefilled.value = !!form.fullName
+  }
 }, { immediate: true })
 async function saveCoord(): Promise<boolean> {
   triedCoord.value = true
@@ -319,38 +340,39 @@ async function saveAndQuit() {
 /* ---- Textes par profil ---- */
 const WHY: Record<UserRole, string> = {
   // Retraits : non bloqués par l'API (retrait d'un compte non vérifié → contrôle du solde, constaté le 2026-09-28).
-  locataire: 'Sans vérification, vous pouvez parcourir les annonces et réserver un séjour, mais pas demander de visite ni candidater à un logement.',
+  // Visite et candidature : encore exigées par l'API ; elles s'ouvriront sans pièce quand l'API suivra (BACKEND-ISSUES #105).
+  locataire: 'Votre identité est demandée pour demander une visite, candidater à un logement et signer un bail. Pour payer un séjour, il suffit d\'avoir déposé votre pièce.',
   bailleur: 'Sans vérification, vous ne pouvez ni publier ou modifier un bien, ni demander un artisan. Les locataires voient le badge «\u00a0Vérifié\u00a0» sur vos annonces.',
   artisan: 'Sans vérification, vous pouvez déjà répondre aux demandes d\'intervention ; un profil vérifié rassure les propriétaires qui vous choisissent.'
 }
 const DOCS_SUBTITLE: Record<UserRole, string> = {
   locataire: 'Ils rassurent les propriétaires sur votre capacité à payer le loyer.',
-  bailleur: 'Ils prouvent que vous pouvez louer les biens que vous publiez.',
+  bailleur: 'Ils rassurent les locataires : ils prouvent que vous pouvez louer les biens que vous publiez.',
   artisan: 'Ils prouvent que vous exercez en règle et rassurent les propriétaires.'
 }
 /*
- * Aucun délai d'examen promis : rien dans l'API ne le garantit. Ce qui s'ouvre à la validation suit
- * les blocages réels de l'API (`VerifiedUserGuard`, voir utils/kycStatus.ts).
+ * Délai d'examen : celui annoncé par l'équipe Ekaaro (`REVIEW_DELAY`, décision du 21/12/2026), pas
+ * une garantie de l'API. Ce qui s'ouvre à la validation suit les blocages réels (voir utils/kycStatus.ts).
  */
 const DONE_TEXT: Record<UserRole, string> = {
-  locataire: 'L\'équipe Ekaaro examine votre dossier. La demande de visite et la candidature à un logement s\'ouvriront dès sa validation ; en attendant, vous pouvez parcourir les annonces et réserver un séjour.',
-  bailleur: 'L\'équipe Ekaaro examine votre dossier. Dès sa validation, vous pourrez publier et modifier vos biens, et demander un artisan.',
-  artisan: 'L\'équipe Ekaaro examine votre dossier. En attendant, vous pouvez déjà répondre aux demandes d\'intervention.'
+  locataire: `L'équipe Ekaaro examine votre pièce et vous répond ${REVIEW_DELAY}. Vous pouvez déjà payer un séjour ; la demande de visite, la candidature et la signature d'un bail s'ouvriront dès la validation.`,
+  bailleur: `L'équipe Ekaaro examine votre dossier et vous répond ${REVIEW_DELAY}. Dès sa validation, vous pourrez publier et modifier vos biens, et demander un artisan.`,
+  artisan: `L'équipe Ekaaro examine votre dossier et vous répond ${REVIEW_DELAY}. En attendant, vous pouvez déjà répondre aux demandes d'intervention.`
 }
-const DONE_CTA: Record<UserRole, string> = { locataire: 'Aller à mon espace locataire', bailleur: 'Aller à mon espace pro', artisan: 'Aller à mon espace artisan' }
+const DONE_CTA: Record<UserRole, string> = { locataire: 'Aller à mon espace locataire', bailleur: 'Aller à mon espace propriétaire', artisan: 'Aller à mon espace artisan' }
 const NEXT_STEPS: Record<UserRole, string[]> = {
-  locataire: ['Examen de votre dossier par l\'équipe Ekaaro', 'Dès la validation : demandez une visite ou déposez une candidature', 'Signez votre bail et payez depuis votre portefeuille'],
-  bailleur: ['Examen de votre dossier par l\'équipe Ekaaro', 'Dès la validation : publiez votre premier bien et ses logements', 'Recevez des candidatures et retenez vos locataires'],
-  artisan: ['Examen de votre dossier par l\'équipe Ekaaro', 'Choisissez votre métier dans votre profil', 'Répondez aux demandes et faites vos premières offres']
+  locataire: [`Examen de votre pièce par l'équipe Ekaaro, ${REVIEW_DELAY}`, 'Dès la validation : demandez une visite, candidatez, signez votre bail', 'Pour un séjour, vous pouvez déjà payer'],
+  bailleur: [`Examen de votre dossier par l'équipe Ekaaro, ${REVIEW_DELAY}`, 'Dès la validation : publiez votre premier bien et ses logements', 'Recevez des candidatures et choisissez votre locataire'],
+  artisan: [`Examen de votre dossier par l'équipe Ekaaro, ${REVIEW_DELAY}`, 'Choisissez votre métier dans votre profil', 'Répondez aux demandes et faites vos premières offres']
 }
 const introTitle = computed(() => (isVerified.value ? 'Votre compte est vérifié' : isRejected.value ? 'Votre vérification doit être reprise' : inReview.value ? 'Vérification en cours' : 'Vérifiez votre compte'))
 const introText = computed(() => {
   if (isVerified.value) return 'L\'équipe Ekaaro a validé votre identité. Vous pouvez mettre à jour vos documents à tout moment, par exemple pour ajouter un titre de propriété.'
   if (isRejected.value) return 'Un ou plusieurs documents ont été refusés, souvent parce qu\'ils étaient illisibles. Reprenez les étapes et déposez des photos nettes.'
-  if (inReview.value) return 'Votre dossier est complet et en cours d\'examen par l\'équipe Ekaaro. Vous pouvez encore le compléter.'
+  if (inReview.value) return `Votre dossier est en cours d'examen par l'équipe Ekaaro, avec une réponse ${REVIEW_DELAY}. Vous pouvez encore le compléter.`
   return docsOptional.value
-    ? 'Environ 3 minutes. Préparez votre pièce d\'identité : c\'est le seul document obligatoire.'
-    : 'Trois étapes, environ 5 minutes. Préparez votre pièce d\'identité et un ou deux justificatifs.'
+    ? `Environ 3 minutes. Préparez votre pièce d'identité ou votre permis : c'est le seul document obligatoire. Validation ${REVIEW_DELAY}.`
+    : `Trois étapes, environ 5 minutes. Préparez votre pièce d'identité et un ou deux justificatifs. Validation ${REVIEW_DELAY}.`
 })
 const introCta = computed(() => (isVerified.value ? 'Mettre à jour mes documents' : isRejected.value ? 'Reprendre la vérification' : progressItems.value.some(i => i.done) ? 'Continuer' : 'Commencer'))
 function startWizard() {
@@ -577,20 +599,43 @@ const segment = computed(() => progressIndex(step.value))
 
         <!-- ===== Coordonnées ===== -->
         <template v-else-if="step === 'coordonnees'">
-          <h1 class="m-0 font-display text-[28px] font-bold leading-[1.15] tracking-[-.03em] sm:text-[32px]">{{ isBusiness ? 'Vos coordonnées et votre activité' : 'Vos coordonnées' }}</h1>
-          <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">{{ isBusiness ? 'L\'IFU et le RCCM servent à vérifier votre activité. Une fois enregistrés, ils ne sont plus jamais réaffichés en clair.' : 'Votre nom tel qu\'il figure sur votre pièce d\'identité.' }}</p>
+          <h1 class="m-0 font-display text-[28px] font-bold leading-[1.15] tracking-[-.03em] sm:text-[32px]">Vos coordonnées</h1>
+          <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">{{ isBusiness ? 'L\'IFU et le RCCM servent à vérifier votre société. Une fois enregistrés, ils ne sont plus jamais réaffichés en clair.' : 'Votre nom, tel qu\'il est écrit sur votre pièce d\'identité.' }}</p>
           <div class="mt-6 flex flex-col gap-4">
             <label class="block">
-              <span class="mb-[7px] flex items-center justify-between gap-2 text-[14px] font-bold">Nom légal complet<span v-if="savedProfile?.full_name_masked" class="inline-flex items-center gap-1 text-[13px] font-semibold text-ok-fg"><Check class="h-3.5 w-3.5" :stroke-width="2.4" />Enregistré</span></span>
+              <span class="mb-[7px] flex items-center justify-between gap-2 text-[14px] font-bold">Votre nom, tel qu'il est écrit sur votre pièce<span v-if="savedProfile?.full_name_masked" class="inline-flex items-center gap-1 text-[13px] font-semibold text-ok-fg"><Check class="h-3.5 w-3.5" :stroke-width="2.4" />Enregistré</span></span>
               <input v-model="form.fullName" autocomplete="name" :placeholder="savedProfile?.full_name_masked ? 'Déjà enregistré — saisir pour remplacer' : 'Ex. Sèdjro Aholou'" :class="[FIELD_CLASS, shownErrors.fullName ? 'border-danger-border' : 'border-[var(--border-default)]']">
               <span v-if="shownErrors.fullName" class="mt-[7px] block text-[14px] font-semibold text-danger-fg">{{ shownErrors.fullName }}</span>
-              <span v-else class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Tel qu'il figure sur votre pièce d'identité.</span>
+              <span v-else-if="namePrefilled" class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Repris de votre inscription. Corrigez-le s'il est écrit autrement sur votre pièce.</span>
+              <span v-else class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Prénoms et nom, dans l'ordre de votre pièce.</span>
             </label>
+            <!-- Propriétaire : en son nom (par défaut, aucun champ en plus) ou au nom d'une société (décision du 21/12/2026). -->
+            <div v-if="isLandlordSide">
+              <p class="mb-[7px] mt-1 text-[14px] font-bold">Vous louez vos biens…</p>
+              <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Au nom de qui vous louez">
+                <button
+                  v-for="opt in IDENTITY_OPTIONS"
+                  :key="opt.key"
+                  type="button"
+                  role="radio"
+                  :aria-checked="identity === opt.key"
+                  class="flex items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition-all"
+                  :class="identity === opt.key ? 'border-2 border-green-600 bg-green-50' : 'border border-[var(--border-default)] bg-white hover:border-green-600'"
+                  @click="identity = opt.key"
+                >
+                  <span class="grid h-10 w-10 flex-none place-items-center rounded-pill bg-green-50 text-green-700" aria-hidden="true"><component :is="opt.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" /></span>
+                  <span class="flex-1">
+                    <span class="block text-[16px] font-bold">{{ opt.label }}</span>
+                    <span class="block text-[14px] text-[var(--text-muted)]">{{ opt.hint }}</span>
+                  </span>
+                </button>
+              </div>
+            </div>
             <template v-if="isBusiness">
               <label class="block">
-                <span class="mb-[7px] flex items-center justify-between gap-2 text-[14px] font-bold">Raison sociale<span v-if="savedProfile?.company_masked" class="inline-flex items-center gap-1 text-[13px] font-semibold text-ok-fg"><Check class="h-3.5 w-3.5" :stroke-width="2.4" />Enregistrée</span></span>
-                <input v-model="form.company" autocomplete="organization" :placeholder="savedProfile?.company_masked ? 'Déjà enregistrée — saisir pour remplacer' : 'Facultatif'" :class="[FIELD_CLASS, 'border-[var(--border-default)]']">
-                <span class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Si vous louez au nom d'une entreprise ou d'une agence.</span>
+                <span class="mb-[7px] flex items-center justify-between gap-2 text-[14px] font-bold">Nom de la société<span v-if="savedProfile?.company_masked" class="inline-flex items-center gap-1 text-[13px] font-semibold text-ok-fg"><Check class="h-3.5 w-3.5" :stroke-width="2.4" />Enregistré</span></span>
+                <input v-model="form.company" autocomplete="organization" :placeholder="savedProfile?.company_masked ? 'Déjà enregistré — saisir pour remplacer' : 'Ex. SCI Les Palmiers'" :class="[FIELD_CLASS, shownErrors.company ? 'border-danger-border' : 'border-[var(--border-default)]']">
+                <span v-if="shownErrors.company" class="mt-[7px] block text-[14px] font-semibold text-danger-fg">{{ shownErrors.company }}</span>
               </label>
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label class="block">
@@ -614,7 +659,7 @@ const segment = computed(() => progressIndex(step.value))
         <!-- ===== Récapitulatif ===== -->
         <template v-else-if="step === 'recap'">
           <h1 class="m-0 font-display text-[28px] font-bold leading-[1.15] tracking-[-.03em] sm:text-[32px]">Vérifiez avant d'envoyer</h1>
-          <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">L'équipe Ekaaro examinera ces éléments. Le résultat s'affichera sur cette page et dans votre espace.</p>
+          <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">L'équipe Ekaaro examinera ces éléments et vous répondra {{ REVIEW_DELAY }}. Le résultat s'affichera sur cette page et dans votre espace.</p>
           <div class="mt-6 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
             <div class="flex items-start gap-4 px-5 py-4">
               <img v-if="idCardOnFile" :src="idCardPreview.objectUrl.value ?? undefined" alt="" class="h-14 w-20 flex-none rounded-md bg-[var(--surface-page)] object-cover">
@@ -638,13 +683,14 @@ const segment = computed(() => progressIndex(step.value))
               <div class="flex-1">
                 <p class="m-0 text-[16px] font-bold">Coordonnées</p>
                 <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ savedProfile?.full_name_masked ? `Nom : ${savedProfile.full_name_masked}` : 'Nom non renseigné' }}</p>
+                <p v-if="isBusiness && savedProfile?.company_masked" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">Société : {{ savedProfile.company_masked }}</p>
                 <p v-if="isBusiness && savedProfile?.ifu_masked" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">IFU : {{ savedProfile.ifu_masked }}</p>
                 <p v-if="isBusiness && savedProfile?.rccm_masked" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">RCCM : {{ savedProfile.rccm_masked }}</p>
               </div>
               <button type="button" class="text-[15px] font-bold underline" @click="go('coordonnees')">Modifier</button>
             </div>
           </div>
-          <p v-if="!idCardOnFile || !docs.length" class="mb-0 mt-4 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] font-semibold text-warn-fg">Il manque encore des éléments : l'équipe ne pourra pas valider un dossier incomplet.</p>
+          <p v-if="!idCardOnFile || (!docsOptional && !docs.length)" class="mb-0 mt-4 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] font-semibold text-warn-fg">Il manque encore des éléments : l'équipe ne pourra pas valider un dossier incomplet.</p>
         </template>
 
         <!-- ===== Envoyé ===== -->

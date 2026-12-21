@@ -3,6 +3,7 @@ import { Check, ExternalLink } from '@lucide/vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { canTenantSign, entryBreakdown, RENT_SUFFIX } from '~/utils/leases'
+import { verificationGateCopy, verificationLink } from '~/utils/kycStatus'
 
 const leaseModal = useLeaseModal()
 const leaseFlash = useLeaseFlash()
@@ -11,6 +12,14 @@ const leasesApi = useLeasesApi()
 const doc = useOpenDocument()
 
 const open = computed(() => leaseModal.value === 'signer-bail')
+
+/**
+ * Signer un bail exige une identité validée (décision produit du 21/12/2026). L'API ne le contrôle
+ * pas encore (BACKEND-ISSUES #105) : c'est le site qui bloque, avant de montrer le formulaire.
+ */
+const route = useRoute()
+const { stage, canAct } = useVerification()
+const verification = computed(() => (canAct.value ? null : verificationGateCopy(stage.value, 'signer votre bail')))
 const step = ref<'form' | 'done'>('form')
 const agreed = ref(false)
 const loading = ref(false)
@@ -39,7 +48,7 @@ function close() {
  */
 async function submit() {
   const l = activeLease.value
-  if (!agreed.value || !l) return
+  if (!agreed.value || !l || verification.value) return
   // L'API accepte aussi la signature d'un brouillon ou d'un bail actif (#54, #55) : jamais proposée ici.
   if (!canTenantSign(l)) {
     errorMessage.value = "Ce bail n'est pas en attente de votre signature."
@@ -75,7 +84,8 @@ async function readContract() {
 
 <template>
   <CoreModal :open="open" :title="step === 'form' ? 'Signer mon bail' : 'Bail signé'" width="460px" :dirty="step === 'form' && agreed" @close="close">
-    <template v-if="step === 'form'">
+    <LayoutVerificationRequired v-if="verification && step === 'form'" :stage="stage" :title="verification.title" :text="verification.text" />
+    <template v-else-if="step === 'form'">
       <p class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
         Votre signature vaut engagement. Le bail devient <strong>actif</strong> une fois la caution et l'avance payées.
       </p>
@@ -107,7 +117,11 @@ async function readContract() {
 
     <template #footer>
       <div class="flex gap-2.5">
-        <template v-if="step === 'form'">
+        <template v-if="verification && step === 'form'">
+          <CoreButton tone="secondary" full-width @click="close">Plus tard</CoreButton>
+          <NuxtLink :to="verificationLink(route.fullPath)" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-center text-[15px] font-bold text-white shadow-action" @click="close">{{ verification.cta }}</NuxtLink>
+        </template>
+        <template v-else-if="step === 'form'">
           <CoreButton tone="secondary" full-width @click="close">Annuler</CoreButton>
           <CoreButton full-width :disabled="!agreed || loading" @click="submit">{{ loading ? 'Signature…' : 'Signer' }}</CoreButton>
         </template>

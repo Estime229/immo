@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asStep, blockReason, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, missingSides, nextStep, prevStep, progressIndex, ROLE_DOCS, stackLayout } from '../app/utils/kycWizard'
+import { asStep, blockReason, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, isDossierSubmitted, missingSides, nextStep, prevStep, progressIndex, ROLE_DOCS, stackLayout } from '../app/utils/kycWizard'
 
 const base = { idType: null, idCardOnFile: false, keepExistingCard: false, missingSides: [], docCount: 0, coordValid: true } as const
 
@@ -59,19 +59,35 @@ describe('justificatifs et coordonnées', () => {
     expect(blockReason('documents', { ...base, docCount: 0 })).toContain('au moins un')
     expect(blockReason('documents', { ...base, docCount: 2 })).toBeNull()
   })
-  it('justificatifs facultatifs pour un locataire seulement : la pièce d\'identité suffit', () => {
+  it('justificatifs facultatifs pour le locataire et le propriétaire (21/12/2026) : la pièce d\'identité suffit', () => {
     expect(docsOptionalFor('locataire')).toBe(true)
-    expect(docsOptionalFor('bailleur')).toBe(false)
+    expect(docsOptionalFor('bailleur')).toBe(true)
     expect(docsOptionalFor('artisan')).toBe(false)
     expect(blockReason('documents', { ...base, docCount: 0, docsOptional: true })).toBeNull()
     expect(checklist({ idCardOnFile: true, docCount: 0, nameSaved: true, docsOptional: true })[1]!.detail).toBe('Facultatif')
   })
-  it('exige le nom (sauf déjà enregistré) et valide IFU / RCCM pour un bailleur', () => {
+  it('exige le nom (sauf déjà enregistré) ; « en mon nom » ne demande rien d\'autre', () => {
     const f = { fullName: '', company: '', ifu: '', rccm: '' }
     expect(coordErrors(f, { business: false, nameSaved: false }).fullName).toBeTruthy()
     expect(coordErrors(f, { business: false, nameSaved: true })).toEqual({})
-    expect(coordErrors({ ...f, fullName: 'Koffi Dossou', ifu: '123' }, { business: true, nameSaved: false }).ifu).toContain('13 chiffres')
-    expect(coordErrors({ ...f, fullName: 'Koffi Dossou', rccm: 'RB/COT/25 A 1234' }, { business: true, nameSaved: false })).toEqual({})
+  })
+  it('« au nom d\'une société » : nom de la société, IFU et RCCM obligatoires et au bon format', () => {
+    const f = { fullName: 'Koffi Dossou', company: '', ifu: '', rccm: '' }
+    expect(Object.keys(coordErrors(f, { business: true, nameSaved: false })).sort()).toEqual(['company', 'ifu', 'rccm'])
+    expect(coordErrors({ ...f, company: 'SCI Les Palmiers', ifu: '123', rccm: 'RB/COT/25 A 1234' }, { business: true, nameSaved: false }).ifu).toContain('13 chiffres')
+    expect(coordErrors({ ...f, company: 'SCI Les Palmiers', ifu: '1234567890123', rccm: 'RB/COT/25 A 1234' }, { business: true, nameSaved: false })).toEqual({})
+  })
+  it('« au nom d\'une société » : ce qui est déjà enregistré n\'est pas à ressaisir', () => {
+    const f = { fullName: '', company: '', ifu: '', rccm: '' }
+    expect(coordErrors(f, { business: true, nameSaved: true, saved: { company: true, ifu: true, rccm: true } })).toEqual({})
+    expect(coordErrors({ ...f, ifu: '12' }, { business: true, nameSaved: true, saved: { company: true, ifu: true, rccm: true } }).ifu).toContain('13 chiffres')
+  })
+  it('dossier déposé : la pièce seule, sauf pour l\'artisan qui ajoute un justificatif', () => {
+    expect(isDossierSubmitted({ idCardOnFile: true, docCount: 0, role: 'locataire' })).toBe(true)
+    expect(isDossierSubmitted({ idCardOnFile: true, docCount: 0, role: 'bailleur' })).toBe(true)
+    expect(isDossierSubmitted({ idCardOnFile: true, docCount: 0, role: 'artisan' })).toBe(false)
+    expect(isDossierSubmitted({ idCardOnFile: true, docCount: 1, role: 'artisan' })).toBe(true)
+    expect(isDossierSubmitted({ idCardOnFile: false, docCount: 3, role: 'bailleur' })).toBe(false)
   })
   it('résume l\'avancement', () => {
     expect(checklist({ idCardOnFile: true, docCount: 1, nameSaved: false }).map(c => [c.label, c.done, c.detail])).toEqual([

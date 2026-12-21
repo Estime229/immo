@@ -4,7 +4,7 @@ import type { Component } from 'vue'
 import type { StatTileTone } from '~/components/data/StatTile.vue'
 import type { BookingSummary } from '~/types/tenant'
 import type { GuideStep } from '~/components/layout/GuideChecklist.vue'
-import { verificationLink } from '~/utils/kycStatus'
+import { REVIEW_DELAY, verificationLink } from '~/utils/kycStatus'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { bookingPhase, PHASE_LABEL, PHASE_TONE } from '~/utils/bookings'
@@ -62,7 +62,7 @@ const guideReady = computed(() => [leasesBlock.state.value, bookingsBlock.state.
 const guideSteps = computed<GuideStep[]>(() => {
   const activity = bookingsBlock.items.value.length + housingRequestsBlock.items.value.length + leasesBlock.leases.value.length
   return [
-    { key: 'kyc', title: 'Vérifier mon identité', text: "Une pièce d'identité suffit pour demander une visite et candidater. Pas besoin pour réserver un séjour.", to: verificationLink('/locataire'), cta: 'Vérifier', done: identityVerified.value },
+    { key: 'kyc', title: 'Vérifier mon identité', text: `Votre pièce d'identité ou votre permis, validés ${REVIEW_DELAY} : pour visiter, candidater et signer un bail. Pour payer un séjour, il suffit de l'avoir déposée.`, to: verificationLink('/locataire'), cta: 'Vérifier', done: identityVerified.value },
     { key: 'search', title: 'Trouver un logement', text: 'Cherchez, visitez, puis candidatez ou réservez.', to: '/recherche', cta: 'Chercher', done: activity > 0 },
     { key: 'lease', title: 'Signer mon bail', text: "Le bail et l'état des lieux se signent dans l'application.", to: '/locataire/bail', cta: 'Ma location', done: leasesBlock.leases.value.length > 0 }
   ]
