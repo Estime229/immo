@@ -5,6 +5,8 @@ import type { UserRole as SignupRole } from '~/composables/useAuthRole'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { SIGNUP_ROLE_TO_API, apiRoleToSignupRole, needsOnboarding, validateSignup } from '~/utils/onboarding'
+import { suggestEmail } from '~/utils/emailSuggest'
+import { googleErrorText, splitDisplayName } from '~/utils/googleSignIn'
 
 /**
  * Parcours de connexion et d'inscription, partagé par la page /connexion et la fenêtre de
@@ -74,6 +76,25 @@ async function handleOutcome(outcome: SessionOutcome) {
 function onEmailInput() {
   emailError.value = false
   authError.value = ''
+  emailSuggestion.value = null
+}
+
+/**
+ * Faute de frappe probable dans le domaine (« gmial.com ») : on propose la correction avant
+ * d'envoyer le code, une seule fois par adresse. « Non » garde l'adresse telle quelle.
+ */
+const emailSuggestion = ref<string | null>(null)
+const suggestionDeclinedFor = ref('')
+function acceptSuggestion() {
+  if (!emailSuggestion.value) return
+  email.value = emailSuggestion.value
+  emailSuggestion.value = null
+  goPassword()
+}
+function declineSuggestion() {
+  suggestionDeclinedFor.value = email.value.trim().toLowerCase()
+  emailSuggestion.value = null
+  goPassword()
 }
 
 async function goPassword() {
@@ -81,6 +102,12 @@ async function goPassword() {
     emailError.value = true
     return
   }
+  const suggestion = suggestEmail(email.value)
+  if (suggestion && suggestionDeclinedFor.value !== email.value.trim().toLowerCase()) {
+    emailSuggestion.value = suggestion
+    return
+  }
+  emailSuggestion.value = null
   authError.value = ''
   loading.value = true
   try {
@@ -96,6 +123,35 @@ async function goPassword() {
     authError.value = e instanceof ApiRequestError ? errorText(e.mapped, 'Une erreur est survenue.') : 'Une erreur est survenue.'
   } finally {
     loading.value = false
+  }
+}
+
+/* ---- Continuer avec Google (masqué tant que la configuration Firebase manque, voir utils/googleSignIn.ts) ---- */
+const google = useGoogleSignIn()
+const googleLoading = ref(false)
+async function continueWithGoogle() {
+  if (googleLoading.value || loading.value) return
+  authError.value = ''
+  googleLoading.value = true
+  try {
+    let signed: Awaited<ReturnType<typeof google.signIn>>
+    try {
+      signed = await google.signIn()
+    } catch (e) {
+      const text = googleErrorText((e as { code?: string })?.code)
+      if (text) authError.value = text
+      return
+    }
+    if (signed.email) email.value = signed.email
+    // Nom proposé par Google : pré-remplit l'inscription d'un nouveau compte, toujours modifiable.
+    const name = splitDisplayName(signed.displayName)
+    if (!firstName.value) firstName.value = name.firstName
+    if (!lastName.value) lastName.value = name.lastName
+    await handleOutcome(await auth.loginWithGoogle(signed.token))
+  } catch (e) {
+    authError.value = e instanceof ApiRequestError ? errorText(e.mapped, 'La connexion avec Google a échoué.') : 'La connexion avec Google a échoué.'
+  } finally {
+    googleLoading.value = false
   }
 }
 
@@ -435,11 +491,32 @@ const headingClass = 'm-0 font-display text-[30px] font-extrabold leading-[1.1] 
         >
       </label>
       <p v-if="emailError" class="mb-0 mt-[7px] text-[14px] font-semibold text-danger-fg">Adresse email invalide. Vérifiez l'orthographe ou créez un compte.</p>
+      <div v-if="emailSuggestion" class="mt-3 rounded-md border border-warn-border bg-warn-bg px-3.5 py-3" role="alert" data-testid="email-suggestion">
+        <p class="m-0 text-[15px] leading-[1.5] text-warn-fg">Vouliez-vous dire <strong class="break-all">{{ emailSuggestion }}</strong> ?</p>
+        <div class="mt-2.5 flex flex-wrap gap-2">
+          <CoreButton size="sm" :disabled="loading" @click="acceptSuggestion">Oui, corriger</CoreButton>
+          <CoreButton size="sm" tone="secondary" :disabled="loading" @click="declineSuggestion">Non, mon adresse est juste</CoreButton>
+        </div>
+      </div>
       <p v-if="authError" class="mb-0 mt-[7px] text-[14px] font-semibold text-danger-fg">{{ authError }}</p>
-      <CoreButton size="lg" full-width class="mt-4.5" :disabled="loading" @click="goPassword">{{ loading ? 'Un instant…' : 'Continuer' }}</CoreButton>
+      <CoreButton v-if="!emailSuggestion" size="lg" full-width class="mt-4.5" :disabled="loading || googleLoading" @click="goPassword">{{ loading ? 'Un instant…' : 'Continuer' }}</CoreButton>
+      <template v-if="google.available">
+        <div class="my-4 flex items-center gap-3 text-[13px] font-bold uppercase tracking-[.05em] text-[var(--text-faint)]" aria-hidden="true"><span class="h-px flex-1 bg-[var(--border-subtle)]" />ou<span class="h-px flex-1 bg-[var(--border-subtle)]" /></div>
+        <button
+          type="button"
+          class="flex h-[50px] w-full items-center justify-center gap-2.5 rounded-md border border-[var(--border-default)] bg-white text-[16px] font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-page)] disabled:opacity-60"
+          :disabled="loading || googleLoading"
+          data-testid="google-signin"
+          @click="continueWithGoogle"
+        >
+          <svg class="h-5 w-5 flex-none" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></svg>
+          {{ googleLoading ? 'Connexion…' : 'Continuer avec Google' }}
+        </button>
+      </template>
       <p class="mb-0 mt-4 text-[14px] leading-[1.5] text-[var(--text-muted)]">Pas encore de compte ? Faites pareil : nous vous envoyons un code et le compte se crée.</p>
       <!-- Dans la fenêtre, la photo et la promesse de la page /connexion manquent : une ligne les remplace. -->
-      <p v-if="compact" class="mb-0 mt-3.5 flex items-start gap-2 rounded-md bg-[var(--surface-page)] px-3.5 py-2.5 text-[14px] leading-[1.5] text-[var(--text-secondary)]">
+      <!-- Sur mobile seulement : à partir de md, le panneau photo de la fenêtre dit la même chose. -->
+      <p v-if="compact" class="mb-0 mt-3.5 flex items-start gap-2 rounded-md bg-[var(--surface-page)] px-3.5 py-2.5 text-[14px] leading-[1.5] text-[var(--text-secondary)] md:hidden">
         <CoreLockIcon :size="14" class="mt-[3px] text-green-700" />
         <span>La caution d'un bail est versée à Ekaaro, jamais au propriétaire.</span>
       </p>

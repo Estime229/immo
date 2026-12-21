@@ -5,8 +5,9 @@ import { roleHomePath } from '~/utils/roleRoutes'
 import { safeRedirect } from '~/utils/onboarding'
 
 /**
- * Page de connexion : photo et promesse à gauche, parcours (`AuthFlow`, partagé avec la fenêtre de
- * connexion) à droite. Elle sert aux espaces protégés (redirection du middleware), aux liens reçus
+ * Page de connexion : photo et promesse à gauche (`AuthHeroPanel`), parcours à droite (`AuthFlow`) ;
+ * la fenêtre de connexion en reprend les deux en miniature. Elle sert aux espaces protégés
+ * (redirection du middleware), aux liens reçus
  * par email ou notification, à une session expirée et à « Publier mon bien » (`?role=bailleur`) ;
  * sur les pages publiques, les actions ouvrent plutôt la fenêtre de connexion (`useAuthModal`).
  */
@@ -15,23 +16,6 @@ definePageMeta({ layout: 'blank', middleware: 'guest-only' })
 
 const route = useRoute()
 const auth = useAuthApi()
-
-const HERO_IMAGES = ['/images/hero/hero-1.jpg', '/images/hero/hero-2.jpg', '/images/hero/hero-3.jpg']
-const heroIndex = ref(0)
-let heroTimer: ReturnType<typeof setInterval> | null = null
-
-function startHeroTimer() {
-  heroTimer = setInterval(() => { heroIndex.value = (heroIndex.value + 1) % HERO_IMAGES.length }, 5000)
-}
-function setHero(i: number) {
-  heroIndex.value = i
-  if (heroTimer) clearInterval(heroTimer)
-  startHeroTimer()
-}
-onMounted(startHeroTimer)
-onUnmounted(() => {
-  if (heroTimer) clearInterval(heroTimer)
-})
 
 /** `?role=bailleur` (bouton de /louer) ou `?role=artisan` : le parcours d'inscription démarre sur le bon profil. */
 const wantedRole = String(route.query.role ?? '')
@@ -71,37 +55,7 @@ async function openLandlordSpace() {
 
 <template>
   <div class="grid min-h-screen grid-cols-1 lg:grid-cols-[1fr_480px]">
-    <div class="relative hidden items-end overflow-hidden bg-green-900 p-11 lg:flex">
-      <div
-        v-for="(src, i) in HERO_IMAGES"
-        :key="src"
-        class="absolute inset-0 bg-cover bg-center transition-opacity duration-700 ease-out"
-        :style="{ backgroundImage: `url(${src})`, opacity: i === heroIndex ? 1 : 0 }"
-      />
-      <div class="absolute inset-0 bg-[image:linear-gradient(180deg,rgba(18,60,41,.15)_35%,rgba(18,60,41,.82)_100%)]" />
-      <NuxtLink to="/" class="absolute left-11 top-9 z-10 flex items-center gap-2.5">
-        <img src="/images/logo.png" alt="Ekaaro" class="h-8 w-8 rounded-[9px]" width="32" height="32">
-        <span class="font-display text-[22px] font-extrabold tracking-[-.025em] text-white">ekaaro</span>
-      </NuxtLink>
-      <div class="relative z-10">
-        <p class="m-0 max-w-[440px] font-display text-[34px] font-bold leading-[1.12] tracking-[-.03em] text-white">
-          La caution du locataire ne dort jamais chez le propriétaire.
-        </p>
-        <p class="mb-0 mt-3.5 max-w-[400px] text-[16px] text-white/[.82]">
-          Elle est versée à Ekaaro, pas au propriétaire, et Ekaaro la garde pendant tout le bail.
-        </p>
-      </div>
-      <div class="absolute bottom-11 right-11 z-10 flex gap-1.5">
-        <button
-          v-for="(src, i) in HERO_IMAGES"
-          :key="src"
-          type="button"
-          class="h-1.5 rounded-pill transition-[width,background-color]"
-          :class="i === heroIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/45'"
-          @click="setHero(i)"
-        />
-      </div>
-    </div>
+    <AuthHeroPanel class="hidden lg:block" />
 
     <div class="flex flex-col justify-center overflow-y-auto bg-white px-6 py-11 sm:px-[52px]">
       <!-- Mobile : le panneau photo est masqué, la marque (et le retour à l'accueil) passe en tête du formulaire. -->

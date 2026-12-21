@@ -31,7 +31,14 @@ export default defineNuxtConfig({
       // Interrupteur V1 de l'espace pro (décision produit) : Équipe, Mandats et
       // Artisans sont masqués du menu tant qu'il vaut false. Les pages restent
       // joignables par leur URL. Réaffichage : NUXT_PUBLIC_PRO_ADVANCED=true.
-      proAdvanced: false
+      proAdvanced: false,
+      // Connexion avec Google (utils/googleSignIn.ts) : configuration web du projet Firebase de
+      // l'API, publique par nature. Tant qu'elle est vide, le bouton « Continuer avec Google »
+      // reste masqué (BACKEND-ISSUES #111). Via NUXT_PUBLIC_FIREBASE_API_KEY,
+      // NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN et NUXT_PUBLIC_FIREBASE_PROJECT_ID.
+      firebaseApiKey: '',
+      firebaseAuthDomain: '',
+      firebaseProjectId: ''
     }
   },
   vite: {
