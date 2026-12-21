@@ -94,6 +94,10 @@ describe('KYC_REQUIRED', () => {
     expect(mapApiError({ statusCode: 403, message: 'error.KYC_REQUIRED' }, 403).bannerMessage).toMatch(/identité doit être vérifiée/)
   })
 
+  it('le 403 d\'un bail préparé par l\'équipe pour un propriétaire non vérifié le dit', () => {
+    expect(mapApiError({ statusCode: 403, message: 'error.OWNER_KYC_REQUIRED' }, 403).bannerMessage).toMatch(/propriétaire de ce bien doit d'abord faire vérifier son identité/)
+  })
+
   it('le 403 du paiement d\'un séjour sans pièce demande de la déposer', () => {
     expect(mapApiError({ statusCode: 403, message: 'error.ID_CARD_REQUIRED' }, 403).bannerMessage).toMatch(/pièce d'identité ou votre permis pour payer ce séjour/)
   })

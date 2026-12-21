@@ -82,6 +82,7 @@ export const FIELD_RULE_MESSAGES: Record<string, string> = {
 const BUSINESS_CODE_MESSAGES: Record<string, string> = {
   IFU_ALREADY_EXISTS: 'Cet IFU est déjà utilisé par un autre compte. Vérifiez le numéro ou contactez le support.',
   'error.KYC_REQUIRED': "Votre identité doit être vérifiée par Ekaaro pour cette action. Déposez votre pièce d'identité depuis «\u00a0Vérifier mon compte\u00a0».",
+  'error.OWNER_KYC_REQUIRED': "Le propriétaire de ce bien doit d'abord faire vérifier son identité : le bail ne peut pas encore être créé ni envoyé.",
   'error.ID_CARD_REQUIRED': "Déposez votre pièce d'identité ou votre permis pour payer ce séjour, depuis «\u00a0Vérifier mon compte\u00a0». L'équipe Ekaaro la valide avant votre arrivée.",
   RCCM_ALREADY_EXISTS: 'Ce RCCM est déjà utilisé par un autre compte. Vérifiez le numéro ou contactez le support.',
   CPI_ALREADY_EXISTS: 'Cette carte professionnelle (CPI) est déjà utilisée par un autre compte.'

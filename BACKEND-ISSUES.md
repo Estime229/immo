@@ -1094,9 +1094,9 @@ Le front suit ces règles dès que l'API le permet. Il peut **ajouter** un contr
 **Avancement (21/12/2026)** : #105 à #109 sont corrigés dans la PR [Jorgo69/Immo#15](https://github.com/Jorgo69/Immo/pull/15) (branche `feat/verification-roles`, vers `dev`), pas encore déployée. Écarts avec ce qui est attendu ci-dessous :
 - un refus de pièce ne déclenche ni annulation ni remboursement du séjour, et aucun admin n'est prévenu : faute de mécanisme d'alerte, l'équipe traite ces cas à la main ;
 - la vérification est exigée sur toutes les routes de `LeaseController`, donc aussi sur `PATCH /leases/:id` ;
-- un agent ou un membre d'équipe vérifié peut créer et envoyer un bail sur le bien d'un propriétaire non vérifié (la garde porte sur celui qui agit) : à trancher.
+- en plus de ce qui était attendu (tranché le 21/12/2026) : un agent ou un membre d'équipe ne crée ni n'envoie un bail que si le propriétaire du bien est vérifié (403 `error.OWNER_KYC_REQUIRED`).
 
-Côté site, déjà fait : `GET /property/:id` part avec le jeton quand l'utilisateur est connecté, pour qu'un propriétaire non vérifié voie son propre bien, et `error.ID_CARD_REQUIRED` a son message. **Une fois la PR déployée**, le site retire le contrôle avant une visite, une candidature et la préparation d'un bien, ajoute le téléphone au formulaire de vérification et affiche le motif de refus.
+Côté site, déjà fait : `GET /property/:id` part avec le jeton quand l'utilisateur est connecté, pour qu'un propriétaire non vérifié voie son propre bien, et `error.ID_CARD_REQUIRED` comme `error.OWNER_KYC_REQUIRED` ont leur message. **Une fois la PR déployée**, le site retire le contrôle avant une visite, une candidature et la préparation d'un bien, ajoute le téléphone au formulaire de vérification et affiche le motif de refus.
 
 ### 105. 🟠 Contrôle d'identité du locataire : à déplacer
 
