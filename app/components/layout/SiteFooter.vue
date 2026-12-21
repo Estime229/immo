@@ -20,7 +20,7 @@ const FOOTER_COLUMNS = [
   {
     title: 'Propriétaires',
     links: [
-      { to: '/louer', label: 'Louer votre bien' },
+      { to: '/louer', label: 'Mettre en location' },
       { to: { path: '/louer', hash: '#tarifs' }, label: 'Tarifs' },
       { to: '/kyc', label: 'Vérification du compte' }
     ]

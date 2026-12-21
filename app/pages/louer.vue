@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { ArrowRight, Banknote, BadgeCheck, ClipboardCheck, House, LayoutGrid, Lock, MessageSquare, Plus, UserRound, Wallet } from '@lucide/vue'
-import { ApiRequestError } from '~/utils/authenticatedFetcher'
-import { errorText } from '~/utils/apiErrors'
+import { isOwnerRole, ownerRoleOf, spaceName } from '~/utils/spaceSwitch'
+import { REVIEW_DELAY } from '~/utils/kycStatus'
 
 /**
- * Page « Louer votre bien ». Ne dit que ce que l'application fait : pas de chiffres ni de
+ * Page « Mettre en location ». Ne dit que ce que l'application fait : pas de chiffres ni de
  * témoignages inventés, pas de taux de commission (l'API n'en publie aucun — GET /settings/public
  * ne contient que la TVA et les frais de recouvrement), pas de délai de restitution de caution
  * (restitution pas encore gérée, voir locataire/wallet.vue).
  */
 const STEPS = [
-  { tone: 'bg-tile-clay text-tile-clay-ink', icon: BadgeCheck, title: 'Vous faites vérifier votre compte', text: "Pièce d'identité et justificatifs (titre de propriété recommandé). L'équipe Ekaaro les examine : la publication s'ouvre une fois le compte validé." },
+  { tone: 'bg-tile-clay text-tile-clay-ink', icon: BadgeCheck, title: 'Vous faites vérifier votre compte', text: `Votre pièce d'identité ou votre permis suffit (et l'IFU et le RCCM si vous louez au nom d'une société). L'équipe Ekaaro valide ${REVIEW_DELAY} : vos annonces sont visibles une fois le compte validé.` },
   { tone: 'bg-tile-green text-tile-green-ink', icon: House, title: 'Vous publiez', text: 'Photos, loyer, caution et conditions de chaque logement, proposé en location au mois ou en séjour à la nuit. Votre vitrine publique regroupe vos annonces.' },
-  { tone: 'bg-tile-sky text-tile-sky-ink', icon: UserRound, title: 'Vous choisissez', text: "Demandes de visite et candidatures viennent de locataires dont l'identité a été vérifiée. Vous acceptez, proposez un autre horaire ou refusez." },
+  { tone: 'bg-tile-sky text-tile-sky-ink', icon: UserRound, title: 'Vous choisissez', text: "Vous recevez les demandes de visite et les candidatures, et vous acceptez, proposez un autre horaire ou refusez. Seul un locataire à l'identité vérifiée peut signer le bail." },
   { tone: 'bg-tile-sun text-tile-sun-ink', icon: ClipboardCheck, title: 'Vous encaissez', text: 'Bail et état des lieux signés dans l\'application. Le loyer, payé depuis le portefeuille du locataire, arrive sur votre solde Ekaaro, retirable vers Mobile Money.' }
 ]
 
@@ -64,42 +64,34 @@ const ESCROW_FLOW = [
 
 /*
  * Compte déjà connecté (#9) : `/connexion` est réservée aux visiteurs (middleware guest-only) et
- * renvoyait un locataire dans son espace, sans moyen de publier. On lui propose d'ajouter le rôle
- * propriétaire (POST /user/roles, idempotent) puis d'y basculer (POST /auth/switch-role).
+ * renvoyait un locataire dans son espace, sans moyen de publier.
+ * - Il a déjà un rôle propriétaire (actif ou non) : un lien vers /pro, la garde des espaces y
+ *   bascule d'elle-même et l'annonce.
+ * - Il est seulement locataire : la fenêtre « Mettre un bien en location » (useBecomeLandlord)
+ *   annonce les étapes, puis ajoute le rôle. Avant, un clic l'ajoutait sans rien expliquer.
+ * Un visiteur garde le parcours d'inscription (`?role=bailleur`).
  */
 const auth = useAuthApi()
 const user = auth.user
-const PRO_ROLES = ['landlord', 'agent', 'agency']
-type CtaKind = 'signup' | 'space' | 'switch' | 'none'
+const { roles, load: loadRoles } = useAccountRoles()
+watch(() => user.value?.id, (id) => { if (id) void loadRoles() }, { immediate: true })
+const { open: openBecomeLandlord } = useBecomeLandlord()
+
+type CtaKind = 'signup' | 'space' | 'offer' | 'none'
 const ctaKind = computed<CtaKind>(() => {
   const u = user.value
   if (!u) return 'signup'
-  if (PRO_ROLES.includes(u.role)) return 'space'
   if (u.role === 'admin') return 'none'
-  return 'switch'
+  if (isOwnerRole(u.role) || (roles.value ?? []).some(isOwnerRole)) return 'space'
+  return 'offer'
 })
+/** « Espace propriétaire » (« Espace agence » pour un compte agence créé par l'admin). */
+const ownerSpace = computed(() => spaceName(ownerRoleOf(roles.value ?? [], user.value?.role) ?? 'landlord'))
 const signupLink = { path: '/connexion', query: { role: 'bailleur' } }
-
-const switching = ref(false)
-const switchError = ref('')
-async function becomeLandlord() {
-  if (switching.value) return
-  switching.value = true
-  switchError.value = ''
-  try {
-    await auth.addRole('landlord')
-    await auth.switchRole('landlord')
-    await navigateTo('/pro')
-  } catch (e) {
-    switchError.value = e instanceof ApiRequestError ? errorText(e.mapped, "L'espace propriétaire n'a pas pu être ouvert. Réessayez.") : "L'espace propriétaire n'a pas pu être ouvert. Réessayez."
-  } finally {
-    switching.value = false
-  }
-}
 </script>
 
 <template>
-  <!-- Page « Louer votre bien » sur le modèle de la page « Organiser » de Veep. -->
+  <!-- Page « Mettre en location » sur le modèle de la page « Organiser » de Veep. -->
   <div class="animate-[im-fade_.3s_ease_backwards]">
     <section class="relative overflow-hidden">
       <div class="pointer-events-none absolute -left-40 top-16 hidden h-[480px] w-[380px] rotate-[18deg] rounded-[200px] bg-green-50 md:block" aria-hidden="true" />
@@ -120,10 +112,10 @@ async function becomeLandlord() {
               Créer mon compte propriétaire<ArrowRight class="h-[18px] w-[18px]" :stroke-width="2.2" />
             </NuxtLink>
             <NuxtLink v-else-if="ctaKind === 'space'" to="/pro" class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03]">
-              Aller à mon espace propriétaire<ArrowRight class="h-[18px] w-[18px]" :stroke-width="2.2" />
+              Aller à mon {{ ownerSpace.toLowerCase() }}<ArrowRight class="h-[18px] w-[18px]" :stroke-width="2.2" />
             </NuxtLink>
-            <button v-else-if="ctaKind === 'switch'" type="button" class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03] disabled:opacity-60" :disabled="switching" @click="becomeLandlord">
-              {{ switching ? 'Ouverture de l\'espace…' : 'Passer en espace propriétaire' }}<ArrowRight v-if="!switching" class="h-[18px] w-[18px]" :stroke-width="2.2" />
+            <button v-else-if="ctaKind === 'offer'" type="button" class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03]" @click="openBecomeLandlord">
+              Mettre un bien en location<ArrowRight class="h-[18px] w-[18px]" :stroke-width="2.2" />
             </button>
             <NuxtLink :to="{ path: '/contact', query: { sujet: 'Publier un bien sur Ekaaro' } }" class="inline-flex items-center rounded-pill border border-[var(--border-default)] bg-white px-7 py-3.5 text-[16px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700">
               Nous contacter
@@ -132,12 +124,9 @@ async function becomeLandlord() {
           <p v-if="ctaKind === 'signup'" class="mb-0 mt-4 text-[14.5px] text-[var(--text-muted)]">
             Déjà un compte propriétaire ? <NuxtLink :to="{ path: '/connexion', query: { redirect: '/pro' } }" class="font-bold text-green-700 hover:underline">Se connecter</NuxtLink>
           </p>
-          <template v-if="ctaKind === 'switch'">
-            <p class="mb-0 mt-4 max-w-[480px] text-[14px] leading-[1.5] text-[var(--text-muted)]">
-              Le rôle propriétaire s'ajoute à votre compte : votre espace actuel reste disponible, vous passez de l'un à l'autre depuis le menu.
-            </p>
-            <p v-if="switchError" class="mb-0 mt-3 inline-block rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ switchError }}</p>
-          </template>
+          <p v-if="ctaKind === 'offer'" class="mb-0 mt-4 max-w-[480px] text-[14px] leading-[1.5] text-[var(--text-muted)]">
+            L'espace propriétaire s'ajoute à votre compte : votre espace locataire reste disponible.
+          </p>
         </div>
       </div>
 
@@ -274,13 +263,13 @@ async function becomeLandlord() {
         <div class="relative">
           <h3 class="m-0 font-display text-[26px] font-extrabold tracking-[-.03em] text-white md:text-[32px]">Prêt à publier votre premier bien ?</h3>
           <p class="mb-0 mt-2 text-[16px] text-white/75">
-            {{ ctaKind === 'signup' ? 'Créez votre compte, faites-le vérifier, puis publiez.' : ctaKind === 'space' ? 'Vos biens et vos annonces se gèrent depuis votre espace propriétaire.' : 'Ajoutez l\'espace propriétaire à votre compte en un clic.' }}
+            {{ ctaKind === 'signup' ? 'Créez votre compte, faites-le vérifier, puis publiez.' : ctaKind === 'space' ? `Vos biens et vos annonces se gèrent depuis votre ${ownerSpace.toLowerCase()}.` : 'Ajoutez l\'espace propriétaire à votre compte : votre espace locataire reste disponible.' }}
           </p>
         </div>
         <NuxtLink v-if="ctaKind === 'signup'" :to="signupLink" class="relative whitespace-nowrap rounded-pill bg-white px-7 py-3.5 text-[16px] font-bold text-green-900 transition-transform hover:scale-[1.03]">Commencer</NuxtLink>
-        <NuxtLink v-else-if="ctaKind === 'space'" to="/pro" class="relative whitespace-nowrap rounded-pill bg-white px-7 py-3.5 text-[16px] font-bold text-green-900 transition-transform hover:scale-[1.03]">Mon espace propriétaire</NuxtLink>
-        <button v-else type="button" class="relative whitespace-nowrap rounded-pill bg-white px-7 py-3.5 text-[16px] font-bold text-green-900 transition-transform hover:scale-[1.03] disabled:opacity-60" :disabled="switching" @click="becomeLandlord">
-          {{ switching ? 'Ouverture…' : 'Passer en espace propriétaire' }}
+        <NuxtLink v-else-if="ctaKind === 'space'" to="/pro" class="relative whitespace-nowrap rounded-pill bg-white px-7 py-3.5 text-[16px] font-bold text-green-900 transition-transform hover:scale-[1.03]">{{ ownerSpace }}</NuxtLink>
+        <button v-else type="button" class="relative whitespace-nowrap rounded-pill bg-white px-7 py-3.5 text-[16px] font-bold text-green-900 transition-transform hover:scale-[1.03]" @click="openBecomeLandlord">
+          Mettre un bien en location
         </button>
       </div>
     </section>

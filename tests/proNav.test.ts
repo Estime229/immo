@@ -58,11 +58,29 @@ describe('NAV_GROUPS — menu réel de l\'espace pro', () => {
     expect(keys).toHaveLength(14)
   })
 
-  it('avec le drapeau : les trois rubriques reviennent, toujours sans doublon des pages Locataires', () => {
+  it('avec le drapeau : Équipe et Artisans reviennent, toujours sans doublon des pages Locataires', () => {
     const keys = keysOf(visibleNavGroups(NAV_GROUPS, true))
-    expect(keys).toEqual(expect.arrayContaining(['equipe', 'mandats', 'artisans', 'locataires']))
-    expect(keys).toHaveLength(17)
+    expect(keys).toEqual(expect.arrayContaining(['equipe', 'artisans', 'locataires']))
+    expect(keys).toHaveLength(16)
     expect(new Set(keys).size).toBe(keys.length)
+  })
+
+  it('Mandats n\'est jamais au menu, même avec le drapeau (version limitée aux propriétaires)', () => {
+    expect(keysOf(visibleNavGroups(NAV_GROUPS, true))).not.toContain('mandats')
+    expect(keysOf(visibleNavGroups(NAV_GROUPS, false))).not.toContain('mandats')
+    expect(NAV_GROUPS.flatMap(g => [...g.items]).some(i => i.to === '/pro/mandats')).toBe(true)
+  })
+})
+
+describe('visibleNavGroups — rubrique retirée (`hidden`)', () => {
+  const groups = [
+    { header: 'Réseau', items: [{ key: 'equipe', to: '/pro/equipe', advanced: true }, { key: 'mandats', to: '/pro/mandats', advanced: true, hidden: true }] },
+    { header: 'Seule', items: [{ key: 'cachee', to: '/pro/cachee', hidden: true }] }
+  ]
+  it('la masque avec ou sans le drapeau, et retire un groupe qu\'elle laisse vide', () => {
+    expect(keysOf(visibleNavGroups(groups, true))).toEqual(['equipe'])
+    expect(visibleNavGroups(groups, true).map(g => g.header)).toEqual(['Réseau'])
+    expect(visibleNavGroups(groups, false)).toEqual([])
   })
 })
 
@@ -132,5 +150,10 @@ describe('PRO_GROUPS', () => {
     expect(proGroupOf('comptabilite', false)?.key).toBe('compte')
     expect(proGroupOf('equipe', false)).toBeUndefined()
     expect(proGroupOf('equipe', true)?.key).toBe('reseau')
+    // /pro/mandats ouverte par son URL : aucun groupe allumé, comme une rubrique masquée.
+    expect(proGroupOf('mandats', true)).toBeUndefined()
+  })
+  it('le groupe «\u00a0Équipe et partenaires\u00a0» n\'a plus que Équipe et Artisans', () => {
+    expect(visibleProGroups(true).find(g => g.key === 'reseau')?.items.map(i => i.key)).toEqual(['equipe', 'artisans'])
   })
 })

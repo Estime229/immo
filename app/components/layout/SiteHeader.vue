@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ArrowLeftRight, ArrowRight, ArrowUpRight, CalendarDays, ChevronRight, CircleQuestionMark, Globe, Heart, House, LayoutDashboard, ListChecks, Mail, MessageSquare, Search, UserRound, Wrench, X } from '@lucide/vue'
 import type { UserRole } from '~/types/auth'
-import { roleHomePath, roleLabel } from '~/utils/roleRoutes'
+import { roleHomePath } from '~/utils/roleRoutes'
 import { accountLinks, canPublish, type AccountLinkKey } from '~/utils/accountMenu'
+import { spaceName } from '~/utils/spaceSwitch'
 import { draftFromQuery, summarizeSearch } from '~/utils/searchPill'
 import { displayName as cityDisplayName } from '~/utils/displayName'
 
@@ -21,9 +22,19 @@ const activityLinks = computed(() => (auth.user.value ? accountLinks(auth.user.v
 const unread = useUnreadMessages()
 /** Pastille sur le bouton du menu fermé : un message non lu se voit sans l'ouvrir. */
 const hasUnread = computed(() => !!auth.user.value && !!unread.label.value)
-/** « Devenir hôte » : proposé aux visiteurs et aux comptes qui ne peuvent pas encore publier ; un pro retrouve son espace. */
+/**
+ * « Mettre un bien en location » : proposé aux visiteurs et aux comptes qui ne peuvent pas encore
+ * publier ; un propriétaire retrouve son espace. Visiteur : la page /louer (inscription
+ * `?role=bailleur`). Compte connecté seulement locataire : la fenêtre qui annonce les étapes puis
+ * ajoute le rôle (useBecomeLandlord), comme sur /louer et l'interrupteur des espaces.
+ */
 const isPublisher = computed(() => canPublish(auth.user.value?.role))
 const showPublishPromo = computed(() => !isPublisher.value && !otherRoles.value.some(r => canPublish(r)) && auth.user.value?.role !== 'admin' && auth.user.value?.role !== 'artisan')
+const { open: openBecomeLandlord } = useBecomeLandlord()
+function offerLandlordSpace() {
+  closeMenu(false)
+  openBecomeLandlord()
+}
 
 const displayName = computed(() => {
   const u = auth.user.value
@@ -31,21 +42,19 @@ const displayName = computed(() => {
   return [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email
 })
 
-/** Comptes multiples (ex. locataire + bailleur) — GET /auth/roles n'est interrogé qu'à l'ouverture du menu. */
-const otherRoles = ref<UserRole[]>([])
-const rolesLoaded = ref(false)
+/**
+ * Comptes multiples (ex. locataire + propriétaire) — GET /auth/roles n'est interrogé qu'à
+ * l'ouverture du menu, dans l'état partagé avec les espaces (useAccountRoles). Sans la liste,
+ * le lien vers l'espace actif reste utilisable seul.
+ */
+const { roles, load: loadRoles } = useAccountRoles()
+const otherRoles = computed(() => (roles.value ?? []).filter(r => r !== auth.user.value?.role))
 const switchingRole = ref(false)
 
-async function ensureRoles() {
-  if (auth.user.value) unread.refresh()
-  if (!auth.user.value || rolesLoaded.value) return
-  try {
-    const res = await auth.fetchRoles()
-    otherRoles.value = res.roles.filter(r => r !== res.active_role)
-    rolesLoaded.value = true
-  } catch {
-    // Silencieux — sans la liste des rôles, "Mon espace" reste utilisable seul.
-  }
+function ensureRoles() {
+  if (!auth.user.value) return
+  unread.refresh()
+  void loadRoles()
 }
 
 async function pickRole(role: UserRole) {
@@ -53,7 +62,6 @@ async function pickRole(role: UserRole) {
   switchingRole.value = true
   try {
     await auth.switchRole(role)
-    rolesLoaded.value = false
     closeMenu()
     navigateTo(roleHomePath(role))
   } catch {
@@ -64,9 +72,8 @@ async function pickRole(role: UserRole) {
 }
 
 async function handleLogout() {
+  // La déconnexion efface aussi la liste des rôles (resetUserState, clé `authRoles`).
   await auth.logout()
-  otherRoles.value = []
-  rolesLoaded.value = false
   closeMenu()
   navigateTo('/')
 }
@@ -97,7 +104,7 @@ function rateLine(r: { currency_code: string; rate_to_cfa: string }) {
 }
 /**
  * « Se connecter » ouvre la fenêtre de connexion : on reste sur la page en cours (l'île affiche
- * ensuite « Mon espace »). Un nouveau propriétaire ou artisan, lui, rejoint son espace.
+ * ensuite le nom de l'espace, « Espace locataire »…). Un nouveau propriétaire ou artisan, lui, rejoint son espace.
  */
 const { openAuth } = useAuthModal()
 const NuxtLink = resolveComponent('NuxtLink')
@@ -111,7 +118,7 @@ function login() {
  * Île de navigation (décembre 2026) : pour se démarquer de Veep, l'en-tête n'est plus une barre
  * pleine largeur mais une pilule vert forêt qui flotte au-dessus de la page. Elle porte toujours la
  * recherche (l'accueil n'en a pas dans son héros) et change selon le moment :
- * - en haut de page, à partir de 1280 px, les rubriques (Explorer, Louer votre bien, Aide) suivent la
+ * - en haut de page, à partir de 1280 px, les rubriques (Explorer, Mettre en location, Aide) suivent la
  *   recherche, et le bouton d'action a son texte ;
  * - au défilement, elle se resserre : les rubriques et le texte du bouton s'effacent, la flèche reste ;
  * - le menu s'ouvre en panneau, déplié depuis la pilule (les rubriques y sont toujours).
@@ -133,7 +140,8 @@ const islandLinkClass = (path: string) => [
   isActive(path) ? 'bg-white/10 text-white' : 'text-white/70 hover:text-white'
 ]
 
-const ctaLabel = computed(() => (auth.user.value ? (isPublisher.value ? 'Mon espace pro' : 'Mon espace') : 'Se connecter'))
+/** Le bouton dit où il mène : « Espace locataire », « Espace propriétaire », « Espace artisan », « Administration ». */
+const ctaLabel = computed(() => (auth.user.value ? spaceName(auth.user.value.role) : 'Se connecter'))
 
 /* ---- Menu (grand écran) : panneau déplié depuis l'île ---- */
 const menuOpen = ref(false)
@@ -142,7 +150,7 @@ const menuClose = ref<HTMLButtonElement | null>(null)
 const panelLinks = computed(() => [
   { to: '/', label: 'Accueil' },
   { to: '/recherche', label: 'Explorer' },
-  ...(isPublisher.value ? [] : [{ to: '/louer', label: 'Louer votre bien' }]),
+  ...(isPublisher.value ? [] : [{ to: '/louer', label: 'Mettre en location' }]),
   { to: helpPath.value, label: 'Aide' },
   { to: '/contact', label: 'Nous contacter' }
 ])
@@ -203,7 +211,7 @@ watch(() => route.fullPath, () => {
         <LayoutIslandSlot :show="!scrolled">
           <nav class="ml-2 flex items-center py-1" aria-label="Navigation principale">
             <NuxtLink to="/recherche" :class="islandLinkClass('/recherche')">Explorer</NuxtLink>
-            <NuxtLink v-if="!isPublisher" to="/louer" :class="islandLinkClass('/louer')">Louer votre bien</NuxtLink>
+            <NuxtLink v-if="!isPublisher" to="/louer" :class="islandLinkClass('/louer')">Mettre en location</NuxtLink>
             <NuxtLink :to="helpPath" :class="islandLinkClass(helpPath)">Aide</NuxtLink>
           </nav>
         </LayoutIslandSlot>
@@ -325,7 +333,7 @@ watch(() => route.fullPath, () => {
                   Compte restreint — contactez le support si besoin.
                 </p>
                 <NuxtLink :to="spacePath" class="mb-1 flex items-center justify-between rounded-2xl bg-clay-100 px-4 py-3 text-green-950 transition-colors hover:bg-[#f9e6c4]" @click="closeMenu(false)">
-                  <span class="flex items-center gap-3"><LayoutDashboard class="h-[18px] w-[18px]" :stroke-width="1.9" /><span class="text-[15.5px] font-bold">Mon espace ({{ roleLabel(auth.user.value.role) }})</span></span>
+                  <span class="flex items-center gap-3"><LayoutDashboard class="h-[18px] w-[18px]" :stroke-width="1.9" /><span class="text-[15.5px] font-bold">{{ spaceName(auth.user.value.role) }}</span></span>
                   <ArrowRight class="h-[18px] w-[18px]" :stroke-width="1.9" aria-hidden="true" />
                 </NuxtLink>
                 <NuxtLink
@@ -348,7 +356,7 @@ watch(() => route.fullPath, () => {
                   @click="pickRole(r)"
                 >
                   <ArrowLeftRight class="h-[18px] w-[22px] flex-none text-white/55" :stroke-width="1.9" />
-                  <span class="text-[15.5px] font-semibold">{{ switchingRole ? 'Changement…' : `Basculer vers l'espace ${roleLabel(r).toLowerCase()}` }}</span>
+                  <span class="text-[15.5px] font-semibold">{{ switchingRole ? 'Changement…' : `Passer à l'${spaceName(r).toLowerCase()}` }}</span>
                 </button>
               </template>
               <template v-else>
@@ -361,13 +369,18 @@ watch(() => route.fullPath, () => {
                   <span class="text-[15.5px] font-semibold">Mes favoris{{ favoriteCount ? ` (${favoriteCount})` : '' }}</span>
                 </NuxtLink>
               </template>
-              <NuxtLink v-if="showPublishPromo" to="/louer" class="flex items-start gap-3.5 rounded-xl px-3.5 py-2.5 transition-colors hover:bg-white/[.08]" @click="closeMenu(false)">
+              <component
+                :is="auth.user.value ? 'button' : NuxtLink"
+                v-if="showPublishPromo"
+                v-bind="auth.user.value ? { type: 'button', onClick: offerLandlordSpace } : { to: '/louer', onClick: () => closeMenu(false) }"
+                class="flex w-full items-start gap-3.5 rounded-xl px-3.5 py-2.5 text-left transition-colors hover:bg-white/[.08]"
+              >
                 <House class="mt-0.5 h-[18px] w-[22px] flex-none text-clay-100" :stroke-width="1.9" />
                 <span>
                   <span class="block text-[15.5px] font-bold">Mettre un bien en location</span>
                   <span class="mt-[3px] block text-[13.5px] leading-[1.5] text-white/55">Annonces, bail signé en ligne, loyers suivis et caution gardée par Ekaaro pendant le bail.</span>
                 </span>
-              </NuxtLink>
+              </component>
               <button v-if="auth.user.value" type="button" class="flex w-full items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-left text-[15.5px] font-bold text-[#f3b9a8] transition-colors hover:bg-white/[.08]" @click="handleLogout">
                 Se déconnecter
               </button>
@@ -403,7 +416,7 @@ watch(() => route.fullPath, () => {
         Compte restreint — contactez le support si besoin.
       </p>
       <NuxtLink :to="spacePath" class="mt-3 flex items-center justify-between rounded-2xl bg-green-700 px-4 py-3.5 text-white shadow-action transition-transform active:scale-[.98]">
-        <span class="text-[16px] font-bold">Mon espace {{ roleLabel(auth.user.value.role).toLowerCase() }}</span>
+        <span class="text-[16px] font-bold">{{ spaceName(auth.user.value.role) }}</span>
         <ArrowRight class="h-[18px] w-[18px]" aria-hidden="true" :stroke-width="1.9" />
       </NuxtLink>
       <template v-if="otherRoles.length">
@@ -417,7 +430,7 @@ watch(() => route.fullPath, () => {
             :disabled="switchingRole"
             @click="pickRole(r)"
           >
-            <span class="text-[16px] font-semibold">{{ switchingRole ? 'Changement…' : `Espace ${roleLabel(r).toLowerCase()}` }}</span>
+            <span class="text-[16px] font-semibold">{{ switchingRole ? 'Changement…' : spaceName(r) }}</span>
             <ArrowLeftRight class="h-4 w-4 text-[var(--text-faint)]" aria-hidden="true" :stroke-width="1.9" />
           </button>
         </div>

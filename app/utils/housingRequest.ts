@@ -90,8 +90,10 @@ export function notificationTarget(n: { metadata?: Record<string, unknown> | nul
   if (typeof m.inventoryId === 'string') return `/${space}/edl?inventory=${m.inventoryId}`
   // Candidature retenue ou non (Lot 51) — pour un candidat écarté, l'id est celui de la candidature retenue : la page s'ouvre quand même.
   if (typeof m.requestId === 'string') return `/${space}/candidatures?request=${m.requestId}`
-  // Mandats (Lot 53, snake_case cette fois) et équipe (`memberId`/`teamId`) : espace pro seulement.
-  if (typeof m.mandate_id === 'string') return `/pro/mandats?mandate=${m.mandate_id}`
+  // Mandats (Lot 53, snake_case cette fois) : plus de lien, la page Mandats est retirée de l'espace
+  // propriétaire (version limitée aux propriétaires, voir `ProNavItem.hidden` dans utils/proNav.ts).
+  // La notification se marque lue sans mener nulle part. Équipe (`memberId`/`teamId`) : espace pro seulement.
+  if (typeof m.mandate_id === 'string') return null
   if (typeof m.memberId === 'string' || typeof m.teamId === 'string') return '/pro/equipe'
   // Lot 55 : message reçu (snake_case, avec une `url` du back-office qui n'existe pas ici), signalement, recharge.
   if (typeof m.conversation_id === 'string') return `/${space}/messages?conversation=${m.conversation_id}`

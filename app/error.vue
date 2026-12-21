@@ -36,7 +36,7 @@ function retry() {
 
 const QUICK_LINKS = [
   { to: '/recherche', label: 'Rechercher un logement' },
-  { to: '/louer', label: 'Louer votre bien' },
+  { to: '/louer', label: 'Mettre en location' },
   { to: '/faq', label: 'Questions fréquentes' }
 ]
 </script>

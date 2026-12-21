@@ -19,6 +19,10 @@ const firstName = computed(() => currentUser.value?.first_name?.trim() || displa
 const { canAct: identityVerified } = useVerification()
 const verifiedLabel = computed(() => (identityVerified.value ? 'Locataire vérifié' : 'Locataire · non vérifié'))
 
+/** Rôles du compte, pour l'interrupteur `Locataire | Propriétaire` et le menu « Compte » : lus une fois, sans bloquer l'affichage. */
+const accountRoles = useAccountRoles()
+onMounted(() => { void accountRoles.load() })
+
 const PAGE_TITLES: Record<string, string> = {
   dash: 'Bonjour',
   demandes: 'Mes demandes de logement',
@@ -78,7 +82,7 @@ const groupTo = (g: (typeof TENANT_GROUPS)[number]) => itemByKey(g.items[0]!.key
 const countOfKey = (key: string) => navCount({ key })
 const showLeaseSwitcher = computed(() => (currentKey.value === 'bail' || currentKey.value === 'edl') && leases.value.length > 1)
 
-/** Barre latérale (grand écran), à l'image de l'espace pro : une entrée par page, chacune avec sa tuile pastel. */
+/** Barre latérale (grand écran), à l'image de l'espace propriétaire : une entrée par page, chacune avec sa tuile pastel. */
 const GROUP_LOOK: Record<TenantGroup['key'], { icon: Component; tone: string }> = {
   logement: { icon: House, tone: 'bg-tile-green text-tile-green-ink' },
   sejours: { icon: ClipboardList, tone: 'bg-tile-clay text-tile-clay-ink' },
@@ -138,7 +142,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
 
 <template>
   <!--
-    Grand écran : tableau de bord à l'image de l'espace pro (barre latérale façon Veep, barre de titre,
+    Grand écran : tableau de bord à l'image de l'espace propriétaire (barre latérale façon Veep, barre de titre,
     rubriques en onglets soulignés). Sous lg, rien ne change : en-tête compact, barre d'onglets du bas
     et tiroir « Menu ».
     --inbox-offset : hauteur occupée au-dessus et au-dessous de la messagerie (barre de titre, marges).
@@ -159,6 +163,8 @@ const mobileTabs = computed<MobileTab[]>(() => {
         <img src="/images/logo.png" alt="Ekaaro" class="h-[30px] w-[30px] rounded-sm" width="30" height="30">
         <span class="font-display text-xl font-extrabold tracking-[-.025em] text-green-900">ekaaro</span>
       </NuxtLink>
+      <!-- En tête du menu mobile, comme en haut de la barre latérale sur grand écran. -->
+      <LayoutSpaceToggle current="locataire" class="mb-2" />
 
       <div class="mb-1.5 flex items-center gap-2.5 rounded-lg bg-[var(--surface-page)] p-3">
         <CoreAvatar :name="displayName || 'Locataire'" :avatar-url="currentUser?.avatar_url" :size="42" color="var(--color-green-700)" />
@@ -195,6 +201,9 @@ const mobileTabs = computed<MobileTab[]>(() => {
       :items="sidebarItems"
       label="Espace locataire"
     >
+      <template #top>
+        <LayoutSpaceToggle current="locataire" />
+      </template>
       <template #actions>
         <NuxtLink to="/recherche" class="flex items-center justify-center gap-2 rounded-pill bg-green-700 px-4 py-3 text-[15px] font-bold text-white shadow-cta transition-colors hover:bg-green-800">
           <Search class="h-4 w-4" :stroke-width="2.2" aria-hidden="true" />
@@ -241,7 +250,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
             </div>
           </div>
           <LayoutNotificationBell />
-          <LayoutAccountMenu :name="displayName || 'Locataire'" color="var(--color-green-700)" />
+          <LayoutAccountMenu :name="displayName || 'Locataire'" color="var(--color-green-700)" space-toggle />
         </div>
       </header>
 
@@ -269,6 +278,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
       </div>
     </main>
 
+    <LayoutSpaceNotice />
     <LayoutMobileTabBar :items="mobileTabs" @select="drawerOpen = !drawerOpen" />
 
     <TenantPaymentModal />

@@ -4,7 +4,7 @@ import { ArrowLeft } from '@lucide/vue'
 import type { VerificationSpace } from '~/utils/kycStatus'
 
 /**
- * Barre latérale des espaces pro et artisan sur grand écran, sur le modèle du tableau de bord
+ * Barre latérale des espaces (locataire, propriétaire, artisan) sur grand écran, sur le modèle du tableau de bord
  * organisateur de Veep : marque, carte d'identité (le compte, ou l'équipe pour laquelle on agit),
  * une entrée par page avec sa tuile pastel, rappel de vérification en pied. Sous `lg`, les
  * layouts gardent leur tiroir « Menu » et la barre d'onglets du bas.
@@ -22,7 +22,7 @@ export interface SpaceSidebarItem {
 
 defineProps<{
   space: VerificationSpace
-  /** Mot accolé à la marque : « Pro », « Artisan ». Aucun pour le locataire. */
+  /** Mot accolé à la marque : « Artisan ». Aucun pour le locataire et le propriétaire, que l'interrupteur nomme déjà. */
   brand?: string
   name: string
   subtitle: string
@@ -42,6 +42,11 @@ defineProps<{
         <span class="font-display text-[24px] font-extrabold tracking-[-.03em] text-green-900">ekaaro</span>
         <span v-if="brand" class="rounded-pill bg-white px-2.5 py-1 text-[12px] font-black uppercase tracking-[.06em] text-clay-700 shadow-soft">{{ brand }}</span>
       </NuxtLink>
+
+      <!-- En haut, sous le logo : l'interrupteur `Locataire | Propriétaire` des espaces qui en ont un. -->
+      <div v-if="$slots.top" class="mb-3">
+        <slot name="top" />
+      </div>
 
       <div class="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-soft">
         <CoreAvatar :name="name" :avatar-url="avatarUrl" :size="40" color="var(--color-green-700)" />

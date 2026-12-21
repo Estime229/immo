@@ -5,6 +5,7 @@ import { visitBucket } from '~/utils/visits'
 import type { MobileTab } from '~/utils/mobileNav'
 import { navBadgeLabel, navKeyForPath, proGroupOf, TENANT_TABS, tenantsBadgeCount, visibleProGroups, type ProGroup } from '~/utils/proNav'
 import { groupBadge } from '~/utils/tenantNav'
+import { isOwnerRole, spaceName } from '~/utils/spaceSwitch'
 const route = useRoute()
 const currentUser = useAuthUser()
 const teamSwitch = useTeamSwitch()
@@ -23,10 +24,23 @@ const LOCKED_NAV = new Set(['biens', 'artisans'])
 const roleLabel = computed(() => {
   const r = currentUser.value?.role
   const labels: Record<string, string> = { landlord: 'Propriétaire', agent: 'Agent', agency: 'Agence', admin: 'Admin' }
-  return (r && labels[r]) || 'Compte pro'
+  return (r && labels[r]) || 'Propriétaire'
+})
+/**
+ * Nom de l'espace (titre d'onglet, nom de la navigation) : « Espace propriétaire », ou « Espace
+ * agence » / « Espace agent » pour un compte créé par l'admin — plus « Espace pro » (vocabulaire
+ * unique, voir utils/spaceSwitch.ts).
+ */
+const spaceLabel = computed(() => {
+  const r = currentUser.value?.role
+  return spaceName(r && isOwnerRole(r) ? r : 'landlord')
 })
 
-/** Interrupteur V1 : sans `proAdvanced`, Équipe, Mandats et Artisans sortent du menu (barre latérale et tiroir mobile). */
+/** Rôles du compte, pour l'interrupteur `Locataire | Propriétaire` et le menu « Compte » : lus une fois, sans bloquer l'affichage. */
+const accountRoles = useAccountRoles()
+onMounted(() => { void accountRoles.load() })
+
+/** Drapeau V1 : sans `proAdvanced`, Équipe et Artisans sortent du menu (barre latérale et tiroir mobile) ; Mandats n'y est jamais (`hidden`, utils/proNav.ts). */
 const proAdvanced = useProAdvanced()
 /** Menu à 5 pages (6 avec le drapeau) : voir PRO_GROUPS. Chaque page ouvre sa première rubrique, les autres sont des onglets. */
 const navGroups = computed(() => visibleProGroups(proAdvanced.value))
@@ -50,7 +64,7 @@ const pageTitle = computed(() => SUB_PAGE_TITLES.find(([re]) => re.test(route.pa
  * l'onglet du navigateur garde le nom de la vue ouverte (Demandes, Visites, Candidatures).
  */
 const tenantTab = computed(() => TENANT_TABS.find(t => t.to === route.path))
-useHead({ title: computed(() => tenantTab.value?.label ?? (pageTitle.value || 'Espace pro')) })
+useHead({ title: computed(() => tenantTab.value?.label ?? (pageTitle.value || spaceLabel.value)) })
 
 /**
  * Compteurs du menu : jusqu'au Lot 47 ils étaient écrits en dur (« 1 » sur
@@ -63,19 +77,14 @@ useHead({ title: computed(() => tenantTab.value?.label ?? (pageTitle.value || 'E
 const housingRequestsApi = useHousingRequestsApi()
 const visitsApi = useVisitsApi()
 const rentalApi = useRentalRequestsApi()
-const mandatesApi = useMandatesApi()
-const liveCounts = ref<Record<string, number>>({})
 const tenantCounts = useProTenantCounts()
 onMounted(async () => {
-  // Sans le drapeau, « Mandats » n'est pas au menu : inutile d'interroger l'API pour un badge invisible.
-  const [open, visits, rental, mandates] = await Promise.allSettled([
+  // Plus de compteur « Mandats » : la rubrique est retirée du menu (voir `ProNavItem.hidden`, utils/proNav.ts).
+  const [open, visits, rental] = await Promise.allSettled([
     housingRequestsApi.fetchOpen({ limit: 1 }),
     visitsApi.fetchMine('landlord'),
-    rentalApi.fetchMine('landlord'),
-    proAdvanced.value ? mandatesApi.mine() : Promise.reject(new Error('menu Mandats masqué'))
+    rentalApi.fetchMine('landlord')
   ])
-  // Invitations de mandat en attente de ma réponse (403 si le compte n'a pas le rôle agent : pas de compteur).
-  if (mandates.status === 'fulfilled') liveCounts.value = { ...liveCounts.value, mandats: mandates.value.filter(m => m.status === 'pending').length }
   // Le propriétaire n'est pas notifié d'une nouvelle candidature (#66) : le compteur est son seul signal.
   if (rental.status === 'fulfilled') tenantCounts.set('candidatures', rental.value.filter(r => r.status === 'pending').length)
   // pas de compteur plutôt qu'un faux en cas d'échec
@@ -91,8 +100,8 @@ onBeforeUnmount(() => stopUnread?.())
 /**
  * Réservations, Baux, États des lieux, Signalements, Artisans, Wallet, Tarifs : aucun n'a de
  * statut « en attente de moi » exploitable côté API (voir useLandlordNotificationBadge) —
- * dérivés des notifications non lues. Demandes, Candidatures, Mandats gardent leur compteur API
- * (`liveCounts` ci-dessus) — c'est leur seul signal fiable (#66 pour les candidatures).
+ * dérivés des notifications non lues. Demandes et Candidatures gardent leur compteur API
+ * (`tenantCounts` ci-dessus) — c'est leur seul signal fiable (#66 pour les candidatures).
  */
 const notifBadges: Record<string, ReturnType<typeof useLandlordNotificationBadge>> = {
   reservations: useLandlordReservationsBadge(),
@@ -111,7 +120,7 @@ function liveCount(key: string) {
   if (key in notifBadges) return navBadgeLabel(notifBadges[key]!.count.value)
   // Demandes + visites à traiter + candidatures en attente : ce qui attend le propriétaire sous « Locataires ».
   if (key === 'locataires') return navBadgeLabel(tenantsBadgeCount(tenantCounts.counts.value))
-  return navBadgeLabel(liveCounts.value[key])
+  return ''
 }
 
 const drawerOpen = ref(false)
@@ -194,8 +203,10 @@ const mobileTabs = computed<MobileTab[]>(() => {
       <div class="flex h-full flex-col gap-1.5 overflow-y-auto p-3.5">
       <NuxtLink to="/" class="flex items-center gap-2.5 px-2 pb-3">
         <img src="/images/logo.png" alt="Ekaaro" class="h-[30px] w-[30px] rounded-sm" width="30" height="30">
-        <span class="font-display text-xl font-extrabold tracking-[-.025em] text-green-900">ekaaro <span class="text-[13px] font-bold tracking-normal text-clay-500">Pro</span></span>
+        <span class="font-display text-xl font-extrabold tracking-[-.025em] text-green-900">ekaaro</span>
       </NuxtLink>
+      <!-- En tête du menu mobile, comme en haut de la barre latérale sur grand écran. -->
+      <LayoutSpaceToggle current="pro" class="mb-2" />
 
       <div class="flex items-center gap-2.5 rounded-lg bg-[var(--surface-page)] p-2.5">
         <CoreAvatar :name="displayName" :avatar-url="currentUser?.avatar_url" :size="40" color="var(--color-green-700)" />
@@ -224,16 +235,20 @@ const mobileTabs = computed<MobileTab[]>(() => {
       </div>
     </aside>
 
+    <!-- Plus de marque « Pro » à côté du logo : l'interrupteur, juste en dessous, dit déjà dans quel espace on est. -->
     <LayoutSpaceSidebar
       class="hidden lg:block"
       space="pro"
-      brand="Pro"
       :name="displayName"
       :subtitle="identitySubtitle"
       :avatar-url="currentUser?.avatar_url"
       :items="sidebarItems"
-      label="Espace pro"
-    />
+      :label="spaceLabel"
+    >
+      <template #top>
+        <LayoutSpaceToggle current="pro" />
+      </template>
+    </LayoutSpaceSidebar>
 
     <main class="min-w-0 lg:pl-[264px]">
       <LayoutAppDownloadBanner />
@@ -244,7 +259,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
         <div class="flex flex-none items-center gap-3">
           <LayoutTeamSwitcher />
           <LayoutNotificationBell />
-          <LayoutAccountMenu :name="displayName" color="var(--color-green-700)" />
+          <LayoutAccountMenu :name="displayName" color="var(--color-green-700)" space-toggle />
         </div>
       </header>
 
@@ -278,6 +293,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
     </main>
 
     <LayoutSpaceSwitchOverlay />
+    <LayoutSpaceNotice />
     <LayoutMobileTabBar :items="mobileTabs" @select="drawerOpen = !drawerOpen" />
 
     <ProRetraitModal />

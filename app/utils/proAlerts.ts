@@ -39,7 +39,7 @@ const TYPE_RULES: Array<[RegExp, AlertTarget]> = [
   [/booking|reservation|stay/, { to: '/pro/reservations', label: 'Voir les séjours' }],
   [/visit/, { to: '/pro/visites', label: 'Voir les visites' }],
   [/housing_request|demand/, { to: '/pro/demandes', label: 'Voir les demandes' }],
-  [/mandat/, { to: '/pro/mandats', label: 'Voir les mandats' }],
+  // Plus de règle « mandat » : la page Mandats est retirée de l'espace propriétaire (voir `ProNavItem.hidden`, utils/proNav.ts).
   [/artisan/, { to: '/pro/artisans', label: 'Voir les artisans' }],
   [/property|unit|vacan|listing|photo/, { to: '/pro/biens', label: 'Voir mes biens' }]
 ]
@@ -69,8 +69,6 @@ export function alertTarget(a: AlertLike): AlertTarget {
   if (request) return { to: `/pro/candidatures?request=${request}`, label: 'Voir la candidature' }
   const artisanRequest = idOf(m, 'artisan_request_id')
   if (artisanRequest) return { to: `/pro/artisans?request=${artisanRequest}`, label: "Voir l'intervention" }
-  const mandate = idOf(m, 'mandate_id')
-  if (mandate) return { to: `/pro/mandats?mandate=${mandate}`, label: 'Voir le mandat' }
   const conversation = idOf(m, 'conversation_id', 'conversationId')
   if (conversation) return { to: `/pro/messages?conversation=${conversation}`, label: 'Ouvrir la conversation' }
   const property = idOf(m, 'property_id', 'propertyId')

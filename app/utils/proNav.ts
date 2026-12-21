@@ -15,6 +15,16 @@ export interface ProNavItem {
    * par son URL (notifications, alertes, lien d'invitation).
    */
   advanced?: boolean
+  /**
+   * Rubrique retirée du menu, avec ou sans le drapeau `proAdvanced`. La page reste en place et
+   * garde son titre si on l'ouvre par son URL.
+   *
+   * Seule concernée : « Mandats » (décision produit, décembre 2026 : cette version ne vise que les
+   * propriétaires, avec ou sans société). La page ne peut pas fonctionner : l'API exige que l'agent
+   * invité ait le rôle `agent`, et personne ne peut l'obtenir sur le site (pas d'inscription agence
+   * ou agent). pages/pro/mandats.vue n'est pas supprimée : elle reviendra avec les agences.
+   */
+  hidden?: boolean
 }
 
 export interface ProNavGroupLike<T extends ProNavItem> {
@@ -33,10 +43,15 @@ export function isProAdvanced(raw: unknown): boolean {
   return raw === true || raw === 1
 }
 
+/** Rubrique affichée au menu : jamais si elle est retirée (`hidden`), et les avancées seulement avec le drapeau. */
+function isShown(item: { advanced?: boolean; hidden?: boolean }, advanced: boolean): boolean {
+  return !item.hidden && (advanced || !item.advanced)
+}
+
 /** Menu affiché : sans le drapeau, les rubriques avancées disparaissent, et un groupe vidé perd son intitulé. */
 export function visibleNavGroups<T extends ProNavItem>(groups: ReadonlyArray<ProNavGroupLike<T>>, advanced: boolean): Array<{ header: string; items: T[] }> {
   return groups
-    .map(g => ({ header: g.header, items: g.items.filter(i => advanced || !i.advanced) }))
+    .map(g => ({ header: g.header, items: g.items.filter(i => isShown(i, advanced)) }))
     .filter(g => g.items.length > 0)
 }
 
@@ -107,6 +122,8 @@ export interface ProGroupItem {
   key: string
   label: string
   advanced?: boolean
+  /** Retirée du menu dans tous les cas (voir `ProNavItem.hidden`). */
+  hidden?: boolean
 }
 
 export interface ProGroup {
@@ -142,7 +159,8 @@ export const PRO_GROUPS: ProGroup[] = [
     label: 'Équipe et partenaires',
     items: [
       { key: 'equipe', label: 'Équipe', advanced: true },
-      { key: 'mandats', label: 'Mandats', advanced: true },
+      // Retirée du menu, même avec le drapeau : voir `ProNavItem.hidden`.
+      { key: 'mandats', label: 'Mandats', advanced: true, hidden: true },
       { key: 'artisans', label: 'Artisans', advanced: true }
     ]
   },
@@ -159,10 +177,10 @@ export const PRO_GROUPS: ProGroup[] = [
   }
 ]
 
-/** Groupes affichés : sans le drapeau, les rubriques avancées disparaissent, et un groupe vidé avec elles. */
+/** Groupes affichés : sans le drapeau, les rubriques avancées disparaissent, et un groupe vidé avec elles. Les rubriques retirées (`hidden`) n'y sont jamais. */
 export function visibleProGroups(advanced: boolean): ProGroup[] {
   return PRO_GROUPS
-    .map(g => ({ ...g, items: g.items.filter(i => advanced || !i.advanced) }))
+    .map(g => ({ ...g, items: g.items.filter(i => isShown(i, advanced)) }))
     .filter(g => g.items.length > 0)
 }
 

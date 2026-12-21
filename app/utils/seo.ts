@@ -23,7 +23,7 @@ export function publicRouteTitle(path: string): string | null {
   if (path.startsWith('/biens/')) return 'Logement à louer'
   if (path.startsWith('/vitrine/')) return 'Vitrine'
   const STATIC: Record<string, string> = {
-    '/louer': 'Louer votre bien',
+    '/louer': 'Mettre en location',
     '/faq': 'Questions fréquentes',
     '/contact': 'Nous contacter',
     '/legal': 'Politique de confidentialité',

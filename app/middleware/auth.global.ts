@@ -1,5 +1,6 @@
 import type { UserRole } from '~/types/auth'
 import { roleHomePath, spaceAccess, spaceOf, SPACE_ROLES } from '~/utils/roleRoutes'
+import { autoSwitchNotice } from '~/utils/spaceSwitch'
 
 const PROTECTED_PREFIXES = ['/locataire', '/pro', '/artisan', '/kyc']
 
@@ -58,6 +59,9 @@ export default defineNuxtRouteMiddleware(async to => {
     } catch {
       return navigateTo(roleHomePath(u.role), { replace: true })
     }
+    // La bascule reste silencieuse côté API ; elle est annoncée à l'écran (« Vous êtes dans votre espace propriétaire »).
+    const notice = autoSwitchNotice(access.role)
+    if (notice) useSpaceNotice().value = notice
     return
   }
   if (access.action === 'redirect') return navigateTo({ path: access.path, query: access.keepQuery ? to.query : undefined }, { replace: true })

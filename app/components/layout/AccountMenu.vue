@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ArrowLeftRight, CircleHelp } from '@lucide/vue'
 import type { UserRole } from '~/types/auth'
-import { roleHomePath, roleLabel } from '~/utils/roleRoutes'
+import { roleHomePath } from '~/utils/roleRoutes'
+import { menuSwitchRoles, spaceName } from '~/utils/spaceSwitch'
 /**
  * Menu du compte des espaces connectés — pilule « Compte + avatar » : un avatar seul ne se lisait
  * pas comme cliquable, et le mot dit ce que le bouton ouvre (changer d'espace, aide, déconnexion).
@@ -17,8 +18,13 @@ interface Props {
    * reste entière. Désactivé par défaut : l'en-tête public garde sa pilule.
    */
   withSidebar?: boolean
+  /**
+   * L'espace affiche l'interrupteur `Locataire | Propriétaire` (layouts locataire et pro) : le menu
+   * ne propose plus ces deux espaces, seulement les autres rôles du compte (l'artisan, par exemple).
+   */
+  spaceToggle?: boolean
 }
-withDefaults(defineProps<Props>(), { color: 'var(--color-green-700)', withSidebar: false })
+const props = withDefaults(defineProps<Props>(), { color: 'var(--color-green-700)', withSidebar: false, spaceToggle: false })
 
 const auth = useAuthApi()
 const open = ref(false)
@@ -30,22 +36,20 @@ const helpPath = computed(() => {
   return space === 'locataire' || space === 'pro' || space === 'artisan' ? `/${space}/guide` : '/faq'
 })
 
-/** Comptes à plusieurs rôles (locataire + propriétaire…) : GET /auth/roles n'est interrogé qu'à l'ouverture du menu. */
-const otherRoles = ref<UserRole[]>([])
-const rolesLoaded = ref(false)
+/**
+ * Comptes à plusieurs rôles : GET /auth/roles, partagé avec l'interrupteur des espaces
+ * (useAccountRoles). Les layouts locataire et pro le chargent à leur montage ; ailleurs (espace
+ * artisan), il est lu à la première ouverture du menu. Sans la liste, le menu garde l'aide et la
+ * déconnexion.
+ */
+const { roles, load: loadRoles } = useAccountRoles()
+const otherRoles = computed(() => menuSwitchRoles(roles.value ?? [], auth.user.value?.role, props.spaceToggle))
 const switchingRole = ref(false)
 const switchError = ref('')
 
-async function toggle() {
+function toggle() {
   open.value = !open.value
-  if (!open.value || rolesLoaded.value || !auth.user.value) return
-  try {
-    const res = await auth.fetchRoles()
-    otherRoles.value = res.roles.filter(r => r !== res.active_role)
-    rolesLoaded.value = true
-  } catch {
-    // Silencieux : sans la liste des rôles, le menu garde la déconnexion seule.
-  }
+  if (open.value && auth.user.value) void loadRoles()
 }
 
 async function pickRole(role: UserRole) {
@@ -54,7 +58,6 @@ async function pickRole(role: UserRole) {
   switchError.value = ''
   try {
     await auth.switchRole(role)
-    rolesLoaded.value = false
     open.value = false
     await navigateTo(roleHomePath(role))
   } catch {
@@ -99,7 +102,7 @@ async function handleLogout() {
             @click="pickRole(r)"
           >
             <ArrowLeftRight class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
-            {{ switchingRole ? 'Changement…' : `Espace ${roleLabel(r)}` }}
+            {{ switchingRole ? 'Changement…' : spaceName(r) }}
           </button>
           <p v-if="switchError" class="m-0 px-3.5 pb-1.5 text-[13px] font-semibold text-danger-fg">{{ switchError }}</p>
           <div class="my-1.5 h-px bg-sand-200" />

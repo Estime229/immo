@@ -63,7 +63,8 @@ describe('notificationTarget', () => {
     expect(notificationTarget({ metadata: { partnership_id: 'p-1' } }, 'pro')).toBe('/pro/artisans?tab=partenariats')
   })
   it('mandat et équipe (métadonnées : mandate_id, memberId/teamId)', () => {
-    expect(notificationTarget({ metadata: { msgKey: 'mandate_invitation', mandate_id: 'md-1' } })).toBe('/pro/mandats?mandate=md-1')
+    // Page Mandats retirée de l'espace propriétaire (version limitée aux propriétaires) : plus de lien.
+    expect(notificationTarget({ metadata: { msgKey: 'mandate_invitation', mandate_id: 'md-1' } })).toBeNull()
     expect(notificationTarget({ metadata: { memberId: 'm-1', teamId: 't-1' } })).toBe('/pro/equipe')
   })
   it('candidature retenue ou non (métadonnée live : requestId)', () => {
