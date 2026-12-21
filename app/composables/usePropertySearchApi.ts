@@ -10,13 +10,21 @@ import type { AvailabilityBlock, OwnerStorefront, PointOfInterest, PropertySearc
  */
 export function usePropertySearchApi() {
   const pub = usePublicApi()
+  const api = useApi()
+  const { accessToken } = useApiAuth()
 
   async function search(filters: PropertySearchFilters) {
     return pub.get<PropertySearchPage>('/property/search', filters as Record<string, unknown>)
   }
 
+  /**
+   * Fiche complète d'un bien. Connecté, l'appel part avec le jeton : l'API masque aux autres
+   * les biens d'un propriétaire pas encore vérifié (404), mais les montre à ce propriétaire, à son
+   * équipe et à l'admin (BACKEND-ISSUES #106). Sans jeton, appel public comme avant.
+   */
   async function fetchById(id: string) {
-    return pub.get<PropertySearchResult>(`/property/${id}`)
+    const url = `/property/${id}`
+    return accessToken.value ? api.get<PropertySearchResult>(url) : pub.get<PropertySearchResult>(url)
   }
 
   async function fetchAvailability(unitId: string) {

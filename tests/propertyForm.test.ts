@@ -93,6 +93,10 @@ describe('KYC_REQUIRED', () => {
   it('le 403 de création d\'un bien explique la vérification au lieu de «\u00a0pas les droits\u00a0»', () => {
     expect(mapApiError({ statusCode: 403, message: 'error.KYC_REQUIRED' }, 403).bannerMessage).toMatch(/identité doit être vérifiée/)
   })
+
+  it('le 403 du paiement d\'un séjour sans pièce demande de la déposer', () => {
+    expect(mapApiError({ statusCode: 403, message: 'error.ID_CARD_REQUIRED' }, 403).bannerMessage).toMatch(/pièce d'identité ou votre permis pour payer ce séjour/)
+  })
 })
 
 describe('defaultListingNames — publier sans inventer de nom', () => {

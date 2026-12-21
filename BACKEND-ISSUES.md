@@ -2,7 +2,7 @@
 
 Relevés par l'équipe frontend en testant la plateforme contre l'API de production (`https://immo-b89b.onrender.com/v1/api`). Chaque point a été reproduit en direct (curl ou navigateur) et, quand c'était possible, confirmé dans le code de `back-end-api-immo-app`. Le détail de chaque constat se trouve dans `INTEGRATION-TESTS.md` (numéro de lot indiqué).
 
-Mis à jour le 11/12/2026. Lot 56 (28/09/2026), puis **correctifs backend groupés** (05-06/10/2026, branche `fix/corrections-tests-front`, détail en bas de fichier), puis **relecture de la doc de l'API** (11/12/2026, voir « Relecture de la doc de l'API » en bas de fichier). Statut : **ouvert** sauf mention contraire.
+Mis à jour le 21/12/2026. Lot 56 (28/09/2026), puis **correctifs backend groupés** (05-06/10/2026, branche `fix/corrections-tests-front`, détail en bas de fichier), puis **relecture de la doc de l'API** (11/12/2026, voir « Relecture de la doc de l'API » en bas de fichier), puis **comparaison avec le code de l'API** (21/12/2026, voir « Comparaison avec le code de l'API » en bas de fichier), puis **décisions produit sur la vérification et les rôles** (21/12/2026, points #105 à #111), dont #105 à #109 corrigés dans la PR [Jorgo69/Immo#15](https://github.com/Jorgo69/Immo/pull/15) vers `dev`, pas encore déployée). Statut : **ouvert** sauf mention contraire.
 
 Les statuts marqués « d'après la doc API » viennent de la doc Swagger de l'API de développement (`https://jorgo-immo-dev-api.duckdns.org/docs/v1-json`). Ils n'ont pas encore été rejoués en direct, et rien ne dit qu'ils sont déjà en production.
 
@@ -60,7 +60,7 @@ Les statuts marqués « d'après la doc API » viennent de la doc Swagger de l'A
 | 44 | ✅ | ~~Un propriétaire peut demander à visiter son propre logement ; statut du logement ignoré~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /visits` | 48 |
 | 45 | 🟡 | Incohérences diverses du module visites — **en partie corrigé** (06/10/2026) : points a/b/c corrigés (accents, jointure propriétaire en liste, REJECTED non ré-annulable) ; d/e restent des décisions produit | `visit` | 48 |
 | 46 | ✅ | ~~Supprimer un bien laisse ses visites et réservations orphelines (`unit: null`)~~ — corrigé (06/10/2026, correctifs backend groupés) | `DELETE /property/:id` | 48 |
-| 47 | 🟠 | Réserver un séjour n'exige pas d'identité vérifiée (une visite, si) — décision produit : non traité dans ce lot (06/10/2026) | `POST /bookings` | 49 |
+| 47 | 🟠 | Réserver un séjour n'exige pas d'identité vérifiée (une visite, si) — **tranché le 21/12/2026** : voir #105 | `POST /bookings` | 49 |
 | 48 | ✅ | ~~Un hôte peut réserver et se payer son propre logement~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /bookings`, `POST /bookings/:id/pay` | 49 |
 | 49 | 🟠 | Recharge Mobile Money directe impossible pour un compte sans téléphone (en partie corrigé : `phoneNumber` accepté, Lot 55) | `POST /payment/checkout` (GSM_*) | 49, 55 |
 | 50 | ✅ | ~~Portefeuille incohérent : tirelire supérieure au solde total (cause trouvée, voir #82)~~ — corrigé (06/10/2026, correctifs backend groupés) | `GET /wallet/me` | 49, 55 |
@@ -118,6 +118,13 @@ Les statuts marqués « d'après la doc API » viennent de la doc Swagger de l'A
 | 102 | 🟠 | Connexion par numéro de téléphone (code par SMS ou WhatsApp) : l'API est « email-first », `phone_number` est ignoré par `request-otp` et `verify-otp` — demande produit (audit « utilisateur le moins instruit ») | `POST /auth/request-otp`, `POST /auth/verify-otp` | — |
 | 103 | 🟡 | Paiement direct d'un séjour ou de la caution et de l'avance : `checkout` ne sait régler qu'une échéance de loyer (`invoiceId`) ; le front enchaîne donc recharge puis débit, en deux appels | `POST /payment/checkout` | — |
 | 104 | 🟡 | Frais de dossier enregistrés sur le logement mais jamais encaissés : ni l'acceptation d'une candidature ni le paiement d'entrée du bail ne les reprennent — le front les affiche « à régler directement au propriétaire » | `PATCH /rental/requests/:id/accept`, `POST /leases/:id/entry-payment` | — |
+| 105 | 🟠 | Contrôle d'identité déplacé : plus rien pour visiter ou candidater ; identité validée pour signer un bail ; pièce déposée pour payer un séjour, validée avant l'arrivée — décision produit (21/12/2026) — **corrigé dans la PR #15 (vers `dev`), pas encore déployé** | `POST /visits`, `POST /rental/requests`, `PATCH /leases/:id/sign`, `POST /bookings/:id/pay` | 21/12 |
+| 106 | 🟠 | Propriétaire : préparer ses biens pendant l'examen de son identité, annonces cachées tant qu'il n'est pas vérifié ; contrôle ajouté sur le bail et les retraits — décision produit (21/12/2026) — **corrigé dans la PR #15 (vers `dev`), pas encore déployé** | `POST /property`, `GET /property/search`, `POST /leases`, `POST /wallet/withdraw` | 21/12 |
+| 107 | 🟡 | Téléphone impossible à enregistrer après l'inscription (`finalize` refuse une fois le profil complet) — **corrigé dans la PR #15 (vers `dev`), pas encore déployé** | `POST /user/update` | 21/12 |
+| 108 | 🟡 | Motif du refus de vérification illisible par l'utilisateur — **corrigé dans la PR #15 (vers `dev`), pas encore déployé** | `GET /auth/me`, `GET /profile/me` | 21/12 |
+| 109 | 🟠 | Aucun email à la validation ni au refus de la vérification — **corrigé dans la PR #15 (vers `dev`), pas encore déployé** | notifications KYC | 21/12 |
+| 110 | 🟡 | Preuve de propriété rattachée à un bien, avec un badge « Bien vérifié » | `POST /kyc/documents`, `GET /property/:id` | 21/12 |
+| 111 | 🟡 | Connexion avec Google : configuration web Firebase à fournir au front | `POST /auth/google` | 21/12 |
 
 ---
 
@@ -465,6 +472,7 @@ La place de marché repose entièrement sur des propriétaires qui viennent cons
 - **Rejoué** : un locataire au `kyc_status: pending` crée une réservation (201), et pourrait la payer.
 - Or `POST /visits` exige une identité vérifiée (`VerifiedUserGuard`). Il est plus contraignant de visiter que de dormir sur place.
 - **À trancher** côté produit. Le frontend affiche désormais la règle réelle : réserver est possible, visiter non.
+- **Tranché le 21/12/2026** : voir #105 (pièce déposée exigée pour payer un séjour, plus rien pour visiter).
 
 ### 48. 🟠 Un hôte peut réserver et se payer son propre logement
 
@@ -1072,6 +1080,73 @@ Dans cet ordre, avant le déploiement du code (ou juste après, elles sont idemp
 - **Front (10/12/2026)** : les frais sont sortis du total et affichés à part, « à régler directement au propriétaire » ; le formulaire du propriétaire le dit aussi.
 - **À trancher** : si Ekaaro doit les encaisser, les ajouter au paiement d'entrée (et à l'aperçu de l'acceptation) ; sinon, rien à changer côté API.
 
+## Décisions produit — vérification et rôles (21/12/2026)
+
+Décisions prises avec le produit pour simplifier l'inscription et la vérification d'identité :
+
+- **Une seule règle par profil.** Le locataire fait vérifier son identité quand il s'engage ou paie (bail, séjour), pas avant. Le propriétaire la fait vérifier d'abord, mais peut préparer ses biens pendant l'examen.
+- **Pièces obligatoires**, identiques pour tous : pièce d'identité ou permis (carte d'identité ou CIP, passeport, carte de séjour, permis), nom tel qu'il figure sur la pièce, téléphone. En plus, RCCM et IFU pour un propriétaire qui loue au nom d'une société. Tous les autres justificatifs restent facultatifs, titre de propriété compris.
+- **Délai annoncé** : le site annonce une validation sous 24 h. C'est un engagement de l'équipe Ekaaro, pas de l'API.
+- **Périmètre** : cette version ne vise que les propriétaires, avec ou sans société. Le site ne propose pas l'inscription comme agence ou agent ; les rôles `agency` et `agent` restent dans l'API.
+
+Le front suit ces règles dès que l'API le permet. Il peut **ajouter** un contrôle tout de suite, mais ne peut pas en **retirer** un avant l'API : l'utilisateur remplirait un formulaire pour recevoir un refus à l'envoi.
+
+**Avancement (21/12/2026)** : #105 à #109 sont corrigés dans la PR [Jorgo69/Immo#15](https://github.com/Jorgo69/Immo/pull/15) (branche `feat/verification-roles`, vers `dev`), pas encore déployée. Écarts avec ce qui est attendu ci-dessous :
+- un refus de pièce ne déclenche ni annulation ni remboursement du séjour, et aucun admin n'est prévenu : faute de mécanisme d'alerte, l'équipe traite ces cas à la main ;
+- la vérification est exigée sur toutes les routes de `LeaseController`, donc aussi sur `PATCH /leases/:id` ;
+- un agent ou un membre d'équipe vérifié peut créer et envoyer un bail sur le bien d'un propriétaire non vérifié (la garde porte sur celui qui agit) : à trancher.
+
+Côté site, déjà fait : `GET /property/:id` part avec le jeton quand l'utilisateur est connecté, pour qu'un propriétaire non vérifié voie son propre bien, et `error.ID_CARD_REQUIRED` a son message. **Une fois la PR déployée**, le site retire le contrôle avant une visite, une candidature et la préparation d'un bien, ajoute le téléphone au formulaire de vérification et affiche le motif de refus.
+
+### 105. 🟠 Contrôle d'identité du locataire : à déplacer
+
+- **Aujourd'hui** : `VerifiedUserGuard` est posé sur `POST /visits` et `POST /rental/requests`, mais pas sur `PATCH /leases/:id/sign` ni sur les réservations (#47). Un locataire invité directement par un propriétaire peut donc signer un bail sans être vérifié.
+- **Attendu** :
+  - retirer `VerifiedUserGuard` de `POST /visits` et de `POST /rental/requests` ;
+  - l'ajouter à `PATCH /leases/:id/sign` (identité validée) ;
+  - pour un séjour, exiger au paiement (`POST /bookings/:id/pay`) une **pièce déposée** : `id_card_url` présent et `kyc_status` différent de `rejected`. L'équipe valide la pièce avant l'arrivée ; si elle la refuse, la réservation est annulée et remboursée.
+- **Front** : ajoute le contrôle à la signature du bail et au paiement du séjour. Il garde celui de la visite et de la candidature jusqu'au changement de l'API.
+
+### 106. 🟠 Propriétaire : préparer ses biens pendant l'examen
+
+- **Aujourd'hui** : créer un bien, ses photos et ses logements exige une identité vérifiée (`VerifiedUserGuard` sur `POST /property`, `POST /property/upload-image`, `PATCH /property/:id`, `POST /property/units` et les routes `:propertyId/units`). Un propriétaire qui attend l'examen ne peut rien faire. À l'inverse, `POST /leases`, `PATCH /leases/:id/send` et `POST /wallet/withdraw` ne vérifient rien.
+- **Attendu** :
+  - retirer `VerifiedUserGuard` de la création et de la modification des biens, des photos et des logements ;
+  - ne montrer au public (`GET /property/search`, `GET /property/:id`, `/public/properties`, `/public/units`) que les biens dont le propriétaire est vérifié. Le propriétaire et l'admin continuent de voir les autres. Ce filtre évite d'ajouter un état « brouillon » (#21) ;
+  - ajouter `VerifiedUserGuard` à `POST /leases`, `PATCH /leases/:id/send` et `POST /wallet/withdraw`.
+- **Front** : la vérification devient la première étape de l'espace propriétaire. Les blocages de préparation seront retirés quand l'API aura suivi.
+
+### 107. 🟡 Téléphone : impossible à enregistrer après l'inscription
+
+- **Aujourd'hui** : depuis le correctif #14, le brouillon d'onboarding accepte `phone_number`. Mais `finalize` refuse (409) une fois le profil complet, et `POST /user/update` ignore `phone_number` sans erreur (la validation retire les champs inconnus). Un compte créé ne peut donc plus enregistrer son numéro.
+- **Conséquence** : le contrat de bail généré a une case téléphone vide pour le locataire, le propriétaire reçoit des candidatures sans numéro, et le numéro Mobile Money est à retaper à chaque paiement.
+- **Attendu** : accepter `phone_number` dans `POST /user/update`, avec les mêmes règles que le brouillon (format E.164, doublon refusé en 409).
+- **Front** : le formulaire de vérification demande le téléphone à côté du nom. Le champ sera branché dès que l'API l'accepte ; un champ envoyé aujourd'hui aurait l'air enregistré, mais serait perdu.
+
+### 108. 🟡 Motif du refus de vérification : illisible par l'utilisateur
+
+- **Aujourd'hui** : l'admin saisit un motif (`kyc_rejection_reason`). Il apparaît dans le texte de la notification, mais ni `GET /auth/me` ni `GET /profile/me` ne le renvoient. La page de vérification ne peut afficher qu'un texte général.
+- **Attendu** : renvoyer `kyc_rejection_reason` avec `kyc_status` dans `GET /auth/me` ou `GET /profile/me`.
+
+### 109. 🟠 Aucun email à la validation ni au refus de la vérification
+
+- **Aujourd'hui** : `NotificationService.notify` enregistre la notification et envoie une notification push ; l'email est noté « TODO » dans le code. Le site ne s'abonne pas encore aux notifications push (`POST /notifications/subscribe` n'est pas appelé), à corriger côté front.
+- **Conséquence** : quelqu'un qui dépose sa pièce au moment de signer un bail ou de payer un séjour s'en va, et n'apprend la validation qu'en revenant sur le site. Avec un délai annoncé de 24 h, c'est le moment où il faut le prévenir.
+- **Attendu** : un email à la validation (`kyc_approved`) et au refus, avec le motif.
+
+### 110. 🟡 Preuve de propriété rattachée à un bien
+
+- **Aujourd'hui** : un justificatif (`POST /kyc/documents`, type `title_deed`) est rattaché au compte, pas à un bien. Le champ `title_deed_enc` d'un bien n'est pas alimenté par le site.
+- **Attendu** : rattacher un document à un bien (par exemple `property_id` sur `kyc_documents`), le faire examiner par l'admin, et renvoyer au public un indicateur `ownership_verified` pour afficher le badge « Bien vérifié ».
+- **Documents acceptés** : titre foncier ou certificat de propriété foncière, acte ou convention de vente, attestation de détention, facture SBEE ou SONEB du bien au nom du propriétaire, ou mandat et procuration du propriétaire s'il gère pour quelqu'un d'autre. La preuve reste **facultative**.
+- **Front** : en attendant, le titre de propriété reste un justificatif facultatif du compte, sans badge.
+
+### 111. 🟡 Connexion avec Google : configuration à fournir
+
+- **Aujourd'hui** : `POST /auth/google` existe (jeton d'identité Firebase, compte créé à la première connexion), mais le site n'a pas la configuration web du projet Firebase de l'API.
+- **Attendu** : communiquer la configuration web (clé d'API publique, domaine d'authentification, identifiant du projet), activer le fournisseur Google dans Firebase et autoriser les domaines du site.
+- **Front** : prépare le bouton « Continuer avec Google », masqué tant que la configuration n'est pas fournie.
+
 ---
 
 ## Relecture de la doc de l'API (11/12/2026)
@@ -1113,3 +1188,50 @@ La doc Swagger de l'API de développement (`https://jorgo-immo-dev-api.duckdns.o
 - **Demandes de logement ouvertes** (`/pro/demandes`) :
   - les filtres de #35 : quartier, type de logement, et ce que le propriétaire propose (chambres, ameublement, prix — le prix est envoyé en `min_budget` et `max_budget`) ;
   - `GET /housing-requests/responses/mine` (#34) pour le badge « Déjà proposé », qui n'était gardé jusque-là que dans le navigateur.
+
+## Comparaison avec le code de l'API (21/12/2026)
+
+Les routes déclarées dans le code de `back-end-api-immo-app` (branche `dev`, dernier commit `9006d7a` du 26/11/2026) ont été comparées, par script, aux appels du site. Seuls les chemins et les méthodes ont été comparés, pas les champs envoyés et reçus. Rien n'a été rejoué en direct, et l'API en ligne peut tourner sur une autre version que ce code.
+
+- **Bilan** :
+  - tous les appels du site existent dans l'API, avec la bonne méthode : 247 appels distincts, plus les chemins de documents et de téléchargement construits dans des variables. Aucun appel cassé ;
+  - les 330 routes du code correspondent exactement à `app/types/api.d.ts` : la relecture du 11/12/2026 est à jour ;
+  - 71 routes ne sont appelées nulle part dans le site. 22 sont déjà listées plus haut, dans « Nouveautés de l'API pas encore utilisées par le front » (fiscalité foncière, `GET /leases/:id`, suppression d'une photo). Les 49 autres sont classées ci-dessous.
+- Sauf la partie « À clarifier avec le backend », c'est du travail **côté front** : l'API est prête, le site ne s'en sert pas.
+
+### Fonctions de l'API que le site n'utilise pas encore
+
+- 🟠 **Avis** : le site affiche les avis d'un bien (`GET /reviews/property/:id` et `/stats`), mais personne ne peut en laisser.
+  - Pas branchés : `POST /reviews`, `GET /reviews/can/:visitId` (peut-on noter une visite ?) et `GET /reviews/my`.
+  - Les avis par logement non plus : `GET /reviews/unit/:id` et `/stats`.
+- 🟠 **Consentements** : `POST /compliance/consent` et `GET /compliance/consent/:type` (CGU, marketing, partage des données de paiement). Le choix du bandeau cookies n'est gardé que dans un cookie du navigateur, et l'acceptation des conditions à l'inscription n'est enregistrée nulle part.
+- 🟠 **Liste d'attente, côté locataire** : `POST /units/:unitId/waitlist` (rejoindre la liste) n'est jamais appelé. Le site montre pourtant « mes listes d'attente » (`GET /units/waitlist/mine`) et la liste du propriétaire.
+- 🟠 **Litige d'artisan tranché par l'admin** : `POST /artisan-requests/:id/dispute/admin-resolve` (dernier recours). La page admin des litiges (`/admin/litiges`) s'appuie sur les signalements.
+- 🟡 **Réglages publics** : `GET /settings/public`. Le mode maintenance réglable dans l'admin n'est pas lu par le site.
+- 🟡 **Brouillon d'inscription** : `GET /onboarding/draft`. Le site écrit le brouillon (`POST /onboarding/draft`) mais ne le relit jamais.
+- 🟡 **Historique des signalements d'un logement** : `GET /signals/units/:unitId/history` (historique public, voir #87).
+- 🟡 **Moyens de paiement enregistrés** : `GET` et `POST /profile/payment-methods` (numéros masqués).
+- 🟡 **Notifications push** : `POST /notifications/subscribe` (abonnement Web Push).
+- 🟡 **Dossier de recouvrement pour huissier** : `POST /bailiff/generate-dossier/:leaseId` (PDF, service payant).
+- 🟡 **QR codes** d'un bien ou d'un logement : `GET /public/qr/property/:id` et `GET /public/qr/unit/:id`.
+- 🟡 **Référentiels** : `GET /ref/enums`, `GET /ref/characteristics` et `GET /ref/:id`. Le site a ces listes en dur (types de contrat, fréquences, statuts…).
+- 🟡 **Médias d'un bien** : `GET /property/:id/media` (la suppression est déjà listée plus haut).
+- 🟡 **Admin** :
+  - créer un pays : `POST /location/countries` ;
+  - détail d'un rôle : `GET /rbac/roles/:id` ;
+  - valider un point d'intérêt : `PATCH /properties/:propertyId/pois/:poiId/verify`.
+
+### À clarifier avec le backend
+
+- **Deux modules de signalement** : `/maintenance/tickets` (5 routes : créer, lister, détail, mise à jour, photos) fait double emploi avec `/signals`, que le site utilise. Lequel faut-il garder ? La question compte pour relier un signalement à l'intervention d'un artisan.
+
+### Normales ou en double (19 routes, rien à faire)
+
+- **Techniques** : `GET /`, `GET /health`, `POST /payment/webhook/:type`, `GET /utils/uuid` et `POST /notifications/test`.
+- **Doublons de routes que le site utilise déjà** :
+  - `GET /units/:id/availability-blocks` : le site lit les blocages par `GET /units/:id/availability` (#28) ;
+  - `GET /pdf/invoices/:id` : le site passe par `GET /leases/invoice/:id/pdf` ;
+  - `GET /public/properties/:id` et `GET /public/units/:id` : le site passe par `GET /property/:id` (voir `usePropertySearchApi.ts`) ;
+  - `GET /property/semantic-search` et `GET /property/ai-search` : simple recherche textuelle (#97) ;
+  - `GET /property/units/my`, `POST /property/units`, `GET /user/by-id` et `POST /user/profile` : voisines de routes déjà branchées (`GET /user/detail`, `POST /onboarding/finalize`…) ;
+  - `/files/*` (4 routes) : gestion générique des fichiers ; le site passe par les routes de chaque module.
