@@ -26,8 +26,10 @@ const pdfFilename = computed(() => accountingFilename('pdf', month.value))
 
 <template>
   <div class="animate-[im-fade_.3s_ease_backwards]">
+    <ProRevenueChart class="mb-7" />
+    <h2 class="mb-1.5 mt-0 text-[18px] font-bold">Rapport pour votre comptable</h2>
     <p class="mb-4.5 mt-0 max-w-[720px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
-      Le rapport du mois à remettre à votre comptable : loyers payés et impayés, avec le total perçu, le total impayé et le taux d'encaissement.
+      Loyers payés et impayés, avec le total perçu, le total impayé et le taux d'encaissement.
     </p>
 
     <div class="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,1fr)_300px]">

@@ -1,7 +1,7 @@
 /**
  * Conseils de page : une ou deux phrases courtes, seulement sur les écrans où l'on bloque (argent,
- * bail, état des lieux, publication, délais). Affichés d'office, chacun se ferme par « Compris »
- * (voir useSeenHints) et se réaffiche depuis la page Aide. Une page absente d'ici n'affiche rien.
+ * bail, état des lieux, publication, délais). Repliés sous « Bon à savoir »
+ * (`<LayoutGuidePageHint>`). Une page absente d'ici n'affiche rien.
  *
  * Règle tenue par tests/guideHints.test.ts : deux phrases au plus, 170 caractères au plus. Chaque
  * phrase dit ce que l'application fait aujourd'hui, limites comprises.
@@ -32,13 +32,12 @@ export const PAGE_HINTS: Record<string, GuideHint> = {
   '/pro/wallet': { text: 'Vos loyers arrivent sur votre solde et se retirent vers Mobile Money dès 500 FCFA. Ekaaro valide chaque retrait avant le virement.' },
 
   '/artisan/missions': { text: 'Attendez que le propriétaire ou le locataire ait payé via Ekaaro avant de vous déplacer. La part retenue vous est versée à la fin de la garantie.' },
-  '/artisan/planning': { text: 'Convenez de la date de passage dans la conversation de l’intervention. «\u00a0Marquer terminée\u00a0» apparaît une fois l’intervention payée.' },
   '/artisan/facturation': { text: 'Votre solde se retire vers Mobile Money dès 500 FCFA. Ekaaro valide chaque retrait avant le virement.' },
   '/artisan/profil': { text: 'Choisissez votre métier : c’est lui qui décide des demandes que vous recevez.' }
 }
 
 /**
- * Conseil de la page courante et sa clé (celle que « Compris » mémorise) : correspondance exacte,
+ * Conseil de la page courante et sa clé : correspondance exacte,
  * sinon la rubrique parente (`/pro/baux/123` → `/pro/baux`).
  */
 export function hintForPath(path: string): (GuideHint & { key: string }) | null {

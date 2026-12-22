@@ -1,11 +1,10 @@
 import type { ArtisanRequestSummary } from '~/types/artisan'
-import { CircleHelp, Hammer, Handshake, LayoutGrid, ListChecks, MessageSquare, Receipt, Star, UserRound } from '@lucide/vue'
+import { CircleHelp, Hammer, Handshake, LayoutGrid, MessageSquare, Receipt, Star, UserRound } from '@lucide/vue'
 
 export const ARTISAN_NAV_ITEMS = [
-  { key: 'apercu', to: '/artisan', icon: LayoutGrid, label: 'Aperçu', count: '' },
+  { key: 'apercu', to: '/artisan', icon: LayoutGrid, label: 'Accueil', count: '' },
   { key: 'missions', to: '/artisan/missions', icon: Hammer, label: 'Mes interventions', count: '' },
-  { key: 'planning', to: '/artisan/planning', icon: ListChecks, label: 'À faire', count: '' },
-  { key: 'facturation', to: '/artisan/facturation', icon: Receipt, label: 'Facturation', count: '' },
+  { key: 'facturation', to: '/artisan/facturation', icon: Receipt, label: 'Argent', count: '' },
   { key: 'messages', to: '/artisan/messages', icon: MessageSquare, label: 'Messages', count: '' },
   { key: 'partenaires', to: '/artisan/partenaires', icon: Handshake, label: 'Partenaires', count: '' },
   { key: 'historique', to: '/artisan/historique', icon: Star, label: 'Avis', count: '' },
@@ -14,7 +13,7 @@ export const ARTISAN_NAV_ITEMS = [
 ] as const
 
 export const ARTISAN_PAGE_TITLES: Record<string, string> = {
-  apercu: 'Aperçu', missions: 'Mes interventions', planning: 'À faire', facturation: 'Facturation',
+  apercu: 'Accueil', missions: 'Mes interventions', facturation: 'Argent',
   partenaires: 'Partenaires', historique: 'Avis reçus', profil: 'Profil', guide: 'Aide', messages: 'Messages'
 }
 

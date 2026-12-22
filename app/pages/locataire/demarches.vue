@@ -24,6 +24,9 @@ const leasesBlock = useTenantLeases()
 
 onMounted(() => {
   Promise.allSettled([visitsBlock.load(), requestsBlock.load(), bookingsBlock.load(), housingBlock.load(), waitlistBlock.load(), leasesBlock.ensureLoaded()])
+  // Tout est lu ici : sans cela, la pastille du menu ne partirait qu'en ouvrant chaque page de détail.
+  useCandidaturesBadge().markAllSeen()
+  useLandlordReservationsBadge().markAllSeen()
 })
 
 const states = computed(() => [visitsBlock.state.value, requestsBlock.state.value, bookingsBlock.state.value, housingBlock.state.value, waitlistBlock.state.value, leasesBlock.state.value])
@@ -102,5 +105,10 @@ const showFinished = ref(false)
         </div>
       </section>
     </template>
+
+    <p v-if="!loading" class="mb-0 mt-6 text-[15px] text-[var(--text-muted)]">
+      Vous ne trouvez pas ?
+      <NuxtLink to="/locataire/demandes" class="inline-flex min-h-11 items-center font-bold text-green-700">Publier une demande de logement</NuxtLink>
+    </p>
   </div>
 </template>

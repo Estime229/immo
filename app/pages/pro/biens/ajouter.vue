@@ -164,9 +164,7 @@ onMounted(async () => {
   meterOptions.value = m.map(e => ({ code: e.code, label: e.labels.fr ?? e.code }))
   furnishedOptions.value = f.map(e => ({ code: e.code, label: e.labels.fr ?? e.code }))
   featureOptions.value = feat.map(e => ({ code: e.code, label: e.labels.fr ?? e.code }))
-  buildingType.value ||= propertyTypes.value[0]?.code ?? ''
-  cityId.value ||= cities.value[0]?.id ?? ''
-  unitTypeId.value ||= unitTypes.value[0]?.id ?? ''
+  // Rien de présélectionné : la première ville de la liste partait en ligne quand on oubliait le champ.
   await resumeDraft()
   refsReady.value = true
 })
@@ -198,7 +196,7 @@ function propertyPayload() {
 }
 
 async function submitStep1() {
-  const missing = !buildingType.value || !cityId.value ? 'Choisissez le type de bâtiment et la ville.' : step3Error.value
+  const missing = step3Error.value ?? (!buildingType.value ? 'Choisissez le type de bâtiment.' : !cityId.value ? 'Choisissez la ville.' : null)
   if (missing) {
     step1Error.value = missing
     return
@@ -532,9 +530,9 @@ const summary = computed(() => {
           <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <FormsMoneyInput v-if="hasMonthly" v-model="monthlyPrice" label="Loyer par mois" />
             <FormsMoneyInput v-if="hasNightly" v-model="nightlyPrice" label="Prix par nuit" />
-            <FormsSelect v-model="unitTypeId" label="Type de logement" :options="unitTypeOptions" class="[&_select]:w-full" />
-            <FormsSelect v-model="buildingType" label="Type de bâtiment" :options="propertyTypeOptions" class="[&_select]:w-full" />
-            <FormsSelect v-model="cityId" label="Ville" :options="cityOptions" class="[&_select]:w-full" />
+            <FormsSelect v-model="unitTypeId" label="Type de logement" placeholder="Choisir" :options="unitTypeOptions" class="[&_select]:w-full" />
+            <FormsSelect v-model="buildingType" label="Type de bâtiment" placeholder="Choisir" :options="propertyTypeOptions" class="[&_select]:w-full" />
+            <FormsSelect v-model="cityId" label="Ville" placeholder="Choisir" :options="cityOptions" class="[&_select]:w-full" />
             <FormsSelect v-model="neighborhoodId" label="Quartier (facultatif)" placeholder="Non précisé" :options="neighborhoodOptions" class="[&_select]:w-full" />
           </div>
 

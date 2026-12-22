@@ -38,7 +38,7 @@ describe('location : une ligne par logement, à son étape la plus avancée', ()
   })
   it('visite faite → candidater depuis l’annonce', () => {
     const [j] = buildJourneys({ visits: [visit({ status: 'completed', requested_at: '2026-12-05T10:00:00' })] }, NOW)
-    expect(j).toMatchObject({ urgency: 'action', action: { label: 'Candidater', to: '/biens/p1?unit=u1' } })
+    expect(j).toMatchObject({ urgency: 'action', action: { label: 'Candidater', to: '/biens/p1?unit=u1&candidature=1' } })
     expect(j!.steps.map(s => s.state)).toEqual(['done', 'current', 'todo', 'todo'])
   })
   it('visite puis candidature : la candidature l’emporte, la visite non faite est sautée', () => {

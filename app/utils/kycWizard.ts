@@ -126,6 +126,7 @@ export function coordErrors(f: CoordForm, opts: { business: boolean; nameSaved: 
 /* ---- Passage à l'étape suivante ---- */
 export interface WizardState {
   idType: IdTypeKey | null
+  /** Pièce déposée et utilisable : une pièce refusée ne compte plus (`cardUsable`). */
   idCardOnFile: boolean
   keepExistingCard: boolean
   missingSides: IdSide[]
@@ -154,6 +155,14 @@ export function isDossierSubmitted(s: { idCardOnFile: boolean; docCount: number;
   return s.idCardOnFile && (docsOptionalFor(s.role) || s.docCount > 0)
 }
 
+/**
+ * La pièce déposée peut-elle resservir ? Après un refus, non : la garder renvoyait à l'équipe la photo
+ * qu'elle venait de refuser. Exception, l'artisan : son refus peut porter sur un justificatif.
+ */
+export function cardUsable(s: { onFile: boolean; rejected: boolean; resent: boolean; role: KycRole }): boolean {
+  return s.onFile && (!s.rejected || s.resent || s.role === 'artisan')
+}
+
 /** Pourquoi « Suivant » est inactif (null : on peut continuer). */
 export function blockReason(step: KycStep, s: WizardState): string | null {
   switch (step) {
@@ -164,6 +173,9 @@ export function blockReason(step: KycStep, s: WizardState): string | null {
       return s.missingSides.length ? `Ajoutez encore : ${s.missingSides.map(x => SIDE_LABEL[x].title.toLowerCase()).join(' et ')}.` : null
     case 'documents': return s.docCount > 0 || s.docsOptional ? null : 'Ajoutez au moins un document.'
     case 'coordonnees': return s.coordValid ? null : 'Complétez ou corrigez les champs signalés.'
+    case 'recap':
+      if (!s.idCardOnFile) return 'Ajoutez votre pièce d\'identité avant d\'envoyer.'
+      return s.docCount > 0 || s.docsOptional ? null : 'Ajoutez au moins un justificatif avant d\'envoyer.'
     default: return null
   }
 }

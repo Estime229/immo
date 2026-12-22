@@ -2,10 +2,9 @@
 import { Home, MapPin } from '@lucide/vue'
 
 /**
- * Carte d'un logement loué ou réservé, sur le tableau de bord (audit Airbnb, D5).
- * Même silhouette que la carte de recherche (SearchPropertyCard) : grande photo,
- * état posé sur la photo, puis trois lignes — logement, lieu, loyer ou dates.
- * Toute la carte est un lien ; le slot `actions` reste hors du lien.
+ * Le logement loué ou réservé, sur l'accueil du locataire : grande photo et état posé dessus,
+ * puis logement, lieu, loyer ou dates. Photo au-dessus sur téléphone, à gauche dès 576 px
+ * de large (le parent porte `@container`). Le slot `actions` reste hors du lien.
  */
 const props = defineProps<{
   to: string
@@ -22,25 +21,22 @@ const photoState = computed(() => (props.photoUrl === undefined ? 'loading' : pr
 </script>
 
 <template>
-  <div class="group flex min-w-0 flex-col overflow-hidden rounded-card bg-white shadow-soft transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:shadow-card">
-    <NuxtLink :to="to" class="block min-w-0 text-inherit no-underline">
-      <span class="relative block h-[168px] overflow-hidden bg-sand-200">
-        <img v-if="photoState === 'photo'" :src="photoUrl!" alt="" class="h-full w-full object-cover" loading="lazy">
-        <Home v-else-if="photoState === 'none'" class="absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 text-sand-500" :stroke-width="1.6" aria-hidden="true" />
-        <span v-if="photoState === 'photo'" class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/30 to-transparent" />
-        <CoreBadge v-if="badge" :tone="badgeTone ?? 'neutral'" class="absolute bottom-2.5 left-2.5 shadow-[0_1px_4px_rgba(0,0,0,.18)]">{{ badge }}</CoreBadge>
-      </span>
-      <span class="block p-4 pb-3.5">
-        <span class="block truncate text-[15px] font-bold">{{ title }}</span>
-        <span v-if="place" class="mt-1 flex items-center gap-1 text-[14px] text-[var(--text-muted)]">
-          <MapPin class="h-3.5 w-3.5 flex-none" :stroke-width="1.9" />
-          <span class="truncate">{{ place }}</span>
-        </span>
-        <span class="mt-2.5 block"><slot /></span>
-      </span>
+  <article class="flex min-w-0 flex-col overflow-hidden rounded-card bg-white shadow-soft @xl:flex-row">
+    <NuxtLink :to="to" class="relative block h-[168px] flex-none overflow-hidden bg-sand-200 @xl:h-auto @xl:min-h-[200px] @xl:w-[280px]" tabindex="-1" aria-hidden="true">
+      <img v-if="photoState === 'photo'" :src="photoUrl!" alt="" class="absolute inset-0 h-full w-full object-cover">
+      <Home v-else-if="photoState === 'none'" class="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 text-sand-500" :stroke-width="1.6" />
     </NuxtLink>
-    <div v-if="$slots.actions" class="mt-auto flex flex-wrap items-center gap-2 border-t border-sand-200 px-4 py-3">
-      <slot name="actions" />
+    <div class="flex min-w-0 flex-1 flex-col p-5">
+      <CoreBadge v-if="badge" :tone="badgeTone ?? 'neutral'" class="mb-2.5 self-start">{{ badge }}</CoreBadge>
+      <NuxtLink :to="to" class="text-[18px] font-bold leading-snug text-inherit no-underline [overflow-wrap:anywhere] hover:text-green-700">{{ title }}</NuxtLink>
+      <p v-if="place" class="mb-0 mt-1 flex items-center gap-1 text-[14px] text-[var(--text-muted)]">
+        <MapPin class="h-3.5 w-3.5 flex-none" :stroke-width="1.9" aria-hidden="true" />
+        <span class="truncate">{{ place }}</span>
+      </p>
+      <div class="mt-2.5"><slot /></div>
+      <div v-if="$slots.actions" class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1 pt-3">
+        <slot name="actions" />
+      </div>
     </div>
-  </div>
+  </article>
 </template>

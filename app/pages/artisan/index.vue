@@ -1,176 +1,98 @@
 <script setup lang="ts">
-import { ArrowRight, CircleCheck, Hammer, SearchX, Star, Wrench } from '@lucide/vue'
-import type { ArtisanRequestSummary } from '~/types/artisan'
-import type { GuideStep } from '~/components/layout/GuideChecklist.vue'
-import { verificationLink } from '~/utils/kycStatus'
-import { interventionPhase, missionTitle, PHASE_LABEL_ARTISAN } from '~/utils/artisanRequests'
 import { useArtisanProfile } from '~/composables/useArtisanProfile'
+import { missionTitle } from '~/utils/artisanRequests'
+import { buildArtisanTodos, verificationTodo, type HomeTodo } from '~/utils/homeTodos'
+import { REVIEW_DELAY } from '~/utils/kycStatus'
 import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'artisan' })
 
+/** Accueil de l'artisan : ce qui l'attend, les demandes de son métier, son solde. Même ordre que les deux autres accueils. */
 const artisanApi = useArtisanRequestsApi()
-const currentUser = useAuthUser()
 const artisan = useArtisanProfile()
+const wallet = useTenantWallet()
+const { stage } = useVerification()
 const { tradeLabel } = artisan
-onMounted(() => {
-  artisan.ensureLoaded()
-  artisan.ensureTrades()
-})
-
-const { canAct: identityVerified } = useVerification()
-const firstName = computed(() => currentUser.value?.first_name?.trim() || '')
 
 const mineBlock = useFetchBlock(() => artisanApi.listMine())
-onMounted(mineBlock.load)
-const mineSettled = computed(() => ['success', 'empty'].includes(mineBlock.state.value))
-
-// Mêmes regroupements que les onglets de Mes interventions.
-const DONE_PHASES = ['warranty', 'closed', 'cancelled']
-const inProgress = computed(() => mineBlock.items.value.filter(r => !DONE_PHASES.includes(interventionPhase(r))))
-const completed = computed(() => mineBlock.items.value.filter(r => r.status === 'completed' || r.status === 'closed'))
-/** La plus urgente : à réaliser, puis litige, puis en attente du paiement, puis en négociation. */
-const URGENCY = ['in_progress', 'disputed', 'agreed', 'open']
-const currentMission = computed(() => [...inProgress.value].sort((a, b) => URGENCY.indexOf(interventionPhase(a)) - URGENCY.indexOf(interventionPhase(b)))[0] ?? null)
-const others = computed(() => Math.max(0, inProgress.value.length - 1))
-/**
- * Titre = le problème décrit (« Fuite sous l'évier… »), pas le métier : l'artisan connaît
- * son métier, et celui-ci retombait sur « Intervention » tant que la liste n'était pas chargée.
- * Logement et métier passent en sous-titre (métier omis s'il n'est pas résolu).
- */
-const currentTitle = computed(() => (currentMission.value ? missionTitle(currentMission.value.description, tradeLabel(currentMission.value.trade_reference_id)).text : ''))
-const currentSubtitle = computed(() => {
-  const m = currentMission.value
-  if (!m) return ''
-  const trade = m.description?.trim() ? tradeLabel(m.trade_reference_id, '') : ''
-  return [m.unit?.name ?? 'Logement', trade].filter(Boolean).join(' · ')
-})
-
-const ratingTile = computed(() => {
-  if (artisan.state.value === 'error') return { value: '—', label: 'Avis indisponibles' }
-  const p = artisan.profile.value
-  if (!artisan.loaded.value) return { value: '…', label: 'avis' }
-  if (!p || p.reputation_score == null || !p.review_count) return { value: '—', label: 'Aucun avis' }
-  return { value: p.reputation_score.toFixed(1).replace('.', ','), label: `${p.review_count} avis` }
-})
-
-/* ---- Parcours « Bien démarrer » : chaque étape se coche d'après les données réelles ---- */
-const guideReady = computed(() => artisan.state.value === 'success' && mineSettled.value)
-const guideSteps = computed<GuideStep[]>(() => [
-  { key: 'kyc', title: 'Vérifier mon identité', text: "Une pièce d'identité et un justificatif, comme une attestation d'assurance : un profil vérifié rassure les propriétaires.", to: verificationLink('/artisan'), cta: 'Vérifier', done: identityVerified.value },
-  { key: 'trade', title: 'Choisir mon métier', text: 'Il sert à vous montrer les demandes de votre domaine.', to: '/artisan/profil', cta: 'Mon profil', done: !!artisan.tradeId.value },
-  { key: 'offer', title: 'Répondre à une première demande', text: 'Proposez votre prix et votre garantie.', to: '/artisan/missions', cta: 'Les demandes', done: mineBlock.items.value.length > 0 },
-  { key: 'done', title: 'Terminer une première intervention', text: "Le paiement est versé à la fin, selon la retenue de garantie de l'offre.", to: '/artisan/missions', cta: 'Mes interventions', done: completed.value.length > 0 }
-])
-
-/* ---- Nouvelles demandes de son métier, sans les postes déjà candidatés ---- */
 const openBlock = useFetchBlock(() => artisanApi.listOpen(artisan.tradeId.value ?? undefined).then(r => r.data))
+const ready = ref(false)
+onMounted(async () => {
+  void wallet.ensureLoaded()
+  void artisan.ensureTrades()
+  await Promise.allSettled([artisan.ensureLoaded(), mineBlock.load()])
+  ready.value = true
+})
 watch(artisan.tradeId, id => { if (id && import.meta.client) openBlock.load() }, { immediate: true })
-const myPostingIds = computed(() => new Set(mineBlock.items.value.map(r => r.public_posting_id).filter(Boolean)))
-const openReqs = computed(() => openBlock.items.value.filter(o => !myPostingIds.value.has(o.id)).slice(0, 4))
 
-function missionLink(r: ArtisanRequestSummary) {
-  return `/artisan/missions?tab=encours&request=${r.id}`
-}
-function formatDay(iso: string) {
-  return frDate(iso, { day: 'numeric', month: 'short' })
-}
-
-/* Un seul bandeau d'erreur pour la page (audit D7) : « Réessayer » relance chaque bloc en échec. */
-const somethingFailed = computed(() => [mineBlock.state.value, artisan.state.value, openBlock.state.value].includes('error'))
-function retryAll() {
+const failed = computed(() => [mineBlock.state.value, artisan.state.value, openBlock.state.value, wallet.state.value].includes('error'))
+function retry() {
   if (mineBlock.state.value === 'error') mineBlock.load()
   if (artisan.state.value === 'error') artisan.load()
   if (openBlock.state.value === 'error') openBlock.load()
+  if (wallet.state.value === 'error') wallet.reload()
 }
+
+const todos = computed<HomeTodo[]>(() => {
+  const kyc = verificationTodo(stage.value, 'artisan')
+  // Sans métier, aucune demande ne lui parvient : c'est la première chose à régler.
+  const trade: HomeTodo = { key: 'trade', label: 'Choisir mon métier', hint: 'Il décide des demandes que vous recevez.', cta: 'Choisir', to: '/artisan/profil' }
+  return [
+    ...(kyc?.late ? [kyc] : []),
+    ...(artisan.missingTrade.value ? [trade] : []),
+    ...buildArtisanTodos(mineBlock.items.value),
+    ...(kyc && !kyc.late ? [kyc] : [])
+  ]
+})
+
+/* ---- Demandes de son métier, sans celles où il a déjà candidaté ---- */
+const REQUESTS_SHOWN = 3
+const myPostingIds = computed(() => new Set(mineBlock.items.value.map(r => r.public_posting_id).filter(Boolean)))
+const openRequests = computed(() => openBlock.items.value.filter(o => !myPostingIds.value.has(o.id)))
+
+/** Part gardée par Ekaaro jusqu'à la fin des garanties : même calcul que la page Argent. */
+const retained = computed(() => mineBlock.items.value
+  .filter(r => r.paid_at && (r.status === 'in_progress' || r.status === 'completed'))
+  .reduce((sum, r) => sum + (Number(r.retained_amount) || 0), 0))
 </script>
 
 <template>
-  <div class="animate-[im-fade_.3s_ease_backwards]">
-    <LayoutKycNotice space="artisan" />
-    <LayoutGuideChecklist space="artisan" :steps="guideSteps" :ready="guideReady" />
-    <!-- Un seul bandeau d'erreur pour la page ; les blocs concernés gardent une ligne grise discrète. -->
-    <FeedbackPartialError v-if="somethingFailed" class="mb-4.5" @retry="retryAll" />
-
-    <!-- Mission la plus urgente, ou accueil -->
-    <!-- Aplat (pas de dégradé décoratif), comme les autres cartes sombres de la charte. -->
-    <section class="mb-4.5 rounded-2xl bg-[var(--surface-inverse)] p-5.5 text-white sm:p-6">
-      <template v-if="currentMission">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span class="text-[13px] font-bold uppercase tracking-label text-white/60">Intervention en cours</span>
-          <CoreBadge tone="onPhoto">{{ PHASE_LABEL_ARTISAN[interventionPhase(currentMission)] }}</CoreBadge>
-        </div>
-        <p class="mb-0 mt-3 font-display text-[22px] font-bold leading-tight tracking-[-.02em] [overflow-wrap:anywhere]">{{ currentTitle }}</p>
-        <p class="mb-0 mt-1.5 text-[15px] text-white/[.82]">{{ currentSubtitle }}</p>
-        <p v-if="currentMission.unit?.address" class="mb-0 mt-0.5 text-[14px] text-white/[.66] [overflow-wrap:anywhere]">{{ currentMission.unit.address }}</p>
-        <div class="mt-4.5 flex flex-wrap items-center gap-x-4 gap-y-2.5">
-          <CoreButton tone="secondary" @click="navigateTo(missionLink(currentMission))">Voir l'intervention</CoreButton>
-          <NuxtLink v-if="others" to="/artisan/planning" class="inline-flex items-center gap-1 text-[14px] font-bold text-white/90 hover:text-white">
-            Et {{ others === 1 ? '1 autre intervention' : `${others} autres interventions` }} <ArrowRight class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />
-          </NuxtLink>
-        </div>
-      </template>
-      <template v-else>
-        <span class="text-[13px] font-bold uppercase tracking-label text-white/60">Espace artisan</span>
-        <p class="mb-0 mt-3 font-display text-[22px] font-bold tracking-[-.02em]">{{ firstName ? `Bonjour ${firstName}` : 'Bonjour' }}</p>
-        <template v-if="mineSettled">
-          <p class="mb-0 mt-1 text-[15px] text-white/[.82]">Aucune intervention en cours pour l'instant : candidatez sur un poste ouvert de votre métier.</p>
-          <CoreButton tone="secondary" class="mt-4.5" @click="navigateTo('/artisan/missions?tab=ouvertes')">Voir les postes ouverts</CoreButton>
-        </template>
-      </template>
-    </section>
-
-    <!-- Chiffres -->
-    <!-- Chiffres clés en tuiles pastel (DataStatTile), comme les Aperçus pro et locataire. Sur mobile,
-    deux tuiles par ligne ; la dernière, seule, prend toute la largeur. -->
-    <div v-if="['idle', 'loading'].includes(mineBlock.state.value)" class="mb-4.5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child]:col-span-2">
-      <DataSkeletonCard v-for="i in 3" :key="i" :height="112" :lines="0" />
-    </div>
-    <div v-else-if="mineBlock.state.value !== 'error'" class="mb-4.5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 max-sm:[&>*:last-child]:col-span-2">
-      <DataStatTile to="/artisan/missions?tab=encours" label="En cours" :value="String(inProgress.length)" :icon="Hammer" tone="clay" />
-      <DataStatTile to="/artisan/missions?tab=terminees" :label="completed.length > 1 ? 'Terminées' : 'Terminée'" :value="String(completed.length)" :icon="CircleCheck" tone="green" />
-      <DataStatTile to="/artisan/historique" label="Note" :value="ratingTile.value" :hint="ratingTile.label" :icon="Star" tone="sun" />
+  <div class="max-w-[880px] animate-[im-fade_.3s_ease_backwards]">
+    <div v-if="!ready" class="flex flex-col gap-4.5" aria-busy="true">
+      <DataSkeletonCard :height="150" :lines="1" />
+      <DataSkeletonCard :height="150" :lines="1" />
     </div>
 
-    <!-- Nouvelles demandes -->
-    <section class="rounded-card bg-white shadow-soft p-5.5">
-      <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <div class="min-w-0">
-          <h2 class="m-0 text-[16px] font-bold">Nouvelles demandes</h2>
-          <p v-if="artisan.tradeId.value" class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">Postes ouverts · {{ tradeLabel(artisan.tradeId.value, 'votre métier') }}</p>
-        </div>
-        <NuxtLink v-if="artisan.tradeId.value" to="/artisan/missions?tab=ouvertes" class="text-[14px] font-bold text-green-700">Tout voir</NuxtLink>
-      </div>
+    <template v-else>
+      <FeedbackPartialError v-if="failed" class="mb-5" @retry="retry" />
+      <p v-if="stage === 'review'" class="mb-5 mt-0 text-[15px] text-[var(--text-muted)]">Vos documents sont en cours d'examen : réponse {{ REVIEW_DELAY }}.</p>
 
-      <div v-if="artisan.state.value === 'idle' || artisan.state.value === 'loading'" class="flex flex-col gap-2.5">
-        <DataSkeletonCard v-for="i in 2" :key="i" :height="58" :lines="0" />
-      </div>
-      <p v-else-if="artisan.state.value === 'error'" class="m-0 text-[15px] text-[var(--text-muted)]">Pas disponible pour le moment.</p>
-      <div v-else-if="artisan.missingTrade.value" class="flex flex-wrap items-center gap-3 rounded-md border border-warn-border bg-warn-bg px-4 py-3.5">
-        <p class="m-0 min-w-0 flex-1 basis-[200px] text-[15px] leading-[1.55] text-warn-fg-deep">Renseignez votre métier pour recevoir les demandes qui vous correspondent.</p>
-        <CoreButton size="sm" @click="navigateTo('/artisan/profil')">Choisir mon métier</CoreButton>
-      </div>
-      <div v-else-if="openBlock.state.value === 'idle' || openBlock.state.value === 'loading'" class="flex flex-col gap-2.5">
-        <DataSkeletonCard v-for="i in 2" :key="i" :height="58" :lines="0" />
-      </div>
-      <p v-else-if="openBlock.state.value === 'error'" class="m-0 text-[15px] text-[var(--text-muted)]">Pas disponible pour le moment.</p>
-      <div v-else-if="!openReqs.length" class="flex flex-col items-center px-4 py-7 text-center">
-        <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><SearchX class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" /></div>
-        <p class="mx-auto mb-0 mt-3 max-w-[360px] text-[15px] leading-[1.55] text-[var(--text-muted)]">Aucun nouveau poste pour votre métier en ce moment. Les demandes publiées s'afficheront ici.</p>
-      </div>
-      <div v-else>
-        <div v-for="r in openReqs" :key="r.id" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0">
-          <div class="hidden h-[38px] w-[38px] flex-none place-items-center rounded-md bg-green-50 text-green-700 sm:grid">
-            <Wrench class="h-[17px] w-[17px]" :stroke-width="1.9" aria-hidden="true" />
+      <HomeTodoList :items="todos" :quiet="failed" />
+
+      <section v-if="artisan.tradeId.value" class="mb-4.5">
+        <h2 class="mb-3 mt-0 text-[18px] font-bold">Demandes pour votre métier</h2>
+        <DataSkeletonCard v-if="['idle', 'loading'].includes(openBlock.state.value)" :height="110" :lines="1" />
+        <div v-else class="divide-y divide-sand-200 rounded-card bg-white px-5 shadow-soft">
+          <div v-for="r in openRequests.slice(0, REQUESTS_SHOWN)" :key="r.id" class="flex items-center gap-3 py-3.5">
+            <div class="min-w-0 flex-1">
+              <p class="m-0 text-[15px] font-bold leading-snug [overflow-wrap:anywhere]">{{ missionTitle(r.description, tradeLabel(r.trade_reference_id)).text }}</p>
+              <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ r.unit?.name ?? 'Logement' }} · publiée le {{ frDate(r.created_at, { day: 'numeric', month: 'short' }) }}</p>
+            </div>
+            <NuxtLink :to="`/artisan/missions?tab=ouvertes&request=${r.id}`" class="inline-flex min-h-11 flex-none items-center text-[15px] font-bold text-green-700">Voir</NuxtLink>
           </div>
-          <div class="min-w-0 flex-1">
-            <p class="m-0 truncate text-[15px] font-bold">{{ r.unit?.name ?? 'Logement' }}</p>
-            <p v-if="r.description" class="mb-0 mt-0.5 line-clamp-2 text-[14px] leading-[1.45] text-[var(--text-muted)] [overflow-wrap:anywhere]">{{ r.description }}</p>
-            <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">Publié le <span class="font-mono">{{ formatDay(r.created_at) }}</span></p>
-          </div>
-          <CoreButton size="sm" tone="secondary" class="flex-none" @click="navigateTo(`/artisan/missions?tab=ouvertes&request=${r.id}`)">Postuler</CoreButton>
+          <p v-if="!openRequests.length" class="m-0 py-4 text-[15px] text-[var(--text-muted)]">{{ openBlock.state.value === 'error' ? 'Pas disponible pour le moment.' : 'Aucune nouvelle demande pour l\'instant. Elles s\'afficheront ici.' }}</p>
+          <NuxtLink v-if="openRequests.length > REQUESTS_SHOWN" to="/artisan/missions?tab=ouvertes" class="flex min-h-12 items-center text-[15px] font-bold text-green-700">Voir les {{ openRequests.length }} demandes</NuxtLink>
         </div>
+      </section>
+
+      <div class="flex min-h-16 items-center gap-3 rounded-card bg-white px-5 py-3 shadow-soft">
+        <div class="min-w-0 flex-1">
+          <!-- Un solde inconnu ne s'affiche jamais « 0 F ». -->
+          <p class="m-0 text-[15px]">Solde : <strong>{{ wallet.state.value === 'success' ? formatFcfaShort(wallet.balanceTotal.value) : wallet.state.value === 'error' ? 'indisponible' : '…' }}</strong></p>
+          <p v-if="retained > 0" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ formatFcfaShort(retained) }} gardés jusqu'à la fin de la garantie</p>
+        </div>
+        <NuxtLink to="/artisan/facturation" class="inline-flex min-h-11 flex-none items-center text-[15px] font-bold text-green-700">Voir l'argent</NuxtLink>
       </div>
-    </section>
+    </template>
   </div>
 </template>

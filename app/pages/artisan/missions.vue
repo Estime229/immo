@@ -72,7 +72,15 @@ const myPostingIds = computed(() => new Set(mineBlock.items.value.map(r => r.pub
 const openItems = computed(() => openBlock.items.value.filter(o => !myPostingIds.value.has(o.id)))
 // « En cours » : tout ce qui attend une action (dont un litige) ; « Terminées » : garantie, clôturées, annulées.
 const DONE_PHASES = ['warranty', 'closed', 'cancelled']
-const encoursItems = computed(() => mineBlock.items.value.filter(r => !DONE_PHASES.includes(interventionPhase(r))))
+/** Ordre de l'ancienne page « À faire » : à réaliser, litiges, négociations, puis ce qui attend le client. */
+const URGENCY = ['in_progress', 'disputed', 'open']
+function urgency(r: ArtisanRequestSummary) {
+  const i = URGENCY.indexOf(interventionPhase(r))
+  return i === -1 ? URGENCY.length : i
+}
+const encoursItems = computed(() => mineBlock.items.value
+  .filter(r => !DONE_PHASES.includes(interventionPhase(r)))
+  .sort((a, b) => urgency(a) - urgency(b)))
 const termineesItems = computed(() => mineBlock.items.value.filter(r => DONE_PHASES.includes(interventionPhase(r))))
 function tabOf(r: ArtisanRequestSummary): Tab {
   return DONE_PHASES.includes(interventionPhase(r)) ? 'terminees' : 'encours'
@@ -349,7 +357,7 @@ function emptyAction() {
                 <Hourglass class="mt-0.5 h-4 w-4 flex-none" :stroke-width="1.9" aria-hidden="true" />
                 <p class="m-0">Offre acceptée, en attente du paiement par le {{ requesterRoleNoun(selected.requester_role) }}. Ne vous déplacez pas avant : le paiement apparaîtra ici et dans vos notifications.</p>
               </div>
-              <template v-else-if="selected.status === 'in_progress'">
+              <template v-else-if="interventionPhase(selected) === 'in_progress'">
                 <div class="mt-3 flex items-start gap-2.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-3 text-[14px] leading-[1.55] text-green-900">
                   <CircleCheck class="mt-0.5 h-4 w-4 flex-none" :stroke-width="1.9" aria-hidden="true" />
                   <p class="m-0">
@@ -358,7 +366,7 @@ function emptyAction() {
                 </div>
                 <CoreButton full-width class="mt-3.5" @click="openTerminerModal(selected)">Marquer terminée</CoreButton>
               </template>
-              <ArtisanDisputePanel v-else-if="selected.status === 'completed' || selected.status === 'closed'" :key="`d-${selected.id}`" :request="selected" side="artisan" @changed="mineBlock.load" />
+              <ArtisanDisputePanel v-else-if="interventionPhase(selected) === 'disputed' || selected.status === 'completed' || selected.status === 'closed'" :key="`d-${selected.id}`" :request="selected" side="artisan" @changed="mineBlock.load" />
               <p v-else class="mb-0 mt-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-3.5 py-3 text-[14px] text-[var(--text-secondary)]">Demande annulée par le {{ requesterRoleNoun(selected.requester_role) }}.</p>
             </template>
           </div>

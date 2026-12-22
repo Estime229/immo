@@ -8,6 +8,7 @@ describe('phases d\'une intervention (statuts réels, Lot 54)', () => {
     expect(interventionPhase({ status: 'completed', disputed_at: '2026-09-27T23:33:27Z' })).toBe('disputed')
     expect(interventionPhase({ status: 'closed', disputed_at: '2026-09-27T23:33:27Z' })).toBe('closed')
     expect(interventionPhase({ status: 'in_progress', disputed_at: null })).toBe('in_progress')
+    expect(interventionPhase({ status: 'in_progress', disputed_at: '2026-09-27T23:33:27Z' })).toBe('disputed')
   })
   it('actions possibles selon la phase (règles de l\'API)', () => {
     expect(canCancel({ status: 'open' })).toBe(true)
@@ -18,6 +19,9 @@ describe('phases d\'une intervention (statuts réels, Lot 54)', () => {
     const w = { status: 'completed', disputed_at: null, warranty_expires_at: '2026-10-04T23:33:25Z', retained_amount: '4000.00' }
     expect(canDispute(w, now)).toBe(true)
     expect(canDispute({ ...w, retained_amount: '0.00' }, now)).toBe(false)
+    // L'artisan payé n'est jamais venu : pas de fin d'intervention, donc pas de garantie.
+    expect(canDispute({ ...w, status: 'in_progress', warranty_expires_at: null }, now)).toBe(true)
+    expect(canDispute({ ...w, status: 'agreed' }, now)).toBe(false)
     expect(canDispute({ ...w, disputed_at: '2026-09-27' }, now)).toBe(false)
     expect(canDispute({ ...w, warranty_expires_at: '2026-09-20T00:00:00Z' }, now)).toBe(false)
   })

@@ -81,6 +81,11 @@ export function useLeasesApi() {
     return api.patch<LeaseActionResult>(`/leases/${id}/cancel-unpaid`)
   }
 
+  /** Bail envoyé, pas encore signé par le locataire : retiré par le propriétaire ou refusé par le locataire. L'autre partie est prévenue. */
+  async function withdraw(id: string) {
+    return api.patch<LeaseActionResult>(`/leases/${id}/withdraw`, {})
+  }
+
   /** Résilie un bail ACTIVE — locataire, propriétaire, ou membre d'équipe autorisé. */
   /** Rôles propriétaire/agent seulement (le locataire reçoit 403, #56). Le motif est transmis à l'autre partie dans la notification. */
   async function terminate(id: string, reason?: string) {
@@ -110,6 +115,7 @@ export function useLeasesApi() {
     create,
     send,
     cancelUnpaid,
+    withdraw,
     terminate,
     updateDraft,
     remove

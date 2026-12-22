@@ -9,7 +9,7 @@ const props = defineProps<{ space: VerificationSpace }>()
 const { stage, refreshSubmitted } = useVerification()
 const route = useRoute()
 onMounted(refreshSubmitted)
-/** Le tableau de bord de chaque espace affiche déjà le bandeau complet (`<LayoutKycNotice>`) : pas de doublon. */
+/** L'accueil de chaque espace a déjà la vérification dans « À faire » : pas de doublon. */
 const onDashboard = computed(() => ['/locataire', '/pro', '/artisan'].includes(route.path))
 
 const card = computed(() => {

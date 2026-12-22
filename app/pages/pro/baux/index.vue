@@ -24,6 +24,7 @@ const ACCENT: Record<string, string> = {
   notice: 'border-l-clay-500',
   terminated: 'border-l-[var(--border-default)]',
   cancelled_unpaid: 'border-l-[var(--border-default)]',
+  withdrawn: 'border-l-[var(--border-default)]',
   inconsistent: 'border-l-danger-fg'
 }
 
@@ -34,7 +35,7 @@ const tab = ref<'current' | 'closed'>(route.query.onglet === 'termines' ? 'close
 watch(tab, t => router.replace({ query: { ...route.query, onglet: t === 'closed' ? 'termines' : undefined } }))
 watch(() => route.query.onglet, v => { tab.value = v === 'termines' ? 'closed' : 'current' })
 const tabModel = computed({ get: () => tab.value as string, set: (v: string) => { tab.value = v === 'closed' ? 'closed' : 'current' } })
-const closedPhases = ['terminated', 'cancelled_unpaid']
+const closedPhases = ['terminated', 'cancelled_unpaid', 'withdrawn']
 const current = computed(() => block.items.value.filter(l => !closedPhases.includes(leasePhase(l))))
 const closed = computed(() => block.items.value.filter(l => closedPhases.includes(leasePhase(l))))
 const shown = computed(() => (tab.value === 'current' ? current.value : closed.value))
@@ -114,6 +115,7 @@ function nextLine(l: LeaseSummary): string {
     }
     case 'terminated': return l.end_date ? `Terminé le ${fmtDate(l.end_date)}.` : 'Terminé.'
     case 'cancelled_unpaid': return "Annulé : la caution et l'avance n'ont pas été payées."
+    case 'withdrawn': return 'Annulé avant la signature du locataire.'
     case 'inconsistent': return 'Statut incohérent — contactez le support.'
   }
 }

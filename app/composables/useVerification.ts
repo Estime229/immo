@@ -15,6 +15,7 @@ import { protectedFileExists } from '~/utils/protectedFile'
  * - `requireDeposited('payer ce séjour')` : même chose, mais une pièce déposée
  *   (en cours d'examen) suffit. Sert au paiement d'un séjour (décision du
  *   21/12/2026 : l'équipe valide la pièce avant l'arrivée).
+ * - `await ensureDeposited('réserver ce séjour', retour)` : idem, en relisant le dossier.
  *
  * Tant que l'utilisateur n'est pas chargé, on laisse passer : la page gère déjà
  * la connexion, et l'API reste le dernier rempart (403 traduit par apiErrors).
@@ -63,15 +64,23 @@ export function useVerification() {
     return false
   }
   /** Une pièce déposée suffit (en cours d'examen ou validée). Tant que l'utilisateur n'est pas chargé, on laisse passer. */
-  function requireDeposited(action: string) {
+  function requireDeposited(action: string, redirect = route.fullPath) {
     if (!user.value || stageAllows(stage.value, 'deposited')) return true
-    gate.value = { action, redirect: route.fullPath, level: 'deposited' }
+    gate.value = { action, redirect, level: 'deposited' }
     return false
+  }
+  /**
+   * Comme `requireDeposited`, mais relit d'abord le dossier : juste après une connexion ou un dépôt
+   * sur /kyc, l'état en mémoire dit encore « à faire » pour une pièce déjà déposée.
+   */
+  async function ensureDeposited(action: string, redirect?: string) {
+    if (user.value && !stageAllows(stage.value, 'deposited')) await refreshSubmitted()
+    return requireDeposited(action, redirect)
   }
 
   function closeGate() {
     gate.value = null
   }
 
-  return { stage, canAct, gate, requireVerified, requireDeposited, closeGate, refreshSubmitted }
+  return { stage, canAct, gate, requireVerified, requireDeposited, ensureDeposited, closeGate, refreshSubmitted }
 }

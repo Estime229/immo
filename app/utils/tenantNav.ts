@@ -1,49 +1,47 @@
 /**
- * Navigation de l'espace locataire : les 14 rubriques sont regroupées en 5 pages, sur le modèle
- * d'Airbnb (Voyages, Favoris, Messages, Profil). Les routes ne changent pas — les liens des
- * notifications, des e-mails et des invitations continuent de fonctionner : un groupe est une
- * entrée de menu, et ses rubriques deviennent des onglets en haut de la page.
- * Logique pure, testée dans tests/tenantNav.test.ts.
+ * Navigation de l'espace locataire : 5 pages. Les routes ne changent pas (liens des notifications,
+ * des e-mails et des invitations) : un groupe est une entrée de menu, et ses rubriques deviennent
+ * des onglets en haut de la page. Logique pure, testée dans tests/tenantNav.test.ts.
  */
 export interface TenantGroupItem {
   /** Clé de la rubrique dans NAV_ITEMS (composables/useTenantSpace.ts). */
   key: string
   /** Libellé de l'onglet, plus court que celui du menu complet. */
   label: string
+  /** Page de détail, ouverte depuis la première rubrique du groupe : pas d'onglet, un lien de retour. */
+  detail?: boolean
 }
 
 export interface TenantGroup {
-  key: 'logement' | 'sejours' | 'favoris' | 'messages' | 'compte'
+  key: 'accueil' | 'location' | 'demarches' | 'messages' | 'compte'
   label: string
   items: TenantGroupItem[]
 }
 
 export const TENANT_GROUPS: TenantGroup[] = [
+  { key: 'accueil', label: 'Accueil', items: [{ key: 'dash', label: 'Accueil' }] },
   {
-    key: 'logement',
-    label: 'Mon logement',
+    key: 'location',
+    label: 'Ma location',
     items: [
-      { key: 'dash', label: 'Aperçu' },
-      { key: 'bail', label: 'Ma location' },
+      { key: 'bail', label: 'Mon bail' },
       { key: 'edl', label: 'État des lieux' },
       { key: 'signalements', label: 'Signalements' }
     ]
   },
   {
-    /* « Mes démarches » (audit #8) : l'onglet « Tout » réunit visites, candidatures, séjours et
-       demandes, une ligne par logement ; les autres onglets gardent le détail et l'historique. */
-    key: 'sejours',
+    /* Une seule liste, une ligne par logement : les cinq onglets d'avant montraient la même histoire
+       en morceaux. Les pages de détail restent, ouvertes depuis chaque ligne. */
+    key: 'demarches',
     label: 'Mes démarches',
     items: [
-      { key: 'demarches', label: 'Tout' },
-      { key: 'visites', label: 'Visites' },
-      { key: 'candidatures', label: 'Candidatures' },
-      { key: 'reservations', label: 'Séjours' },
-      { key: 'demandes', label: 'Demandes' }
+      { key: 'demarches', label: 'Mes démarches' },
+      { key: 'visites', label: 'Visites', detail: true },
+      { key: 'candidatures', label: 'Candidatures', detail: true },
+      { key: 'reservations', label: 'Séjours', detail: true },
+      { key: 'demandes', label: 'Demandes', detail: true }
     ]
   },
-  /* Favoris : la page publique `/favoris`, la même pour tous (visiteur, locataire, propriétaire). */
-  { key: 'favoris', label: 'Favoris', items: [{ key: 'favoris', label: 'Favoris' }] },
   { key: 'messages', label: 'Messages', items: [{ key: 'messages', label: 'Messages' }] },
   {
     key: 'compte',
@@ -51,6 +49,8 @@ export const TENANT_GROUPS: TenantGroup[] = [
     items: [
       { key: 'profil', label: 'Profil' },
       { key: 'wallet', label: 'Portefeuille' },
+      /* Favoris : la page publique `/favoris`, la même pour tous (visiteur, locataire, propriétaire). */
+      { key: 'favoris', label: 'Favoris' },
       { key: 'guide', label: 'Aide' }
     ]
   }

@@ -349,7 +349,7 @@ function toggleInvite() {
           </div>
 
           <ArtisanOfferPanel v-if="expandedId === r.id && r.target_artisan_id && (r.status === 'open' || r.status === 'agreed')" :request="r" side="requester" @changed="block.load" />
-          <ArtisanDisputePanel v-if="r.status === 'completed' || r.status === 'closed'" :request="r" side="requester" @changed="block.load" />
+          <ArtisanDisputePanel v-if="r.status === 'in_progress' || r.status === 'completed' || r.status === 'closed'" :request="r" side="requester" @changed="block.load" />
           <p v-if="actionError?.id === r.id" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ actionError.message }}</p>
         </section>
 
@@ -364,7 +364,7 @@ function toggleInvite() {
               <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ c.unit?.name ?? 'Logement' }} · candidat retenu : {{ targetArtisanName(c) }}</p>
             </div>
           </div>
-          <ArtisanDisputePanel v-if="c.status === 'completed' || c.status === 'closed'" :request="c" side="requester" @changed="block.load" />
+          <ArtisanDisputePanel v-if="c.status === 'in_progress' || c.status === 'completed' || c.status === 'closed'" :request="c" side="requester" @changed="block.load" />
         </section>
       </div>
     </template>

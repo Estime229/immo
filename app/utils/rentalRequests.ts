@@ -90,7 +90,7 @@ export function conflictingLease<T extends LeaseForConflict>(leases: T[], unitId
   return leases.find(l => {
     if ((l.unit_id ?? l.unit?.id) !== unitId) return false
     const phase = leasePhase(l)
-    if (phase === 'terminated' || phase === 'cancelled_unpaid') return false
+    if (phase === 'terminated' || phase === 'cancelled_unpaid' || phase === 'withdrawn') return false
     if (phase === 'notice' && startIso) {
       const departure = noticeDepartureDate(l)
       if (departure && departure <= startIso) return false

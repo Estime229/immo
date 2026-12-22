@@ -135,9 +135,9 @@ describe('tenantsBadgeCount / navBadgeLabel — badge «\u00a0Locataires\u00a0»
 })
 
 describe('PRO_GROUPS', () => {
-  it('5 pages en V1, 6 avec le drapeau avancé', () => {
-    expect(visibleProGroups(false).map(g => g.key)).toEqual(['apercu', 'biens', 'activite', 'messages', 'compte'])
-    expect(visibleProGroups(true).map(g => g.key)).toEqual(['apercu', 'biens', 'activite', 'reseau', 'messages', 'compte'])
+  it('7 pages en V1, 8 avec le drapeau avancé', () => {
+    expect(visibleProGroups(false).map(g => g.key)).toEqual(['accueil', 'biens', 'candidats', 'locations', 'argent', 'messages', 'compte'])
+    expect(visibleProGroups(true).map(g => g.key)).toEqual(['accueil', 'biens', 'candidats', 'locations', 'reseau', 'argent', 'messages', 'compte'])
   })
   it('chaque rubrique du menu est dans un seul groupe', () => {
     const keys = PRO_GROUPS.flatMap(g => g.items.map(i => i.key))
@@ -145,9 +145,10 @@ describe('PRO_GROUPS', () => {
     expect([...keys].sort()).toEqual(keysOf(NAV_GROUPS).sort())
   })
   it('retrouve le groupe d\'une rubrique, sauf rubrique masquée', () => {
-    expect(proGroupOf('locataires', false)?.key).toBe('activite')
-    expect(proGroupOf('wallet', false)?.key).toBe('compte')
-    expect(proGroupOf('comptabilite', false)?.key).toBe('compte')
+    expect(proGroupOf('locataires', false)?.key).toBe('candidats')
+    expect(proGroupOf('baux', false)?.key).toBe('locations')
+    expect(proGroupOf('wallet', false)?.key).toBe('argent')
+    expect(proGroupOf('comptabilite', false)?.key).toBe('argent')
     expect(proGroupOf('equipe', false)).toBeUndefined()
     expect(proGroupOf('equipe', true)?.key).toBe('reseau')
     // /pro/mandats ouverte par son URL : aucun groupe allumé, comme une rubrique masquée.

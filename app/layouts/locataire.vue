@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { CircleUserRound, ClipboardList, Heart, House, MessageSquare, Search } from '@lucide/vue'
-import type { MobileTab } from '~/utils/mobileNav'
+import { ArrowLeft, CircleUserRound, House, KeyRound, ListChecks, MessageSquare, Search } from '@lucide/vue'
+import type { MobileTab, NavIconName } from '~/utils/mobileNav'
 import { groupBadge, TENANT_GROUPS, tenantGroupOf, type TenantGroup } from '~/utils/tenantNav'
 
 const route = useRoute()
-const { leases, state: leasesState, activeLeaseId, activeLease, ensureLoaded, selectLease: selectTenantLease } = useTenantLeases()
+const { leases, activeLeaseId, activeLease, ensureLoaded, selectLease: selectTenantLease } = useTenantLeases()
 onMounted(ensureLoaded)
 
 const currentUser = useAuthUser()
@@ -74,7 +74,7 @@ function navCount(n: { key: string; count?: string }) {
 const currentKey = computed(() => NAV_ITEMS.find(n => n.to === route.path)?.key ?? 'dash')
 const pageTitle = computed(() => currentKey.value === 'dash' ? (firstName.value ? `Bonjour ${firstName.value}` : 'Bonjour') : PAGE_TITLES[currentKey.value] ?? '')
 /** Titre d'onglet (Lot 56) : l'intitulé de la page, sinon celui de l'espace. */
-useHead({ title: computed(() => (currentKey.value === 'dash' ? 'Tableau de bord' : pageTitle.value) || 'Espace locataire') })
+useHead({ title: computed(() => (currentKey.value === 'dash' ? 'Accueil' : pageTitle.value) || 'Espace locataire') })
 /** Groupe de la page courante (menu à 5 entrées) et lien d'entrée de chaque groupe : sa première rubrique. */
 const currentGroup = computed(() => tenantGroupOf(currentKey.value))
 const itemByKey = (key: string) => NAV_ITEMS.find(n => n.key === key)!
@@ -82,25 +82,27 @@ const groupTo = (g: (typeof TENANT_GROUPS)[number]) => itemByKey(g.items[0]!.key
 const countOfKey = (key: string) => navCount({ key })
 const showLeaseSwitcher = computed(() => (currentKey.value === 'bail' || currentKey.value === 'edl') && leases.value.length > 1)
 
-/** Barre latérale (grand écran), à l'image de l'espace propriétaire : une entrée par page, chacune avec sa tuile pastel. */
-const GROUP_LOOK: Record<TenantGroup['key'], { icon: Component; tone: string }> = {
-  logement: { icon: House, tone: 'bg-tile-green text-tile-green-ink' },
-  sejours: { icon: ClipboardList, tone: 'bg-tile-clay text-tile-clay-ink' },
-  favoris: { icon: Heart, tone: 'bg-tile-rose text-tile-rose-ink' },
-  messages: { icon: MessageSquare, tone: 'bg-tile-sky text-tile-sky-ink' },
-  compte: { icon: CircleUserRound, tone: 'bg-tile-sand text-tile-sand-ink' }
+const GROUP_ICON: Record<TenantGroup['key'], Component> = {
+  accueil: House,
+  location: KeyRound,
+  demarches: ListChecks,
+  messages: MessageSquare,
+  compte: CircleUserRound
 }
 const sidebarItems = computed(() => TENANT_GROUPS.map(g => ({
   key: g.key,
   label: g.label,
   to: groupTo(g),
-  ...GROUP_LOOK[g.key],
+  icon: GROUP_ICON[g.key],
   badge: groupBadge(g, countOfKey),
   active: currentGroup.value?.key === g.key
 })))
 
+/** Onglets de la page ; les pages de détail d'une démarche ont à la place un lien de retour. */
+const subTabs = computed(() => (currentGroup.value?.items ?? []).filter(i => !i.detail).map(i => ({ key: i.key, label: i.label, to: itemByKey(i.key).to, active: currentKey.value === i.key, badge: countOfKey(i.key) })))
+const isDetailPage = computed(() => !!currentGroup.value?.items.find(i => i.key === currentKey.value)?.detail)
+
 const leaseMenuOpen = ref(false)
-const drawerOpen = ref(false)
 
 function pickLease(id: string) {
   selectTenantLease(id)
@@ -112,86 +114,26 @@ function leaseLabel(l: { unit: { name: string } | null; property: { name: string
   return [l.unit?.name, l.property?.name].filter(Boolean).join(' — ') || 'Logement'
 }
 
-watch(() => route.path, () => { drawerOpen.value = false })
-
 /**
- * Barre d'onglets mobile : les quatre rubriques du quotidien, et « Menu » pour
- * tout le reste (le tiroir complet) — il s'allume quand la page courante n'est
- * pas l'un des quatre raccourcis, pour qu'un onglet indique toujours où l'on est.
+ * Barre d'onglets mobile : les cinq mêmes pages que sur grand écran, sans tiroir « Menu ». Libellés
+ * d'un mot (texte à 12 px) : « Mes démarches » serait coupé à 360 px.
  */
-const MOBILE_SHORTCUTS = [
-  { key: 'dash', label: 'Accueil', icon: 'grid' },
-  // Libellés courts (texte à 12 px) : « Ma location » et « Portefeuille » étaient coupés à 360 px. Mots du lexique : location, solde.
-  { key: 'bail', label: 'Location', icon: 'key' },
-  { key: 'wallet', label: 'Solde', icon: 'wallet' },
-  { key: 'messages', label: 'Messages', icon: 'message' }
-] as const
-/**
- * Sans aucun bail, « Location » menait à une page vide : l'onglet devient « Démarches » (visites,
- * candidatures, séjours). Tant que les baux ne sont pas chargés, on garde « Location ».
- */
-const DEMARCHES_SHORTCUT = { key: 'demarches', label: 'Démarches', icon: 'list' } as const
-const noLease = computed(() => leasesState.value === 'empty' || (leasesState.value === 'success' && !leases.value.length))
-const mobileTabs = computed<MobileTab[]>(() => {
-  const shortcuts = MOBILE_SHORTCUTS.map(t => (t.key === 'bail' && noLease.value ? DEMARCHES_SHORTCUT : t))
-  const tabs: MobileTab[] = shortcuts.map(t => ({ ...t, to: NAV_ITEMS.find(n => n.key === t.key)!.to, active: !drawerOpen.value && currentKey.value === t.key, badge: navCount(t) || undefined }))
-  tabs.push({ key: 'menu', label: 'Menu', icon: 'menu', active: drawerOpen.value || !tabs.some(t => t.active) })
-  return tabs
-})
+const MOBILE_LOOK: Record<TenantGroup['key'], { label: string; icon: NavIconName }> = {
+  accueil: { label: 'Accueil', icon: 'grid' },
+  location: { label: 'Location', icon: 'key' },
+  demarches: { label: 'Démarches', icon: 'list' },
+  messages: { label: 'Messages', icon: 'message' },
+  compte: { label: 'Compte', icon: 'user' }
+}
+const mobileTabs = computed<MobileTab[]>(() => sidebarItems.value.map(i => ({ key: i.key, to: i.to, active: i.active, badge: i.badge || undefined, ...MOBILE_LOOK[i.key] })))
 </script>
 
 <template>
   <!--
-    Grand écran : tableau de bord à l'image de l'espace propriétaire (barre latérale façon Veep, barre de titre,
-    rubriques en onglets soulignés). Sous lg, rien ne change : en-tête compact, barre d'onglets du bas
-    et tiroir « Menu ».
+    Les cinq mêmes pages partout : barre latérale sur grand écran, barre d'onglets du bas sous lg.
     --inbox-offset : hauteur occupée au-dessus et au-dessous de la messagerie (barre de titre, marges).
   -->
   <div class="min-h-screen bg-[var(--surface-page)] [--inbox-offset:164px]">
-    <div v-if="drawerOpen" class="fixed inset-0 z-40 bg-black/50 lg:hidden" @click="drawerOpen = false" />
-
-    <aside
-      class="fixed inset-y-0 left-0 z-50 h-screen w-[264px] border-r border-[var(--border-subtle)] bg-white transition-transform duration-200 lg:hidden"
-      :class="drawerOpen ? 'translate-x-0' : '-translate-x-full'"
-    >
-      <!-- Défilement interne sur ce div, séparé de l'<aside> sticky : un `position: sticky`
-      qui défile son propre overflow ne se repeint pas (bug de rendu Chromium/WebKit
-      constaté en direct — le scrollTop change mais rien ne bouge à l'écran tant qu'un
-      autre reflow n'intervient pas). Les deux rôles doivent être sur des éléments différents. -->
-      <div class="flex h-full flex-col gap-2 overflow-y-auto p-4">
-      <NuxtLink to="/" class="flex items-center gap-2.5 px-2 pb-3.5 pt-1">
-        <img src="/images/logo.png" alt="Ekaaro" class="h-[30px] w-[30px] rounded-sm" width="30" height="30">
-        <span class="font-display text-xl font-extrabold tracking-[-.025em] text-green-900">ekaaro</span>
-      </NuxtLink>
-      <!-- En tête du menu mobile, comme en haut de la barre latérale sur grand écran. -->
-      <LayoutSpaceToggle current="locataire" class="mb-2" />
-
-      <div class="mb-1.5 flex items-center gap-2.5 rounded-lg bg-[var(--surface-page)] p-3">
-        <CoreAvatar :name="displayName || 'Locataire'" :avatar-url="currentUser?.avatar_url" :size="42" color="var(--color-green-700)" />
-        <div class="min-w-0">
-          <p class="m-0 truncate text-[15px] font-bold">{{ displayName }}</p>
-          <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">{{ verifiedLabel }}</p>
-        </div>
-      </div>
-      <LayoutVerificationCard space="locataire" />
-
-      <template v-for="g in TENANT_GROUPS" :key="g.key">
-      <p v-if="g.items.length > 1" class="mb-1 ml-2.5 mt-3 text-[13px] font-black uppercase tracking-[.07em] text-[var(--text-faint)]">{{ g.label }}</p>
-      <NuxtLink
-        v-for="i in g.items"
-        :key="i.key"
-        :to="itemByKey(i.key).to"
-        class="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left text-[15px] font-semibold transition-all"
-        :class="currentKey === i.key ? 'bg-green-50 text-green-800' : 'bg-transparent text-[var(--text-secondary)] hover:bg-sand-50'"
-      >
-        <component :is="itemByKey(i.key).icon" class="h-[17px] w-[17px] flex-none" :stroke-width="1.9" aria-hidden="true" />
-        <span class="flex-1">{{ g.items.length > 1 ? itemByKey(i.key).label : g.label }}</span>
-        <span v-if="navCount(itemByKey(i.key))" class="rounded-pill bg-clay-500 px-2 py-0.5 text-[12px] font-black text-white">{{ navCount(itemByKey(i.key)) }}</span>
-      </NuxtLink>
-      </template>
-      </div>
-    </aside>
-
     <LayoutSpaceSidebar
       class="hidden lg:block"
       space="locataire"
@@ -205,7 +147,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
         <LayoutSpaceToggle current="locataire" />
       </template>
       <template #actions>
-        <NuxtLink to="/recherche" class="flex items-center justify-center gap-2 rounded-pill bg-green-700 px-4 py-3 text-[15px] font-bold text-white shadow-cta transition-colors hover:bg-green-800">
+        <NuxtLink to="/recherche" class="flex items-center justify-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-4 py-3 text-[15px] font-bold text-sand-900 transition-colors hover:border-green-600">
           <Search class="h-4 w-4" :stroke-width="2.2" aria-hidden="true" />
           Chercher un logement
         </NuxtLink>
@@ -215,14 +157,15 @@ const mobileTabs = computed<MobileTab[]>(() => {
     <main class="min-w-0 lg:pl-[264px]">
       <LayoutAppDownloadBanner />
       <header class="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[rgba(250,248,244,.9)] px-4 backdrop-blur-[12px] sm:px-8 lg:h-[76px]">
-        <div class="flex min-w-0 items-center gap-3">
+        <!-- Sur téléphone, le choix du bail prend la place du titre : les deux ne tiennent pas avec « Compte ». -->
+        <div class="flex min-w-0 items-center gap-3" :class="showLeaseSwitcher ? 'max-sm:sr-only' : ''">
           <h1 class="m-0 line-clamp-2 font-display text-[19px] font-bold leading-[1.15] tracking-[-.025em] sm:text-[22px] lg:text-[28px] lg:font-extrabold lg:tracking-[-.03em]">{{ pageTitle }}</h1>
         </div>
-        <div class="flex flex-none items-center gap-3.5">
-          <div v-if="showLeaseSwitcher" class="relative">
+        <div class="flex items-center gap-2 sm:flex-none sm:gap-3.5" :class="showLeaseSwitcher ? 'min-w-0 flex-1' : 'flex-none'">
+          <div v-if="showLeaseSwitcher" class="relative mr-auto min-w-0 sm:mr-0">
             <button
               type="button"
-              class="flex h-10 max-w-[46vw] items-center gap-2.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[15px] font-bold text-sand-900 sm:max-w-none"
+              class="flex h-11 max-w-full items-center gap-2.5 rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[15px] font-bold text-sand-900 sm:max-w-none"
               @click="leaseMenuOpen = !leaseMenuOpen"
             >
               <span class="h-2 w-2 flex-none rounded-pill bg-green-600" />
@@ -231,7 +174,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
             </button>
             <div
               v-if="leaseMenuOpen"
-              class="absolute right-0 top-12 z-40 w-[280px] animate-[im-rise_.2s_ease_both] rounded-xl border border-[var(--border-subtle)] bg-white p-1.5 shadow-panel"
+              class="absolute left-0 top-12 z-40 w-[280px] sm:left-auto sm:right-0 animate-[im-rise_.2s_ease_both] rounded-xl border border-[var(--border-subtle)] bg-white p-1.5 shadow-panel"
             >
               <p class="mb-2 mt-1.5 px-2.5 text-[13px] font-black uppercase tracking-[.06em] text-[var(--text-faint)]">Changer de logement</p>
               <button
@@ -250,28 +193,19 @@ const mobileTabs = computed<MobileTab[]>(() => {
             </div>
           </div>
           <LayoutNotificationBell />
-          <LayoutAccountMenu :name="displayName || 'Locataire'" color="var(--color-green-700)" space-toggle />
+          <LayoutAccountMenu :name="displayName || 'Locataire'" color="var(--color-green-700)" space-toggle>
+            <template #top><LayoutSpaceToggle current="locataire" /></template>
+          </LayoutAccountMenu>
         </div>
       </header>
 
       <div class="lg:max-w-[1240px] lg:px-8">
-      <!-- Rubriques de la page (tous écrans) : onglets soulignés du groupe courant, quand il en a plusieurs.
-      Soulignés et non en pastilles : les pastilles restent réservées aux filtres, à l'intérieur des pages. -->
-      <nav v-if="currentGroup && currentGroup.items.length > 1" class="flex items-center gap-6 overflow-x-auto border-b border-[var(--border-subtle)] px-4 sm:px-8 lg:px-0 lg:pt-2" :aria-label="currentGroup.label">
-        <NuxtLink
-          v-for="i in currentGroup.items"
-          :key="i.key"
-          :to="itemByKey(i.key).to"
-          class="-mb-px flex flex-none items-center gap-1.5 whitespace-nowrap border-b-[2.5px] pb-3 pt-3.5 text-[15px] font-bold transition-colors"
-          :class="currentKey === i.key ? 'border-green-700 text-green-900' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'"
-          :aria-current="currentKey === i.key ? 'page' : undefined"
-        >
-          {{ i.label }}
-          <span v-if="navCount(itemByKey(i.key))" class="rounded-pill bg-clay-500 px-1.5 py-px text-[12px] font-black text-white">{{ navCount(itemByKey(i.key)) }}</span>
-        </NuxtLink>
-      </nav>
+      <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" :items="subTabs" :label="currentGroup.label" />
 
       <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px]">
+        <NuxtLink v-if="isDetailPage" to="/locataire/demarches" class="-mt-3 mb-2 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700">
+          <ArrowLeft class="h-4 w-4" :stroke-width="2" aria-hidden="true" />Mes démarches
+        </NuxtLink>
         <LayoutGuidePageHint />
         <slot />
       </div>
@@ -279,7 +213,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
     </main>
 
     <LayoutSpaceNotice />
-    <LayoutMobileTabBar :items="mobileTabs" @select="drawerOpen = !drawerOpen" />
+    <LayoutMobileTabBar :items="mobileTabs" />
 
     <TenantPaymentModal />
     <TenantAlimenterModal />

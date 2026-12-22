@@ -11,7 +11,8 @@
 
 export interface LandlordAlert {
   type: string
-  severity: 'danger' | 'warn' | 'info' | string
+  /** L'API envoie `danger` ou `warning` (voir `alertSeverity`, utils/proAlerts.ts). */
+  severity: 'danger' | 'warning' | string
   message: string
   metadata: Record<string, unknown> | null
 }

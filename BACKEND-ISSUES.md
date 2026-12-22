@@ -1235,3 +1235,13 @@ Les routes déclarées dans le code de `back-end-api-immo-app` (branche `dev`, d
   - `GET /property/semantic-search` et `GET /property/ai-search` : simple recherche textuelle (#97) ;
   - `GET /property/units/my`, `POST /property/units`, `GET /user/by-id` et `POST /user/profile` : voisines de routes déjà branchées (`GET /user/detail`, `POST /onboarding/finalize`…) ;
   - `/files/*` (4 routes) : gestion générique des fichiers ; le site passe par les routes de chaque module.
+
+## Parcours sans issue (22/12/2026)
+
+Corrigés dans l'API, PR [Jorgo69/Immo#16](https://github.com/Jorgo69/Immo/pull/16) (branche `feat/parcours-sans-impasse`, à fusionner après la #15), pas encore déployée :
+
+- **Bail envoyé, jamais signé** : `PATCH /leases/:id/withdraw` (nouveau). Le propriétaire le retire, le locataire le refuse. Le bail passe à `terminated` avec `signed_at_tenant` vide.
+- **Préavis annulé alors que le logement est déjà réservé après le départ** : `POST /leases/:id/cancel-notice` répond 409 au lieu de rouvrir le calendrier par-dessus.
+- **Artisan payé qui ne vient pas** : `POST /artisan-requests/:id/dispute` accepté dès `in_progress`. Seule la part retenue est gelée : la part immédiate est déjà versée au paiement.
+
+Tant que cette branche n'est pas déployée, « Retirer le bail » et « Refuser ce bail » affichent une erreur.

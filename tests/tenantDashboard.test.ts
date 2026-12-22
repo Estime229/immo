@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { buildActivityFeed, buildNextSteps, findLateLeaseInvoice, findUpcomingLeaseInvoice, upcomingRentStepKey } from '../app/utils/tenantDashboard'
-import type { BookingSummary, HousingRequestSummary, LeaseSummary, NotificationItem, SignalSummary, WaitlistEntry } from '../app/types/tenant'
+import { buildHomeTodos, buildNextSteps, currentLeases, findLateLeaseInvoice, findUpcomingLeaseInvoice, upcomingRentStepKey } from '../app/utils/tenantDashboard'
+import { buildJourneys } from '../app/utils/tenantJourneys'
+import type { BookingSummary, HousingRequestSummary, LeaseSummary, VisitSummary, WaitlistEntry } from '../app/types/tenant'
 
 function lease(overrides: Partial<LeaseSummary> = {}): LeaseSummary {
   return {
@@ -204,34 +205,41 @@ describe('buildNextSteps', () => {
   })
 })
 
-describe('buildActivityFeed', () => {
-  const localize = (f: Record<string, string> | undefined | null) => f?.fr ?? ''
+describe('buildHomeTodos', () => {
+  const now = new Date('2026-12-22T10:00:00')
+  const empty = { leases: [], bookings: [], housingRequests: [], waitlist: [], inventorySteps: [], journeys: [] }
+  const inv = (id: string, due_date: string) => ({ id, amount: '75000.00', due_date, status: 'pending' as const })
+  const booking = (o: Partial<BookingSummary>) => ({ id: 'b1', unit_id: 'u9', status: 'confirmed', check_in: '2026-12-20', check_out: '2026-12-28', nights: 8, expires_at: null, unit: { id: 'u9', name: 'Studio' }, ...o }) as BookingSummary
 
-  const signal: SignalSummary = {
-    id: 's1', author_id: 't1', landlord_id: 'll1', unit_id: 'u1', property_id: 'p1', lease_id: 'l1',
-    signal_type: 'maintenance_plomberie', priority: 'medium', title: 'Fuite d\'eau', description: '',
-    attachment_count: 0, visibility: 'private', status: 'open',
-    resolved_by: null, resolved_at: null, resolution_notes: null, assigned_to: null,
-    created_at: '2026-09-03T10:00:00.000Z'
-  }
-  const notification: NotificationItem = {
-    id: 'n1', title: { fr: 'Nouveau message' }, message: { fr: 'Koffi vous a écrit' },
-    type: 'INFO', isRead: false, createdAt: '2026-09-10T10:00:00.000Z'
-  }
-
-  it('fusionne signalements et notifications triés du plus récent au plus ancien', () => {
-    const feed = buildActivityFeed([signal], [notification], localize)
-    expect(feed[0]!.key).toBe('notif-n1')
-    expect(feed[1]!.key).toBe('signal-s1')
+  it('met le séjour à payer, puis le retard, devant une signature et un loyer à venir', () => {
+    const todos = buildHomeTodos({
+      ...empty,
+      leases: [
+        lease({ id: 'l2', status: 'pending_signature' }),
+        lease({ id: 'l1', invoices: [inv('futur', '2026-12-26'), inv('retard2', '2026-12-05'), inv('retard1', '2026-11-05')] })
+      ],
+      bookings: [booking({ status: 'pending_payment', expires_at: '2026-12-22T10:10:00' })]
+    }, now)
+    expect(todos.map(t => t.key)).toEqual(['booking-pay-b1', 'lease-late-retard1', 'lease-sign-l2', 'lease-rent-futur'])
+    expect(todos[1]).toMatchObject({ late: true, to: '/locataire/bail?lease=l1&pay=retard1' })
   })
 
-  it('utilise le repli de localisation plutôt que d\'afficher un objet brut', () => {
-    const feed = buildActivityFeed([], [notification], localize)
-    expect(feed[0]!.label).toBe('Nouveau message')
+  it("ne compte pas un séjour en cours comme une chose à faire", () => {
+    expect(buildHomeTodos({ ...empty, bookings: [booking({})] }, now)).toEqual([])
   })
 
-  it('tronque à la limite demandée', () => {
-    const many = Array.from({ length: 10 }, (_, i) => ({ ...notification, id: `n${i}`, createdAt: `2026-09-${10 + i}T00:00:00.000Z` }))
-    expect(buildActivityFeed([], many, localize, 3)).toHaveLength(3)
+  it('reprend la candidature à envoyer après une visite, sans répéter le bail à signer', () => {
+    const leases = [lease({ id: 'l2', status: 'pending_signature' })]
+    const visits = [{ id: 'v1', unit_id: 'u7', status: 'completed', requested_at: '2026-12-18T10:00:00', confirmed_at: '2026-12-18T10:00:00', created_at: '2026-12-15T10:00:00', unit: { id: 'u7', name: 'Studio B', property_id: 'p7', property: { id: 'p7', name: 'Soleil' } } }] as unknown as VisitSummary[]
+    const todos = buildHomeTodos({ ...empty, leases, journeys: buildJourneys({ visits, leases }, now) }, now)
+    expect(todos.map(t => t.kind)).toEqual(['sign', 'apply'])
+    expect(todos[1]!.to).toBe('/biens/p7?unit=u7&candidature=1')
+  })
+})
+
+describe('currentLeases', () => {
+  it('ne garde que les logements habités', () => {
+    const list = [lease({ id: 'a' }), lease({ id: 'b', status: 'draft' }), lease({ id: 'c', status: 'signed' }), lease({ id: 'd', status: 'terminated' }), lease({ id: 'e', renewal_intent: 'leave' })]
+    expect(currentLeases(list).map(l => l.id)).toEqual(['a', 'e'])
   })
 })

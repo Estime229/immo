@@ -564,6 +564,11 @@ async function submitBooking() {
   if (!selectedUnit.value || !checkIn.value || !checkOut.value) return
   bookingLoading.value = true
   bookingError.value = ''
+  // La pièce d'abord : créer la réservation lance les 15 minutes, qui s'écoulaient pendant le dépôt.
+  if (!(await ensureDeposited('réserver ce séjour', returnPath('reserver')))) {
+    bookingLoading.value = false
+    return
+  }
   try {
     const created = await bookingsApi.create(selectedUnit.value.id, checkIn.value, checkOut.value)
     const u = selectedUnit.value
@@ -609,9 +614,9 @@ watch(() => [route.query.action, route.query.candidature, route.query.arrivee], 
  * Candidater (`POST /rental/requests`) et demander une visite (`POST /visits`)
  * exigent un compte vérifié (403 `KYC_REQUIRED`) : un compte connecté mais non
  * vérifié voit un cadenas, et le clic ouvre la fenêtre explicative au lieu du formulaire.
- * Réserver un séjour, lui, n'exige pas de vérification.
+ * Réserver un séjour demande seulement une pièce déposée (`ensureDeposited`, dans `submitBooking`).
  */
-const { canAct, requireVerified } = useVerification()
+const { canAct, requireVerified, ensureDeposited } = useVerification()
 /** Cadenas dès l'état visiteur : candidater et demander une visite exigent un compte vérifié. */
 const lockActions = computed(() => !currentUser.value || !canAct.value)
 function openCandidature() {
@@ -701,7 +706,8 @@ const barAction = computed(() => {
   if (bookingConfirmed.value) return { label: 'Voir mon séjour', run: scrollToPanel }
   if (isShortStay.value) return { label: nights.value ? 'Réserver' : 'Choisir mes dates', run: scrollToPanel }
   if (unitTaken.value || myRequest.value?.status === 'pending' || myRequest.value?.status === 'accepted') return { label: 'Voir le détail', run: scrollToPanel }
-  return { label: 'Candidater', run: scrollToPanel }
+  // La visite est le premier pas ; la candidature reste dans le panneau, juste en dessous.
+  return { label: 'Demander une visite', run: openVisitModal }
 })
 
 /* ---- Logements similaires (même ville, hors ce bien) ---- */

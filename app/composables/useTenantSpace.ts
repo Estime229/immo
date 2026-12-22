@@ -27,7 +27,7 @@ import { Building2, Droplets, Ellipsis, PaintRoller, Refrigerator, Users, Volume
  * notifications au Lot 9 (`LayoutNotificationBell.vue`, compteur réel).
  */
 export const NAV_ITEMS = [
-  { key: 'dash', to: '/locataire', icon: LayoutGrid, label: 'Tableau de bord', count: '' },
+  { key: 'dash', to: '/locataire', icon: LayoutGrid, label: 'Accueil', count: '' },
   { key: 'bail', to: '/locataire/bail', icon: KeyRound, label: 'Ma location', count: '' },
   { key: 'demarches', to: '/locataire/demarches', icon: ListChecks, label: 'Mes démarches', count: '' },
   { key: 'reservations', to: '/locataire/reservations', icon: CalendarDays, label: 'Mes séjours', count: '' },

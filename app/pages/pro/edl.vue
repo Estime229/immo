@@ -203,8 +203,10 @@ function onSaved() {
       <p v-if="!shown.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[15px] text-[var(--text-muted)]">
         {{ tab === 'todo' ? 'Rien à faire pour l\'instant : tout est envoyé ou signé.' : tab === 'waiting' ? 'Aucun état des lieux en attente du locataire.' : 'Aucun état des lieux signé pour l\'instant.' }}
       </p>
-      <section v-else class="rounded-card bg-white shadow-soft px-5.5 py-2">
-        <div v-for="r in shown" :key="r.key" class="flex flex-wrap items-center gap-3 border-b border-sand-200 py-3.5 last:border-b-0">
+      <section v-else class="rounded-card bg-white px-4 py-1 shadow-soft sm:px-5.5 sm:py-2">
+        <div v-for="r in shown" :key="r.key" class="flex flex-col gap-3 border-b border-sand-200 py-4 last:border-b-0 sm:flex-row sm:items-center">
+          <!-- Sur téléphone, les boutons passent sous le texte : côte à côte, il ne restait qu'un mot par ligne. -->
+          <div class="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
           <div class="grid h-10 w-10 flex-none place-items-center rounded-md" :class="r.inventory?.status === 'signed' ? 'bg-ok-bg text-ok-fg' : r.inventory ? 'bg-warn-bg text-warn-fg' : 'bg-sand-200 text-[var(--text-secondary)]'">
             <DoorOpen v-if="r.type === 'exit'" class="h-4.5 w-4.5" :stroke-width="1.9" />
             <ClipboardCheck v-else class="h-4.5 w-4.5" :stroke-width="1.9" />
@@ -218,7 +220,8 @@ function onSaved() {
               {{ r.meta }}<template v-if="r.required && !r.inventory"> · la retenue du séjour n'est versée qu'une fois l'état des lieux fait</template>
             </p>
           </div>
-          <div class="flex flex-none items-center gap-1">
+          </div>
+          <div class="flex flex-none items-center justify-between gap-1 pl-[52px] sm:justify-end sm:pl-0">
             <NuxtLink v-if="r.leaseId" :to="`/pro/baux/${r.leaseId}`" class="inline-flex items-center gap-1 rounded-pill px-3 py-2 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-sand-100"><FileText class="h-3.5 w-3.5" :stroke-width="1.9" />Voir le bail</NuxtLink>
             <NuxtLink v-else-if="r.bookingId" :to="{ path: '/pro/reservations', query: { booking: r.bookingId } }" class="inline-flex items-center gap-1 rounded-pill px-3 py-2 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-sand-100">Voir le séjour</NuxtLink>
             <CoreButton size="sm" tone="secondary" @click="editing = r">{{ r.inventory ? 'Ouvrir' : 'Commencer' }}</CoreButton>

@@ -263,6 +263,28 @@ async function cancelNotice() {
   }
 }
 
+/* ---- Refuser un bail reçu, avant de le signer ---- */
+const confirmingDecline = ref(false)
+const declineLoading = ref(false)
+const declineError = ref('')
+async function declineLease() {
+  const lease = activeLease.value
+  if (!lease) return
+  declineLoading.value = true
+  declineError.value = ''
+  try {
+    await leasesApi.withdraw(lease.id)
+    await reloadLeases()
+    confirmingDecline.value = false
+    leaseFlash.value = { leaseId: lease.id, text: 'Bail refusé : le propriétaire est prévenu. Vous n\'avez rien à payer.' }
+  } catch (e) {
+    declineError.value = e instanceof ApiRequestError ? errorText(e.mapped, "Le bail n'a pas pu être refusé.") : "Le bail n'a pas pu être refusé."
+  } finally {
+    declineLoading.value = false
+  }
+}
+watch(() => activeLease.value?.id, () => { confirmingDecline.value = false; declineError.value = '' })
+
 /* ---- Écrire au propriétaire ---- */
 const writing = ref(false)
 const writeError = ref('')
@@ -361,10 +383,11 @@ async function writeLandlord() {
           </p>
           <section v-else class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="mb-4 mt-0 text-[16px] font-bold">Avancement</h2>
-            <div v-if="phase !== 'cancelled_unpaid'" class="overflow-x-auto pb-1">
+            <div v-if="phase !== 'cancelled_unpaid' && phase !== 'withdrawn'" class="overflow-x-auto pb-1">
               <FeedbackStepper :steps="LEASE_STEPS" :current="leaseStepIndex(phase)" class="min-w-[520px]" />
             </div>
             <p v-if="phase === 'draft'" class="mb-0 mt-4 text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ landlordName() }} prépare ce bail. Vous pourrez le lire et le signer dès qu'il vous l'aura envoyé.</p>
+            <p v-else-if="phase === 'withdrawn'" class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">Ce bail a été annulé avant votre signature. Vous n'avez rien à payer.</p>
             <p v-else-if="phase === 'cancelled_unpaid'" class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">Ce bail a été annulé par le propriétaire : la caution et l'avance n'ont pas été payées dans les 72 heures suivant votre signature.</p>
             <p v-else-if="phase === 'inconsistent'" class="mb-0 mt-4 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">
               Ce bail est dans un état incohérent (caution et avance payées mais bail non actif). Signalez-le au support pour qu'il soit rétabli.
@@ -462,12 +485,27 @@ async function writeLandlord() {
         </div>
 
         <!-- Panneau d'actions : l'étape en cours, puis la fin de bail et le contact. -->
-        <aside class="flex flex-col gap-4.5 lg:sticky lg:top-[94px] lg:self-start">
+        <!-- Bail à signer : sur téléphone, la signature passe avant le reste de la page. -->
+        <aside :class="phase === 'awaiting_tenant' ? 'max-lg:order-first' : ''" class="flex flex-col gap-4.5 lg:sticky lg:top-[94px] lg:self-start">
           <section v-if="phase === 'awaiting_tenant'" class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 text-[16px] font-bold">Votre signature</h2>
             <template v-if="canTenantSign(activeLease)">
               <p class="mb-4 mt-1.5 text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ landlordName() }} a signé. Lisez le contrat et signez-le à votre tour.</p>
               <CoreButton full-width @click="leaseModal = 'signer-bail'">Lire et signer</CoreButton>
+              <div class="mt-2.5 text-center">
+                <CoreInlineConfirm
+                  v-if="confirmingDecline"
+                  tone="danger"
+                  :message="`Refuser ce bail ? Vous ne pourrez plus le signer et ${landlordName()} en sera prévenu. Vous n'avez rien à payer.`"
+                  confirm-label="Refuser le bail"
+                  cancel-label="Garder"
+                  :loading="declineLoading"
+                  @confirm="declineLease"
+                  @cancel="confirmingDecline = false"
+                />
+                <button v-else type="button" class="inline-flex min-h-11 items-center text-[15px] font-bold text-danger-fg" @click="confirmingDecline = true">Refuser ce bail</button>
+                <p v-if="declineError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg" role="alert">{{ declineError }}</p>
+              </div>
             </template>
             <p v-else class="mb-0 mt-1.5 text-[15px] leading-[1.55] text-[var(--text-muted)]">Votre signature est enregistrée.</p>
           </section>
@@ -576,7 +614,7 @@ async function writeLandlord() {
             </template>
           </section>
 
-          <section v-if="phase !== 'cancelled_unpaid' && phase !== 'draft'" class="rounded-card bg-white shadow-soft p-5.5">
+          <section v-if="phase !== 'cancelled_unpaid' && phase !== 'withdrawn' && phase !== 'draft'" class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 text-[16px] font-bold">{{ landlordName() }}</h2>
             <p class="mb-3.5 mt-1 text-[13px] text-[var(--text-faint)]">Propriétaire</p>
             <CoreButton size="sm" tone="secondary" :disabled="writing || !activeLease.unit?.id" @click="writeLandlord">

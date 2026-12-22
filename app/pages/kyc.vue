@@ -10,7 +10,7 @@ import { apiRoleToSignupRole, RCCM_FORMAT_HINT, safeRedirect } from '~/utils/onb
 import { UPLOAD_ACCEPT_ATTR, UPLOAD_HINT, checkUploadFile, prepareUpload } from '~/utils/uploadFile'
 import { mergeIdSides } from '~/utils/idCardImage'
 import { REVIEW_DELAY, verificationStage } from '~/utils/kycStatus'
-import { asStep, blockReason, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, isDossierSubmitted, missingSides, nextStep, prevStep, progressIndex, PROGRESS_SEGMENTS, ROLE_DOCS, SIDE_LABEL, type IdSide, type IdTypeKey, type KycStep, type LandlordIdentity } from '~/utils/kycWizard'
+import { asStep, blockReason, cardUsable, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, isDossierSubmitted, missingSides, nextStep, prevStep, progressIndex, PROGRESS_SEGMENTS, ROLE_DOCS, SIDE_LABEL, type IdSide, type IdTypeKey, type KycStep, type LandlordIdentity } from '~/utils/kycWizard'
 import { frDate } from '~/utils/dates'
 
 /**
@@ -96,9 +96,12 @@ watch(() => auth.user.value?.id, id => { if (id && idCardState.value === 'loadin
 const pageStage = computed(() => verificationStage(auth.user.value, isDossierSubmitted({ idCardOnFile: idCardOnFile.value, docCount: docs.value.length, role: role.value })))
 const isVerified = computed(() => pageStage.value === 'verified')
 const isRejected = computed(() => pageStage.value === 'rejected')
+/** Nouvelle pièce envoyée depuis cette page (l'API peut garder « refusé » jusqu'au nouvel examen). */
+const cardResent = ref(false)
+const cardKept = computed(() => cardUsable({ onFile: idCardOnFile.value, rejected: isRejected.value, resent: cardResent.value, role: role.value }))
 const inReview = computed(() => pageStage.value === 'review')
 const docsOptional = computed(() => docsOptionalFor(role.value))
-const progressItems = computed(() => checklist({ idCardOnFile: idCardOnFile.value, docCount: docs.value.length, nameSaved: !!savedProfile.value?.full_name_masked, docsOptional: docsOptional.value }))
+const progressItems = computed(() => checklist({ idCardOnFile: cardKept.value, docCount: docs.value.length, nameSaved: !!savedProfile.value?.full_name_masked, docsOptional: docsOptional.value }))
 
 /* ---- Étape « pièce » : le type de pièce (gardé pour la session) ---- */
 const idType = ref<IdTypeKey | null>(null)
@@ -176,6 +179,7 @@ async function sendIdCard(): Promise<boolean> {
       if (tooBig) { photoError.value = tooBig; return false }
     }
     await kyc.uploadIdCard(file)
+    cardResent.value = true
     await loadIdCard()
     return true
   } catch (e) {
@@ -295,14 +299,19 @@ async function saveCoord(): Promise<boolean> {
 /* ---- Bouton principal et barre du bas ---- */
 const wizardState = computed(() => ({
   idType: idType.value,
-  idCardOnFile: idCardOnFile.value,
+  idCardOnFile: cardKept.value,
   keepExistingCard: keepExisting.value,
   missingSides: missing.value,
   docCount: docs.value.length,
   docsOptional: docsOptional.value,
   coordValid: !triedCoord.value || Object.keys(fieldErrors.value).length === 0
 }))
-const reason = computed(() => blockReason(step.value, wizardState.value))
+// Compte déjà vérifié : il ne fait que compléter son dossier, rien n'est exigé à l'envoi.
+const reason = computed(() => (step.value === 'recap' && isVerified.value ? null : blockReason(step.value, wizardState.value)))
+/** `?etape=envoye` ouvert sans pièce : « Dossier envoyé » serait faux, on ramène au récapitulatif. */
+watch([step, idCardState, isVerified], () => {
+  if (step.value === 'envoye' && idCardState.value === 'missing' && !isVerified.value) router.replace({ query: { ...route.query, etape: 'recap' } })
+})
 const busy = computed(() => idUploading.value || coordSaving.value || !!uploadingType.value)
 const primaryLabel = computed(() => {
   if (step.value === 'photos' && idUploading.value) return 'Envoi de la pièce…'
@@ -313,7 +322,7 @@ const primaryLabel = computed(() => {
 })
 async function primary() {
   if (reason.value || busy.value) return
-  if (step.value === 'photos' && !(keepExisting.value && idCardOnFile.value)) {
+  if (step.value === 'photos' && !(keepExisting.value && cardKept.value)) {
     if (!(await sendIdCard())) return
     keepExisting.value = true
   }
@@ -467,7 +476,7 @@ const segment = computed(() => progressIndex(step.value))
               </span>
             </button>
           </div>
-          <p v-if="idCardOnFile" class="mb-0 mt-4 rounded-md bg-[var(--surface-page)] px-4 py-3 text-[14px] text-[var(--text-secondary)]">Une pièce est déjà déposée : vous pourrez la garder à l'étape suivante.</p>
+          <p v-if="cardKept" class="mb-0 mt-4 rounded-md bg-[var(--surface-page)] px-4 py-3 text-[14px] text-[var(--text-secondary)]">Une pièce est déjà déposée : vous pourrez la garder à l'étape suivante.</p>
         </template>
 
         <!-- ===== Photos de la pièce ===== -->
@@ -476,7 +485,7 @@ const segment = computed(() => progressIndex(step.value))
             {{ idTypeOption ? idTypeOption.photoTitle : 'Photographiez votre pièce d\'identité' }}
           </h1>
 
-          <template v-if="idCardOnFile && keepExisting">
+          <template v-if="cardKept && keepExisting">
             <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">Vous avez déjà déposé une pièce. Gardez-la si elle est lisible, ou envoyez-en une nouvelle.</p>
             <div class="mt-6 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-page)]">
               <img :src="idCardPreview.objectUrl.value ?? undefined" alt="Pièce d'identité déposée" class="max-h-[320px] w-full object-contain">
@@ -488,6 +497,7 @@ const segment = computed(() => progressIndex(step.value))
           </template>
 
           <template v-else-if="idTypeOption">
+            <p v-if="idCardOnFile && !cardKept" class="mb-0 mt-3 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[15px] font-semibold text-warn-fg-deep">Votre pièce précédente a été refusée : envoyez de nouvelles photos, nettes et entières.</p>
             <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">
               {{ idTypeOption.sides.length > 1 ? 'Deux photos : le recto puis le verso. Elles seront envoyées ensemble.' : 'Une photo de la page où figurent votre photo et votre nom.' }}
             </p>
@@ -524,7 +534,7 @@ const segment = computed(() => progressIndex(step.value))
               </ul>
               <p class="mb-0 mt-2 text-[13px] text-[var(--text-faint)]">{{ UPLOAD_HINT }} — les photos lourdes sont réduites automatiquement.</p>
             </div>
-            <button v-if="idCardOnFile" type="button" class="mt-4 text-[15px] font-bold underline" @click="keepExisting = true">Garder plutôt la pièce déjà déposée</button>
+            <button v-if="cardKept" type="button" class="mt-4 text-[15px] font-bold underline" @click="keepExisting = true">Garder plutôt la pièce déjà déposée</button>
           </template>
 
           <p v-else class="mt-4 text-[16px] text-[var(--text-muted)]">Choisissez d'abord le type de pièce. <button type="button" class="font-bold underline" @click="go('piece')">Choisir</button></p>
@@ -662,11 +672,11 @@ const segment = computed(() => progressIndex(step.value))
           <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">L'équipe Ekaaro examinera ces éléments et vous répondra {{ REVIEW_DELAY }}. Le résultat s'affichera sur cette page et dans votre espace.</p>
           <div class="mt-6 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
             <div class="flex items-start gap-4 px-5 py-4">
-              <img v-if="idCardOnFile" :src="idCardPreview.objectUrl.value ?? undefined" alt="" class="h-14 w-20 flex-none rounded-md bg-[var(--surface-page)] object-cover">
+              <img v-if="cardKept" :src="idCardPreview.objectUrl.value ?? undefined" alt="" class="h-14 w-20 flex-none rounded-md bg-[var(--surface-page)] object-cover">
               <span v-else class="grid h-14 w-20 flex-none place-items-center rounded-md bg-danger-bg text-danger-fg"><CircleAlert class="h-5 w-5" :stroke-width="1.9" /></span>
               <div class="flex-1">
                 <p class="m-0 text-[16px] font-bold">Pièce d'identité</p>
-                <p class="mb-0 mt-0.5 text-[14px]" :class="idCardOnFile ? 'text-[var(--text-muted)]' : 'font-semibold text-danger-fg'">{{ idCardOnFile ? (idTypeOption ? idTypeOption.label : 'Déposée') : 'Manquante' }}</p>
+                <p class="mb-0 mt-0.5 text-[14px]" :class="cardKept ? 'text-[var(--text-muted)]' : 'font-semibold text-danger-fg'">{{ cardKept ? (idTypeOption ? idTypeOption.label : 'Déposée') : idCardOnFile ? 'Refusée : à remplacer' : 'Manquante' }}</p>
               </div>
               <button type="button" class="text-[15px] font-bold underline" @click="go('piece')">Modifier</button>
             </div>
@@ -690,7 +700,7 @@ const segment = computed(() => progressIndex(step.value))
               <button type="button" class="text-[15px] font-bold underline" @click="go('coordonnees')">Modifier</button>
             </div>
           </div>
-          <p v-if="!idCardOnFile || (!docsOptional && !docs.length)" class="mb-0 mt-4 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] font-semibold text-warn-fg">Il manque encore des éléments : l'équipe ne pourra pas valider un dossier incomplet.</p>
+          <p v-if="!cardKept || (!docsOptional && !docs.length)" class="mb-0 mt-4 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] font-semibold text-warn-fg">Il manque encore des éléments : l'équipe ne pourra pas valider un dossier incomplet.</p>
         </template>
 
         <!-- ===== Envoyé ===== -->

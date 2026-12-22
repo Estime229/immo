@@ -1,7 +1,6 @@
 /**
- * Navigation de l'espace artisan : les 9 rubriques regroupées en 5 pages, comme les espaces
- * locataire et pro (voir utils/tenantNav.ts). Les routes ne changent pas : un groupe est une
- * entrée de menu, ses rubriques deviennent des onglets en haut de la page.
+ * Navigation de l'espace artisan : 5 pages, comme l'espace locataire (voir utils/tenantNav.ts). Les
+ * routes ne changent pas : un groupe est une entrée de menu, ses rubriques deviennent des onglets.
  * Logique pure, testée dans tests/artisanNav.test.ts.
  */
 export interface ArtisanGroupItem {
@@ -11,23 +10,22 @@ export interface ArtisanGroupItem {
 }
 
 export interface ArtisanGroup {
-  key: 'apercu' | 'interventions' | 'facturation' | 'messages' | 'compte'
+  key: 'accueil' | 'interventions' | 'argent' | 'messages' | 'compte'
   label: string
   items: ArtisanGroupItem[]
 }
 
 export const ARTISAN_GROUPS: ArtisanGroup[] = [
-  { key: 'apercu', label: 'Aperçu', items: [{ key: 'apercu', label: 'Aperçu' }] },
+  { key: 'accueil', label: 'Accueil', items: [{ key: 'apercu', label: 'Accueil' }] },
   {
     key: 'interventions',
     label: 'Interventions',
     items: [
       { key: 'missions', label: 'Mes interventions' },
-      { key: 'planning', label: 'À faire' },
       { key: 'partenaires', label: 'Partenaires' }
     ]
   },
-  { key: 'facturation', label: 'Facturation', items: [{ key: 'facturation', label: 'Facturation' }] },
+  { key: 'argent', label: 'Argent', items: [{ key: 'facturation', label: 'Argent' }] },
   { key: 'messages', label: 'Messages', items: [{ key: 'messages', label: 'Messages' }] },
   {
     key: 'compte',

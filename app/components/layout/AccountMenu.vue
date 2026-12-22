@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ArrowLeftRight, CircleHelp } from '@lucide/vue'
+import { ArrowLeftRight, CircleHelp, Globe, UserRound } from '@lucide/vue'
 import type { UserRole } from '~/types/auth'
+import { accountLinks } from '~/utils/accountMenu'
 import { roleHomePath } from '~/utils/roleRoutes'
 import { menuSwitchRoles, spaceName } from '~/utils/spaceSwitch'
 /**
@@ -35,6 +36,7 @@ const helpPath = computed(() => {
   const space = route.path.split('/')[1]
   return space === 'locataire' || space === 'pro' || space === 'artisan' ? `/${space}/guide` : '/faq'
 })
+const profilePath = computed(() => accountLinks(auth.user.value?.role ?? 'tenant').find(l => l.key === 'profil')?.to)
 
 /**
  * Comptes à plusieurs rôles : GET /auth/roles, partagé avec l'interrupteur des espaces
@@ -90,7 +92,9 @@ async function handleLogout() {
     </button>
     <template v-if="open">
       <div class="fixed inset-0 z-40" @click="open = false" />
-      <div class="absolute right-0 top-full z-50 mt-2 w-60 animate-[im-rise_.2s_ease_both] rounded-xl border border-[var(--border-subtle)] bg-white p-1.5 shadow-panel">
+      <div class="absolute right-0 top-full z-50 mt-2 w-72 animate-[im-rise_.2s_ease_both] rounded-xl border border-[var(--border-subtle)] bg-white p-1.5 shadow-panel">
+        <!-- Sur téléphone, l'interrupteur `Locataire | Propriétaire` des espaces qui en ont un. -->
+        <div v-if="$slots.top" class="mb-2 lg:hidden"><slot name="top" /></div>
         <template v-if="otherRoles.length">
           <p class="mb-1 mt-1 px-3.5 text-[13px] font-black uppercase tracking-[.05em] text-[var(--text-faint)]">Basculer vers</p>
           <button
@@ -107,6 +111,14 @@ async function handleLogout() {
           <p v-if="switchError" class="m-0 px-3.5 pb-1.5 text-[13px] font-semibold text-danger-fg">{{ switchError }}</p>
           <div class="my-1.5 h-px bg-sand-200" />
         </template>
+        <NuxtLink v-if="profilePath" :to="profilePath" class="flex w-full items-center gap-2.5 rounded-md px-3.5 py-2.5 text-left text-[15px] font-semibold hover:bg-sand-100" @click="open = false">
+          <UserRound class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />
+          Profil
+        </NuxtLink>
+        <NuxtLink to="/" class="flex w-full items-center gap-2.5 rounded-md px-3.5 py-2.5 text-left text-[15px] font-semibold hover:bg-sand-100" @click="open = false">
+          <Globe class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />
+          Retour au site
+        </NuxtLink>
         <NuxtLink :to="helpPath" class="flex w-full items-center gap-2.5 rounded-md px-3.5 py-2.5 text-left text-[15px] font-semibold hover:bg-sand-100" @click="open = false">
           <CircleHelp class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />
           Aide

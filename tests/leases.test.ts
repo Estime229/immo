@@ -16,6 +16,8 @@ describe('leasePhase — le statut seul ne suffit pas (vérifié en live, Lot 50
     expect(leasePhase({ status: 'active', renewal_intent: 'leave' })).toBe('notice')
     expect(leasePhase({ status: 'terminated', entry_paid_at: '2026-09-27T18:46:32Z' })).toBe('terminated')
     expect(leasePhase({ status: 'terminated', entry_paid_at: null })).toBe('cancelled_unpaid')
+    expect(leasePhase({ status: 'terminated', entry_paid_at: null, signed_at_tenant: '2026-12-01T10:00:00Z' })).toBe('cancelled_unpaid')
+    expect(leasePhase({ status: 'terminated', entry_paid_at: null, signed_at_tenant: null })).toBe('withdrawn')
     // Bail actif re-signé par le locataire : l'API le repasse `signed` alors que l'entrée est payée (#55).
     expect(leasePhase({ status: 'signed', entry_paid_at: '2026-09-27T18:46:32Z' })).toBe('inconsistent')
   })

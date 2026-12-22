@@ -76,6 +76,5 @@ const GUIDE_CARDS = computed(() => ALL_GUIDE_CARDS
         </NuxtLink>
       </section>
     </div>
-    <LayoutGuideRestore space="pro" home="/pro" class="mt-4.5" />
   </div>
 </template>

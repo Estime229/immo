@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asStep, blockReason, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, isDossierSubmitted, missingSides, nextStep, prevStep, progressIndex, ROLE_DOCS, stackLayout } from '../app/utils/kycWizard'
+import { asStep, blockReason, cardUsable, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, isDossierSubmitted, missingSides, nextStep, prevStep, progressIndex, ROLE_DOCS, stackLayout } from '../app/utils/kycWizard'
 
 const base = { idType: null, idCardOnFile: false, keepExistingCard: false, missingSides: [], docCount: 0, coordValid: true } as const
 
@@ -93,5 +93,20 @@ describe('justificatifs et coordonnées', () => {
     expect(checklist({ idCardOnFile: true, docCount: 1, nameSaved: false }).map(c => [c.label, c.done, c.detail])).toEqual([
       ["Pièce d'identité", true, 'Déposée'], ['Justificatifs', true, '1 document déposé'], ['Coordonnées', false, 'À compléter']
     ])
+  })
+})
+
+describe('envoi du dossier', () => {
+  it('refuse un dossier sans pièce, même quand les justificatifs sont facultatifs', () => {
+    expect(blockReason('recap', { ...base, docsOptional: true })).toContain('pièce d\'identité')
+    expect(blockReason('recap', { ...base, idCardOnFile: true, docsOptional: true })).toBeNull()
+    expect(blockReason('recap', { ...base, idCardOnFile: true })).toContain('justificatif')
+  })
+  it('ne réutilise pas une pièce refusée, sauf pour l\'artisan ou une fois renvoyée', () => {
+    const refused = { onFile: true, rejected: true, resent: false }
+    expect(cardUsable({ ...refused, role: 'locataire' })).toBe(false)
+    expect(cardUsable({ ...refused, resent: true, role: 'bailleur' })).toBe(true)
+    expect(cardUsable({ ...refused, role: 'artisan' })).toBe(true)
+    expect(cardUsable({ onFile: false, rejected: false, resent: false, role: 'locataire' })).toBe(false)
   })
 })

@@ -16,8 +16,8 @@ const GUIDE = [
     icon: ShieldCheck,
     title: 'Retenue de garantie',
     text: "Ne vous déplacez pas avant le paiement via Ekaaro. La part retenue vous est versée à la fin de la garantie, qui démarre quand vous marquez l'intervention terminée.",
-    to: '/artisan/planning',
-    link: 'À faire'
+    to: '/artisan/missions?tab=encours',
+    link: 'Mes interventions'
   },
   {
     icon: Scale,
@@ -29,9 +29,9 @@ const GUIDE = [
   {
     icon: Wallet,
     title: 'Retraits',
-    text: "Votre solde se retire vers Mobile Money depuis Facturation, dès 500 FCFA. Ekaaro valide chaque retrait avant le virement.",
+    text: "Votre solde se retire vers Mobile Money depuis Argent, dès 500 FCFA. Ekaaro valide chaque retrait avant le virement.",
     to: '/artisan/facturation',
-    link: 'Facturation'
+    link: 'Argent'
   },
   {
     icon: Handshake,
@@ -58,6 +58,5 @@ const GUIDE = [
         </NuxtLink>
       </section>
     </div>
-    <LayoutGuideRestore space="artisan" home="/artisan" class="mt-4.5" />
   </div>
 </template>

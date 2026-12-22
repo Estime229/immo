@@ -1,6 +1,7 @@
-import { invoiceView, sortInvoices } from './leases'
+import { invoiceView, leasePhase, sortInvoices } from './leases'
 import { bookingPhase } from './bookings'
-import type { BookingSummary, HousingRequestSummary, LeaseInvoice, LeaseSummary, NotificationItem, SignalSummary, WaitlistEntry } from '../types/tenant'
+import type { BookingSummary, HousingRequestSummary, LeaseInvoice, LeaseSummary, WaitlistEntry } from '../types/tenant'
+import type { Journey } from './tenantJourneys'
 import { bookingPayLink, leaseEntryLink, leaseSignLink } from './tenantLinks'
 import { frDate } from '~/utils/dates'
 
@@ -77,7 +78,7 @@ export function upcomingRentStepKey(invoiceId: string) {
 }
 
 /** Nature de l'étape — choisit l'icône sur le tableau de bord. */
-export type DashboardStepKind = 'sign' | 'pay' | 'stay' | 'waitlist' | 'request' | 'inventory'
+export type DashboardStepKind = 'sign' | 'pay' | 'stay' | 'waitlist' | 'request' | 'inventory' | 'apply'
 
 export interface DashboardStep {
   key: string
@@ -86,6 +87,8 @@ export interface DashboardStep {
   cta: string
   to: string
   kind?: DashboardStepKind
+  /** Échéance dépassée : la carte passe en rouge. */
+  late?: boolean
 }
 
 function shortDay(iso: string) {
@@ -211,43 +214,6 @@ export function buildNextSteps(input: {
   return steps
 }
 
-export interface ActivityEntry {
-  key: string
-  label: string
-  date: string
-  dot: string
-}
-
-/**
- * Fusionne signalements et notifications en un seul fil chronologique.
- * Les deux sources ont une date de création, mais sous des noms différents :
- * `created_at` (signaux) vs `createdAt` (notifications, seul endpoint de
- * toute l'API dans ce cas — vérifié en direct, voir NotificationItem).
- */
-export function buildActivityFeed(
-  signals: SignalSummary[],
-  notifications: NotificationItem[],
-  localize: (field: Record<string, string> | undefined | null) => string,
-  limit = 6
-): ActivityEntry[] {
-  const fromSignals: ActivityEntry[] = signals.map(s => ({
-    key: `signal-${s.id}`,
-    label: `Signalement : ${s.title}`,
-    date: s.created_at,
-    dot: 'bg-clay-500'
-  }))
-  const fromNotifications: ActivityEntry[] = notifications.map(n => ({
-    key: `notif-${n.id}`,
-    label: localize(n.title),
-    date: n.createdAt,
-    dot: n.isRead ? 'bg-sand-400' : 'bg-info-fg'
-  }))
-
-  return [...fromSignals, ...fromNotifications]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, limit)
-}
-
 /**
  * États des lieux qui attendent la signature du locataire (Lot 52) — jusqu'ici
  * seule une notification le signalait, rien sur le tableau de bord.
@@ -263,4 +229,56 @@ export function inventorySignSteps(items: { inv: { id: string; type: string; sta
       to: `/locataire/edl?inventory=${inv.id}`,
       kind: 'inventory' as const
     }))
+}
+
+/** Loyers échus et encore dus : une étape par bail, sur sa plus ancienne échéance. */
+export function lateRentSteps(leases: LeaseSummary[], now: Date = new Date()): DashboardStep[] {
+  return leases.flatMap(lease => {
+    const info = findLateLeaseInvoice([{ ...lease, invoices: sortInvoices(lease.invoices ?? []) }], now)
+    if (!info) return []
+    return [{
+      key: `lease-late-${info.invoice.id}`,
+      label: `Loyer en retard — ${lease.unit?.name ?? 'logement'}`,
+      hint: `${Math.round(Number(info.invoice.amount) || 0).toLocaleString('fr-FR')} F · à payer depuis le ${shortDay(info.invoice.due_date)}`,
+      cta: 'Payer',
+      to: `/locataire/bail?lease=${lease.id}&pay=${info.invoice.id}`,
+      kind: 'pay' as const,
+      late: true
+    }]
+  })
+}
+
+/**
+ * Ordre de l'accueil : ce qui se perd le plus vite d'abord. Un séjour réservé se libère au bout de
+ * 15 minutes ; viennent ensuite le loyer en retard, les signatures, la caution, le loyer à venir,
+ * puis les occasions (logement libéré, visite faite, réponses à une demande).
+ */
+function homeRank(s: DashboardStep): number {
+  if (s.key.startsWith('booking-pay-')) return 0
+  if (s.late) return 1
+  if (s.kind === 'sign') return 2
+  if (s.key.startsWith('lease-entry-')) return 3
+  if (s.kind === 'inventory') return 4
+  if (s.kind === 'pay') return 5
+  if (s.kind === 'waitlist') return 6
+  if (s.kind === 'apply') return 7
+  return 8
+}
+
+/**
+ * Tout ce qui attend le locataire, le plus urgent en tête : l'accueil n'en montre qu'un.
+ * Les séjours à venir ou en cours n'y sont pas (rien à faire) : ils sont dans « Mon logement ».
+ * `journeys` apporte la seule action qui manque aux autres sources : candidater après une visite.
+ */
+export function buildHomeTodos(input: Parameters<typeof buildNextSteps>[0] & { inventorySteps: DashboardStep[]; journeys: Journey[] }, now: Date = new Date()): DashboardStep[] {
+  const apply: DashboardStep[] = input.journeys
+    .filter(j => j.kind === 'location' && j.urgency === 'action' && j.action?.to.startsWith('/biens/'))
+    .map(j => ({ key: `apply-${j.key}`, label: `Candidater — ${j.title}`, hint: 'Visite faite : si le logement vous plaît, envoyez votre candidature.', cta: j.action!.label, to: j.action!.to, kind: 'apply' }))
+  const all = [...lateRentSteps(input.leases, now), ...input.inventorySteps, ...buildNextSteps(input, now), ...apply]
+  return all.filter(s => s.kind !== 'stay').sort((a, b) => homeRank(a) - homeRank(b))
+}
+
+/** Baux où l'on habite vraiment : en préparation, le bail est une démarche ; terminé, il est dans « Ma location ». */
+export function currentLeases(leases: LeaseSummary[]): LeaseSummary[] {
+  return leases.filter(l => ['active', 'notice', 'inconsistent'].includes(leasePhase(l)))
 }

@@ -3,7 +3,7 @@ import { Scale, ShieldCheck } from '@lucide/vue'
 import type { ArtisanRequestSummary, DisputeResolution } from '~/types/artisan'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
-import { canDispute, disputeSplit, requesterRoleLabel, requesterRoleNoun, validateRefund, warrantyLine } from '~/utils/artisanRequests'
+import { canDispute, disputeSplit, interventionPhase, requesterRoleLabel, requesterRoleNoun, validateRefund, warrantyLine } from '~/utils/artisanRequests'
 import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
 import { frDate } from '~/utils/dates'
 
@@ -21,7 +21,7 @@ const authUser = useAuthUser()
 const me = computed(() => authUser.value?.id)
 
 const retained = computed(() => Number(props.request.retained_amount ?? 0))
-const disputed = computed(() => !!props.request.disputed_at && props.request.status === 'completed')
+const disputed = computed(() => interventionPhase(props.request) === 'disputed')
 const disputedOn = computed(() => (props.request.disputed_at ? frDate(props.request.disputed_at, { day: 'numeric', month: 'long' }) : ''))
 const resolutions = ref<DisputeResolution[]>([])
 const resolutionsState = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -122,14 +122,15 @@ function formatLong(iso: string) {
     <p v-if="notice" class="mb-3 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ notice }}</p>
 
     <!-- Garantie en cours, sans litige -->
-    <div v-if="request.status === 'completed' && !disputed" class="rounded-md border border-ok-border bg-ok-bg px-3.5 py-3 text-[14px] leading-[1.55] text-green-900">
-      <p class="m-0 inline-flex items-center gap-1.5 font-bold"><ShieldCheck class="h-4 w-4 flex-none" :stroke-width="1.9" aria-hidden="true" />Terminée le {{ request.completed_at ? formatLong(request.completed_at) : '—' }}<template v-if="warrantyLine(request)"> · {{ warrantyLine(request) }}</template></p>
+    <div v-if="(request.status === 'completed' || request.status === 'in_progress') && !disputed" class="rounded-md border border-ok-border bg-ok-bg px-3.5 py-3 text-[14px] leading-[1.55] text-green-900">
+      <p v-if="request.status === 'in_progress'" class="m-0 font-bold">Payée : convenez du passage avec l'artisan dans la conversation.</p>
+      <p v-else class="m-0 inline-flex items-center gap-1.5 font-bold"><ShieldCheck class="h-4 w-4 flex-none" :stroke-width="1.9" aria-hidden="true" />Terminée le {{ request.completed_at ? formatLong(request.completed_at) : '—' }}<template v-if="warrantyLine(request)"> · {{ warrantyLine(request) }}</template></p>
       <p v-if="retained" class="mb-0 mt-1">
         <span class="font-mono font-bold">{{ formatFcfa(retained) }}</span> restent retenus par Ekaaro : {{ side === 'requester' ? 'ils seront versés à l\'artisan à la fin de la garantie, sauf si vous signalez un problème d\'ici là.' : `ils vous seront versés à la fin de la garantie, sauf si le ${requesterNoun} signale un problème.` }}
       </p>
       <template v-if="side === 'requester' && canDispute(request)">
         <div v-if="opening" class="mt-2.5">
-          <textarea v-model="reason" rows="3" maxlength="1000" placeholder="Ce qui ne va pas (ex. la fuite est revenue deux jours après)…" class="w-full resize-none rounded-md border border-[var(--border-default)] bg-white p-2.5 text-[16px] text-[var(--text-primary)] outline-none" />
+          <textarea v-model="reason" rows="3" maxlength="1000" placeholder="Ce qui ne va pas (ex. l'artisan n'est pas venu, la fuite est revenue)…" class="w-full resize-none rounded-md border border-[var(--border-default)] bg-white p-2.5 text-[16px] text-[var(--text-primary)] outline-none" />
           <p class="mb-0 mt-1 text-[13px]">La part retenue sera gelée jusqu'à ce que vous trouviez un accord avec l'artisan.</p>
           <div class="mt-2 flex flex-wrap gap-2">
             <CoreButton size="sm" tone="danger" :disabled="busy" @click="openDispute">Signaler le problème</CoreButton>
@@ -138,6 +139,8 @@ function formatLong(iso: string) {
         </div>
         <button v-else type="button" class="mt-2 font-bold text-danger-fg underline" @click="opening = true; error = ''">Signaler un problème</button>
       </template>
+      <!-- Sans part retenue, il n'y a rien à geler ni à partager : seule l'équipe peut aider. -->
+      <NuxtLink v-else-if="side === 'requester' && request.status === 'in_progress'" to="/contact?sujet=Probl%C3%A8me%20de%20paiement" class="mt-2 inline-block font-bold text-danger-fg underline">L'artisan n'est pas venu ? Contacter Ekaaro</NuxtLink>
     </div>
 
     <!-- Litige -->

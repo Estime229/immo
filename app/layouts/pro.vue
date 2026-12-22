@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { Building2, CircleUserRound, Handshake, KeyRound, LayoutGrid, MessageSquare } from '@lucide/vue'
+import { Building2, CircleUserRound, Handshake, House, KeyRound, MessageSquare, UsersRound, Wallet } from '@lucide/vue'
 import { visitBucket } from '~/utils/visits'
 import type { MobileTab } from '~/utils/mobileNav'
 import { navBadgeLabel, navKeyForPath, proGroupOf, TENANT_TABS, tenantsBadgeCount, visibleProGroups, type ProGroup } from '~/utils/proNav'
@@ -42,12 +42,12 @@ onMounted(() => { void accountRoles.load() })
 
 /** Drapeau V1 : sans `proAdvanced`, Équipe et Artisans sortent du menu (barre latérale et tiroir mobile) ; Mandats n'y est jamais (`hidden`, utils/proNav.ts). */
 const proAdvanced = useProAdvanced()
-/** Menu à 5 pages (6 avec le drapeau) : voir PRO_GROUPS. Chaque page ouvre sa première rubrique, les autres sont des onglets. */
+/** Menu : voir PRO_GROUPS. Chaque page ouvre sa première rubrique, les autres sont des onglets. */
 const navGroups = computed(() => visibleProGroups(proAdvanced.value))
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => [...g.items])
 
 /**
- * Sous-pages (`/pro/biens/ajouter`, `/pro/biens/fiche`…) rattachées à leur rubrique — avant, tout s'affichait « Aperçu ».
+ * Sous-pages (`/pro/biens/ajouter`, `/pro/biens/fiche`…) rattachées à leur rubrique — avant, tout s'affichait « Accueil ».
  * Calculé sur toutes les entrées, masquées comprises : `/pro/equipe` ouverte par son URL garde le titre « Équipe ».
  */
 const currentKey = computed(() => navKeyForPath(ALL_NAV_ITEMS, route.path))
@@ -58,9 +58,10 @@ const SUB_PAGE_TITLES: Array<[RegExp, string]> = [
   [/^\/pro\/baux\/nouveau$/, PAGE_TITLES.newBail!],
   [/^\/pro\/baux\/[^/]+$/, 'Bail']
 ]
+const firstName = computed(() => currentUser.value?.first_name?.trim() ?? '')
 const pageTitle = computed(() => SUB_PAGE_TITLES.find(([re]) => re.test(route.path))?.[1] ?? PAGE_TITLES[currentKey.value] ?? '')
 /**
- * Titre d'onglet (Lot 56) : l'intitulé de la page, sinon celui de l'espace. Sous « Locataires »,
+ * Titre d'onglet (Lot 56) : l'intitulé de la page, sinon celui de l'espace. Sous « Candidats »,
  * l'onglet du navigateur garde le nom de la vue ouverte (Demandes, Visites, Candidatures).
  */
 const tenantTab = computed(() => TENANT_TABS.find(t => t.to === route.path))
@@ -72,7 +73,7 @@ useHead({ title: computed(() => tenantTab.value?.label ?? (pageTitle.value || sp
  * nombre de demandes ouvertes est calculé ici, depuis l'API ; les autres
  * restent vides tant qu'ils ne sont pas branchés sur une vraie donnée.
  * Demandes, Visites et Candidatures vont dans `useProTenantCounts()` : ils
- * nourrissent à la fois le badge cumulé « Locataires » et les onglets de ces pages.
+ * nourrissent à la fois le badge cumulé « Candidats » et les onglets de ces pages.
  */
 const housingRequestsApi = useHousingRequestsApi()
 const visitsApi = useVisitsApi()
@@ -118,7 +119,7 @@ onMounted(() => { Object.values(notifBadges).forEach(b => b.refresh()) })
 function liveCount(key: string) {
   if (key === 'messages') return unread.label.value
   if (key in notifBadges) return navBadgeLabel(notifBadges[key]!.count.value)
-  // Demandes + visites à traiter + candidatures en attente : ce qui attend le propriétaire sous « Locataires ».
+  // Demandes + visites à traiter + candidatures en attente : ce qui attend le propriétaire sous « Candidats ».
   if (key === 'locataires') return navBadgeLabel(tenantsBadgeCount(tenantCounts.counts.value))
   return ''
 }
@@ -130,7 +131,7 @@ const currentGroup = computed(() => proGroupOf(currentKey.value, proAdvanced.val
 const groupTo = (g: { items: { key: string }[] }) => itemByKey(g.items[0]!.key).to
 
 /**
- * Onglets de la page courante. « Locataires » y est déployée en ses trois vues (Demandes, Visites,
+ * Onglets de la page courante. « Candidats » y est déployée en ses trois vues (Demandes, Visites,
  * Candidatures, avec leurs compteurs) : une seule rangée d'onglets, au lieu de celle du groupe
  * suivie d'une seconde rangée propre à ces trois pages. Chaque vue garde son URL.
  */
@@ -142,20 +143,22 @@ const subTabs = computed(() => (currentGroup.value?.items ?? []).flatMap((i) => 
   return [{ key: i.key, label: i.label, to, active: currentKey.value === i.key, badge: liveCount(i.key), locked: !identityVerified.value && LOCKED_NAV.has(i.key) }]
 }))
 
-/** Barre latérale (grand écran) : une entrée par page, chacune avec sa tuile pastel. */
-const GROUP_LOOK: Record<ProGroup['key'], { icon: Component; tone: string }> = {
-  apercu: { icon: LayoutGrid, tone: 'bg-tile-green text-tile-green-ink' },
-  biens: { icon: Building2, tone: 'bg-tile-clay text-tile-clay-ink' },
-  activite: { icon: KeyRound, tone: 'bg-tile-sky text-tile-sky-ink' },
-  reseau: { icon: Handshake, tone: 'bg-tile-rose text-tile-rose-ink' },
-  messages: { icon: MessageSquare, tone: 'bg-tile-sun text-tile-sun-ink' },
-  compte: { icon: CircleUserRound, tone: 'bg-tile-sand text-tile-sand-ink' }
+const GROUP_ICON: Record<ProGroup['key'], Component> = {
+  accueil: House,
+  biens: Building2,
+  candidats: UsersRound,
+  locations: KeyRound,
+  reseau: Handshake,
+  argent: Wallet,
+  messages: MessageSquare,
+  compte: CircleUserRound
 }
-const sidebarItems = computed(() => navGroups.value.map(g => ({
+/** Barre latérale (grand écran) : « Compte » n'y est pas, le bouton de l'en-tête y mène déjà. */
+const sidebarItems = computed(() => navGroups.value.filter(g => g.key !== 'compte').map(g => ({
   key: g.key,
   label: g.label,
   to: groupTo(g),
-  ...GROUP_LOOK[g.key],
+  icon: GROUP_ICON[g.key],
   badge: groupBadge(g, liveCount),
   active: currentGroup.value?.key === g.key
 })))
@@ -167,21 +170,20 @@ const identitySubtitle = computed(() => {
 
 watch(() => route.path, () => { drawerOpen.value = false })
 
-/** Barre d'onglets mobile — même principe que l'espace locataire (quatre raccourcis + « Menu »). */
+/** Barre d'onglets mobile : quatre pages du quotidien, et « Menu » pour le reste (argent, messages, compte). */
 const MOBILE_SHORTCUTS = [
-  { key: 'apercu', label: 'Aperçu', icon: 'grid' },
+  { key: 'accueil', label: 'Accueil', icon: 'grid' },
   { key: 'biens', label: 'Biens', icon: 'building' },
-  { key: 'locataires', label: 'Locataires', icon: 'inbox' },
-  { key: 'messages', label: 'Messages', icon: 'message' }
+  { key: 'candidats', label: 'Candidats', icon: 'inbox' },
+  { key: 'locations', label: 'Locations', icon: 'key' }
 ] as const
 const mobileTabs = computed<MobileTab[]>(() => {
-  const tabs: MobileTab[] = MOBILE_SHORTCUTS.map(t => ({
-    ...t,
-    to: ALL_NAV_ITEMS.find(n => n.key === t.key)!.to,
-    active: !drawerOpen.value && currentKey.value === t.key,
-    badge: liveCount(t.key)
-  }))
-  tabs.push({ key: 'menu', label: 'Menu', icon: 'menu', active: drawerOpen.value || !tabs.some(t => t.active) })
+  const tabs: MobileTab[] = MOBILE_SHORTCUTS.map((t) => {
+    const item = sidebarItems.value.find(i => i.key === t.key)!
+    return { ...t, to: item.to, active: !drawerOpen.value && item.active, badge: item.badge || undefined }
+  })
+  // Les messages non lus ne sont plus dans la barre : la pastille passe sur « Menu ».
+  tabs.push({ key: 'menu', label: 'Menu', icon: 'menu', active: drawerOpen.value || !tabs.some(t => t.active), badge: unread.label.value || undefined })
   return tabs
 })
 </script>
@@ -254,32 +256,19 @@ const mobileTabs = computed<MobileTab[]>(() => {
       <LayoutAppDownloadBanner />
       <header class="sticky top-0 z-20 flex h-[70px] items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[rgba(250,248,244,.9)] px-4 backdrop-blur-[12px] sm:px-8 lg:h-[76px]">
         <div class="flex min-w-0 items-center gap-3.5">
-          <h1 class="m-0 line-clamp-2 font-display text-[19px] font-bold leading-[1.15] tracking-[-.025em] sm:text-[22px] lg:text-[28px] lg:font-extrabold lg:tracking-[-.03em]">{{ pageTitle }}</h1>
+          <h1 class="m-0 line-clamp-2 font-display text-[19px] font-bold leading-[1.15] tracking-[-.025em] sm:text-[22px] lg:text-[28px] lg:font-extrabold lg:tracking-[-.03em]">{{ currentKey === 'apercu' ? `Bonjour ${firstName}` : pageTitle }}</h1>
         </div>
         <div class="flex flex-none items-center gap-3">
           <LayoutTeamSwitcher />
           <LayoutNotificationBell />
-          <LayoutAccountMenu :name="displayName" color="var(--color-green-700)" space-toggle />
+          <LayoutAccountMenu :name="displayName" color="var(--color-green-700)" space-toggle>
+            <template #top><LayoutSpaceToggle current="pro" /></template>
+          </LayoutAccountMenu>
         </div>
       </header>
 
       <div class="lg:max-w-[1240px] lg:px-8">
-      <!-- Rubriques de la page (tous écrans) : onglets soulignés du groupe courant, quand il en a plusieurs.
-      Soulignés et non en pastilles : les pastilles restent réservées aux filtres, à l'intérieur des pages. -->
-      <nav v-if="currentGroup && subTabs.length > 1" class="flex items-center gap-6 overflow-x-auto border-b border-[var(--border-subtle)] px-4 sm:px-8 lg:px-0 lg:pt-2" :aria-label="currentGroup.label">
-        <NuxtLink
-          v-for="t in subTabs"
-          :key="t.key"
-          :to="t.to"
-          class="-mb-px flex flex-none items-center gap-1.5 whitespace-nowrap border-b-[2.5px] pb-3 pt-3.5 text-[15px] font-bold transition-colors"
-          :class="t.active ? 'border-green-700 text-green-900' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'"
-          :aria-current="t.active ? 'page' : undefined"
-        >
-          {{ t.label }}
-          <CoreLockIcon v-if="t.locked" :size="11" />
-          <span v-if="t.badge" class="rounded-pill bg-clay-500 px-1.5 py-px text-[12px] font-black text-white">{{ t.badge }}</span>
-        </NuxtLink>
-      </nav>
+      <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" :items="subTabs" :label="currentGroup.label" />
 
       <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px]">
         <p v-if="teamSwitch.activeTeam.value" class="mb-5 mt-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-green-200 bg-green-50 px-4 py-2.5 text-[14px] text-green-900">

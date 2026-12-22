@@ -598,6 +598,15 @@ createServer(async (req, res) => {
     }
     return send(res, 201, { id: l.id, renewal_intent: l.renewal_intent, renewal_intent_date: l.renewal_intent_date, planned_departure_date: l.planned_departure_date })
   }
+  // Bail envoyé, pas encore signé : retiré par le propriétaire ou refusé par le locataire.
+  const withdrawMatch = /^\/leases\/([^/]+)\/withdraw$/.exec(path)
+  if (withdrawMatch && req.method === 'PATCH') {
+    const l = leases.find(x => x.id === withdrawMatch[1] && (x.tenant_id === account.id || x.landlord_id === account.id))
+    if (!l) return send(res, 404, { message: 'Bail introuvable.' })
+    if (l.status !== 'pending_signature') return send(res, 400, { message: 'Seul un bail envoyé et pas encore signé par le locataire peut être retiré.' })
+    Object.assign(l, { status: 'terminated', end_date: day(0), signed_at_tenant: null })
+    return send(res, 200, l)
+  }
   if (req.method === 'GET' && path === '/payment/gateways') return send(res, 200, GATEWAYS)
   if (req.method === 'POST' && path === '/payment/checkout') {
     const g = GATEWAYS.find(x => x.id === body.gatewayId)

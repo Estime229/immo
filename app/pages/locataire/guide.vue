@@ -57,6 +57,5 @@ const HELP_CARDS = computed(() => ALL_CARDS.filter(c => !('kyc' in c) || !identi
         <NuxtLink :to="g.link.to" class="mt-3.5 inline-flex min-h-11 items-center gap-1 self-start text-[15px] font-bold text-green-700">{{ g.link.label }} <ArrowRight class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /></NuxtLink>
       </section>
     </div>
-    <LayoutGuideRestore space="locataire" home="/locataire" class="mt-4.5" />
   </div>
 </template>

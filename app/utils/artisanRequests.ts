@@ -3,13 +3,14 @@ import { frDate } from '~/utils/dates'
 
 /**
  * Phase réelle d'une intervention (Lot 54). L'API a six statuts ; un litige
- * laisse la demande `completed` avec `disputed_at` renseigné, et `closed`
+ * laisse la demande `completed` (ou `in_progress`, artisan jamais venu) avec `disputed_at` renseigné, et `closed`
  * n'était géré nulle part côté front (la mission disparaissait).
  */
 export type InterventionPhase = 'open' | 'agreed' | 'in_progress' | 'warranty' | 'disputed' | 'closed' | 'cancelled'
 
 export function interventionPhase(r: Pick<ArtisanRequestSummary, 'status' | 'disputed_at'>): InterventionPhase {
   if (r.status === 'completed') return r.disputed_at ? 'disputed' : 'warranty'
+  if (r.status === 'in_progress' && r.disputed_at) return 'disputed'
   if (r.status === 'closed' || r.status === 'cancelled' || r.status === 'open' || r.status === 'agreed' || r.status === 'in_progress') return r.status as InterventionPhase
   return 'open'
 }
@@ -48,9 +49,11 @@ export function canReview(r: Pick<ArtisanRequestSummary, 'status'>): boolean {
   return r.status === 'closed'
 }
 
-/** Un problème se signale pendant la garantie, s'il reste une part retenue, et une seule fois. */
+/** Un problème se signale dès le paiement (l'artisan ne vient pas) et pendant la garantie, s'il reste une part retenue, et une seule fois. */
 export function canDispute(r: Pick<ArtisanRequestSummary, 'status' | 'disputed_at' | 'warranty_expires_at' | 'retained_amount'>, now: Date = new Date()): boolean {
-  return r.status === 'completed' && !r.disputed_at && Number(r.retained_amount ?? 0) > 0 && !!r.warranty_expires_at && new Date(r.warranty_expires_at) > now
+  if (r.disputed_at || !(Number(r.retained_amount ?? 0) > 0)) return false
+  if (r.status === 'in_progress') return true
+  return r.status === 'completed' && !!r.warranty_expires_at && new Date(r.warranty_expires_at) > now
 }
 
 export const OFFER_STATUS: Record<string, { label: string; tone: 'ok' | 'warn' | 'neutral' }> = {

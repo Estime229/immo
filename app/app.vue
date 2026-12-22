@@ -43,6 +43,5 @@ useSeoMeta({
     <LayoutVerificationGate />
     <LayoutBecomeLandlordModal />
     <AuthModal />
-    <LayoutCookieNotice />
   </div>
 </template>

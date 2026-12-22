@@ -1,13 +1,13 @@
 /**
  * Logique pure de la navigation de l'espace pro (barre latérale, menu mobile,
- * onglets « Locataires ») — isolée ici pour être testée sans monter le layout
+ * onglets « Candidats ») — isolée ici pour être testée sans monter le layout
  * (voir tests/proNav.test.ts).
  */
 
 export interface ProNavItem {
   key: string
   to: string
-  /** Autres pages qui allument cette entrée (ex. « Locataires » sur Visites et Candidatures). */
+  /** Autres pages qui allument cette entrée (ex. « Candidats » sur Visites et Candidatures). */
   alsoActiveOn?: readonly string[]
   /**
    * Rubrique « avancée » (Équipe, Mandats, Artisans) : masquée du menu en V1,
@@ -62,8 +62,8 @@ function pathMatches(path: string, prefix: string) {
 /**
  * Entrée de menu correspondant à une page. Calculée sur toutes les entrées, y
  * compris celles masquées par le drapeau : `/pro/equipe` garde son titre
- * « Équipe » au lieu de retomber sur « Aperçu ». La racine (`/pro`) n'est
- * jamais un préfixe : sinon toutes les sous-pages seraient « Aperçu ».
+ * « Équipe » au lieu de retomber sur « Accueil ». La racine (`/pro`) n'est
+ * jamais un préfixe : sinon toutes les sous-pages seraient « Accueil ».
  */
 export function navKeyForPath<T extends ProNavItem>(items: readonly T[], path: string, root = '/pro', fallback = 'apercu'): string {
   let best: { key: string; length: number } | null = null
@@ -77,28 +77,28 @@ export function navKeyForPath<T extends ProNavItem>(items: readonly T[], path: s
 }
 
 /**
- * Les trois pages réunies sous l'entrée « Locataires », dans l'ordre du
- * parcours : une recherche publiée, puis une visite, puis une candidature.
+ * Les trois pages réunies sous l'entrée « Candidats » : d'abord ce qui attend une
+ * réponse (candidatures, visites), puis les demandes de tout le marché.
  * Chacune garde son URL (liens des notifications, des alertes et du guide).
  */
 export const TENANT_TABS = [
-  { key: 'demandes', to: '/pro/demandes', label: 'Demandes' },
+  { key: 'candidatures', to: '/pro/candidatures', label: 'Candidatures' },
   { key: 'visites', to: '/pro/visites', label: 'Visites' },
-  { key: 'candidatures', to: '/pro/candidatures', label: 'Candidatures' }
+  { key: 'demandes', to: '/pro/demandes', label: 'Demandes' }
 ] as const
 
 export type TenantTabKey = typeof TENANT_TABS[number]['key']
 export type TenantCounts = Partial<Record<TenantTabKey, number>>
 
 /**
- * Onglets qui comptent dans le badge « Locataires » : seulement ce qui attend une réponse du
+ * Onglets qui comptent dans le badge « Candidats » : seulement ce qui attend une réponse du
  * propriétaire (visites à traiter, candidatures en attente). Les demandes sont celles de tout
  * le marché : leur total resterait élevé en permanence et le badge ne signalerait plus rien.
  * Leur compteur reste affiché sur l'onglet Demandes lui-même.
  */
 const BADGE_TABS: readonly TenantTabKey[] = ['visites', 'candidatures']
 
-/** Badge de l'entrée « Locataires » : la somme des compteurs connus, un compteur absent (appel échoué) ne compte pas. */
+/** Badge de l'entrée « Candidats » : la somme des compteurs connus, un compteur absent (appel échoué) ne compte pas. */
 export function tenantsBadgeCount(counts: TenantCounts): number {
   return BADGE_TABS.reduce((sum, key) => {
     const n = counts[key]
@@ -116,7 +116,8 @@ export function navBadgeLabel(n: number | undefined): string {
  * Les rubriques du menu pro regroupées en pages, comme l'espace locataire (voir utils/tenantNav.ts) :
  * un groupe est une entrée de menu, ses rubriques deviennent des onglets en haut de la page. Les
  * routes ne changent pas. « Équipe et partenaires » (`advanced`) n'apparaît qu'avec le drapeau
- * `proAdvanced` : 5 pages en V1, 6 ensuite.
+ * `proAdvanced` : 7 pages en V1, 8 ensuite. « Compte » n'est pas dans la barre latérale : le bouton
+ * « Compte » de l'en-tête y mène déjà.
  */
 export interface ProGroupItem {
   key: string
@@ -127,16 +128,16 @@ export interface ProGroupItem {
 }
 
 export interface ProGroup {
-  key: 'apercu' | 'biens' | 'activite' | 'reseau' | 'messages' | 'compte'
+  key: 'accueil' | 'biens' | 'candidats' | 'locations' | 'reseau' | 'argent' | 'messages' | 'compte'
   label: string
   items: ProGroupItem[]
 }
 
 export const PRO_GROUPS: ProGroup[] = [
-  { key: 'apercu', label: 'Aperçu', items: [{ key: 'apercu', label: 'Aperçu' }] },
+  { key: 'accueil', label: 'Accueil', items: [{ key: 'apercu', label: 'Accueil' }] },
   {
     key: 'biens',
-    label: 'Biens',
+    label: 'Mes biens',
     items: [
       { key: 'biens', label: 'Mes biens' },
       { key: 'tarifs', label: 'Tarifs et disponibilité' },
@@ -144,12 +145,17 @@ export const PRO_GROUPS: ProGroup[] = [
     ]
   },
   {
-    key: 'activite',
-    label: 'Activité locative',
+    /* Avant / après la signature : « Activité locative » réunissait sept onglets, le dernier hors écran. */
+    key: 'candidats',
+    label: 'Candidats',
+    items: [{ key: 'locataires', label: 'Candidats' }]
+  },
+  {
+    key: 'locations',
+    label: 'Locations',
     items: [
-      { key: 'locataires', label: 'Locataires' },
+      { key: 'baux', label: 'Baux' },
       { key: 'reservations', label: 'Séjours' },
-      { key: 'baux', label: 'Locations' },
       { key: 'edl', label: 'États des lieux' },
       { key: 'signalements', label: 'Signalements' }
     ]
@@ -164,13 +170,19 @@ export const PRO_GROUPS: ProGroup[] = [
       { key: 'artisans', label: 'Artisans', advanced: true }
     ]
   },
+  {
+    key: 'argent',
+    label: 'Argent',
+    items: [
+      { key: 'wallet', label: 'Solde' },
+      { key: 'comptabilite', label: 'Revenus' }
+    ]
+  },
   { key: 'messages', label: 'Messages', items: [{ key: 'messages', label: 'Messages' }] },
   {
     key: 'compte',
     label: 'Compte',
     items: [
-      { key: 'wallet', label: 'Portefeuille' },
-      { key: 'comptabilite', label: 'Comptabilité' },
       { key: 'profil', label: 'Profil' },
       { key: 'guide', label: 'Aide' }
     ]

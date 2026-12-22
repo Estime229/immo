@@ -31,7 +31,7 @@ export interface ProNavEntry extends ProNavItem {
  *
  * Audit UX : 18 entrées, c'était trop pour un propriétaire qui débute.
  * - Demandes, Visites et Candidatures, trois étapes d'un même parcours, sont
- *   réunies sous « Locataires » ; ses trois vues sont des onglets du menu (layouts/pro.vue, `subTabs`).
+ *   réunies sous « Candidats » ; ses trois vues sont des onglets du menu (layouts/pro.vue, `subTabs`).
  * - Équipe et Artisans (`advanced`) sont masqués en V1, décision
  *   produit : voir `useProAdvanced()`. Le menu se lit via `visibleNavGroups()`.
  * - Mandats (`hidden`) est retirée dans tous les cas : voir `ProNavItem.hidden` (utils/proNav.ts).
@@ -40,7 +40,7 @@ export const NAV_GROUPS: ReadonlyArray<{ header: string; items: readonly ProNavE
   {
     header: '',
     items: [
-      { key: 'apercu', to: '/pro', icon: LayoutGrid, label: 'Aperçu', count: '' }
+      { key: 'apercu', to: '/pro', icon: LayoutGrid, label: 'Accueil', count: '' }
     ]
   },
   {
@@ -55,9 +55,9 @@ export const NAV_GROUPS: ReadonlyArray<{ header: string; items: readonly ProNavE
     header: 'Activité locative',
     items: [
       // Ouvre le premier onglet du parcours ; reste allumée sur les deux autres.
-      { key: 'locataires', to: TENANT_TABS[0].to, alsoActiveOn: TENANT_TABS.slice(1).map(t => t.to), icon: UsersRound, label: 'Locataires', count: '' },
+      { key: 'locataires', to: TENANT_TABS[0].to, alsoActiveOn: TENANT_TABS.slice(1).map(t => t.to), icon: UsersRound, label: 'Candidats', count: '' },
       { key: 'reservations', to: '/pro/reservations', icon: CalendarDays, label: 'Séjours', count: '' },
-      { key: 'baux', to: '/pro/baux', icon: ScrollText, label: 'Locations', count: '' },
+      { key: 'baux', to: '/pro/baux', icon: ScrollText, label: 'Baux', count: '' },
       { key: 'edl', to: '/pro/edl', icon: ClipboardCheck, label: 'États des lieux', count: '' }
     ]
   },
@@ -74,8 +74,8 @@ export const NAV_GROUPS: ReadonlyArray<{ header: string; items: readonly ProNavE
   {
     header: 'Suivi',
     items: [
-      { key: 'wallet', to: '/pro/wallet', icon: Wallet, label: 'Portefeuille', count: '' },
-      { key: 'comptabilite', to: '/pro/comptabilite', icon: Calculator, label: 'Comptabilité', count: '' },
+      { key: 'wallet', to: '/pro/wallet', icon: Wallet, label: 'Solde et retraits', count: '' },
+      { key: 'comptabilite', to: '/pro/comptabilite', icon: Calculator, label: 'Revenus et comptabilité', count: '' },
       { key: 'signalements', to: '/pro/signalements', icon: TriangleAlert, label: 'Signalements', count: '' },
       { key: 'messages', to: '/pro/messages', icon: MessageSquare, label: 'Messages', count: '' }
     ]
@@ -91,13 +91,13 @@ export const NAV_GROUPS: ReadonlyArray<{ header: string; items: readonly ProNavE
 
 /**
  * `demandes`, `visites`, `candidatures` restent : le titre d'onglet du
- * navigateur garde le nom de l'onglet ouvert, l'en-tête affiche « Locataires ».
+ * navigateur garde le nom de l'onglet ouvert, l'en-tête affiche « Candidats ».
  */
 export const PAGE_TITLES: Record<string, string> = {
-  apercu: 'Aperçu', profil: 'Profil', guide: 'Aide', biens: 'Mes biens', tarifs: 'Tarifs et disponibilité',
-  documents: 'Documents', locataires: 'Locataires', demandes: 'Demandes', visites: 'Visites', candidatures: 'Candidatures',
+  apercu: 'Accueil', profil: 'Profil', guide: 'Aide', biens: 'Mes biens', tarifs: 'Tarifs et disponibilité',
+  documents: 'Documents', locataires: 'Candidats', demandes: 'Demandes', visites: 'Visites', candidatures: 'Candidatures',
   reservations: 'Séjours', baux: 'Locations', edl: 'États des lieux', equipe: 'Équipe', mandats: 'Mandats',
-  artisans: 'Artisans', wallet: 'Portefeuille', comptabilite: 'Comptabilité', signalements: 'Signalements', messages: 'Messages',
+  artisans: 'Artisans', wallet: 'Argent', comptabilite: 'Revenus et comptabilité', signalements: 'Signalements', messages: 'Messages',
   addBien: 'Ajouter un bien', newBail: 'Créer un bail', bienFiche: 'Fiche du bien'
 }
 
@@ -112,7 +112,7 @@ export function useProAdvanced() {
 }
 
 /**
- * Compteurs des onglets « Locataires », partagés entre le layout (badge cumulé
+ * Compteurs des onglets « Candidats », partagés entre le layout (badge cumulé
  * du menu, chargé une fois) et les onglets du layout pro. Chaque page met à jour le sien
  * après ses propres chargements : une candidature retenue ou une visite
  * confirmée se voit tout de suite dans les onglets, sans rappel de l'API.

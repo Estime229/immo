@@ -19,6 +19,14 @@ export interface AlertTarget {
   label: string
 }
 
+/**
+ * Gravité affichée. L'API envoie `warning` là où le site attendait `warn` : les alertes « à
+ * surveiller » s'affichaient en gris, comptées « pour information ».
+ */
+export function alertSeverity(severity: string): string {
+  return severity === 'warning' ? 'warn' : severity
+}
+
 function idOf(m: Record<string, unknown>, ...keys: string[]): string | null {
   for (const k of keys) {
     const v = m[k]
@@ -76,12 +84,12 @@ export function alertTarget(a: AlertLike): AlertTarget {
 
   const type = (a.type ?? '').toLowerCase()
   for (const [re, target] of TYPE_RULES) if (re.test(type)) return target
-  return SEVERITY_FALLBACK[a.severity] ?? { to: '/pro/baux', label: 'Voir' }
+  return SEVERITY_FALLBACK[alertSeverity(a.severity)] ?? { to: '/pro/baux', label: 'Voir' }
 }
 
 /** « 1 urgente », « 2 urgentes », « 3 à surveiller » — accord réel, jamais « (s) ». */
 export function severityCountLabel(severity: string, count: number): string {
   if (severity === 'danger') return `${count} urgente${count > 1 ? 's' : ''}`
-  if (severity === 'warn') return `${count} à surveiller`
+  if (alertSeverity(severity) === 'warn') return `${count} à surveiller`
   return `${count} pour information`
 }

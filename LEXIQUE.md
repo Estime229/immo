@@ -20,8 +20,11 @@ ne changent pas non plus : des notifications et des e-mails déjà envoyés poin
 - Le prix porte toujours son unité : « 15 000 F / nuit », « 90 000 F / mois ».
 - Le sélecteur de l'accueil et de la recherche affiche « Séjour · à la nuit » et « Location · au mois » :
   le nom d'offre d'abord, l'unité de prix ensuite.
-- Menu pro : « Séjours » (ex-Réservations) et « Locations » (ex-Baux). Menu locataire : « Ma location »
-  (ex-Mon bail) et « Mes séjours » (ex-Mes réservations).
+- Menu pro : « Accueil », « Mes biens », « Candidats » (avant la signature), « Locations » (après : baux,
+  séjours, états des lieux, signalements), « Argent », « Messages ». Menu locataire : « Accueil », « Ma
+  location », « Mes démarches », « Messages », « Compte ». Menu artisan : « Accueil », « Interventions »,
+  « Argent », « Messages », « Compte ».
+- Le premier bloc des trois accueils s'appelle « À faire ».
 
 ## Les personnes
 
@@ -65,8 +68,8 @@ ne changent pas non plus : des notifications et des e-mails déjà envoyés poin
 
 | Notion | On écrit | On n'écrit plus |
 |---|---|---|
-| Tout ce que fait un locataire pour obtenir un logement (visite, candidature, bail à signer, séjour, demande de logement), suivi logement par logement | **démarche** (« Mes démarches », onglet « Tout ») | suivi, dossier, parcours |
-| Ce qu'un locataire publie pour dire ce qu'il cherche | **demande de logement** (onglet court : « Demandes ») | demande seule dans un titre |
+| Tout ce que fait un locataire pour obtenir un logement (visite, candidature, bail à signer, séjour, demande de logement), suivi logement par logement | **démarche** (« Mes démarches ») | suivi, dossier, parcours |
+| Ce qu'un locataire publie pour dire ce qu'il cherche | **demande de logement** (onglet court côté propriétaire : « Demandes ») | demande seule dans un titre |
 | Constat de l'état du logement à l'entrée et à la sortie | **état des lieux** | EDL |
 | Vérification de la pièce d'identité | **vérification d'identité**, « identité vérifiée » | KYC |
 | Annonce du départ par le locataire | **préavis** | — |

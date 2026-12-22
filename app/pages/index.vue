@@ -170,6 +170,9 @@ function chooseRental(key: RentalKey) {
   rentalChoice.value = key
 }
 
+/** Sans choix explicite, la recherche montre tous les logements : « à la nuit » n'est que l'onglet ouvert par défaut ici. */
+const searchLink = computed(() => ({ path: '/recherche', query: rentalChoice.value ? { mode: activeRental.value } : {} }))
+
 async function loadRentalModes(cards: ListingCard[]) {
   const cache = rentalModeCache.value
   const modes = await mapLimited(cards, 6, async c => {
@@ -408,7 +411,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
             </p>
             <div v-reveal="{ y: 18, delay: .2, duration: .9 }" class="mt-6 flex flex-wrap items-center justify-center gap-3 md:mt-8">
               <NuxtLink
-                :to="{ path: '/recherche', query: { mode: activeRental } }"
+                :to="searchLink"
                 class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03]"
               ><Search class="h-[18px] w-[18px]" :stroke-width="2.2" />Trouver un logement</NuxtLink>
               <NuxtLink
@@ -492,7 +495,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
           <div v-else class="rounded-card border-2 border-dashed border-[var(--border-default)] bg-white px-5 py-10 text-center">
             <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><Search class="h-5 w-5" :stroke-width="1.9" /></span>
             <p class="mb-0 mt-3 text-[15px] text-[var(--text-muted)]">Aucune annonce de {{ modeNoun }} parmi les plus récentes.</p>
-            <NuxtLink :to="{ path: '/recherche', query: { mode: activeRental } }" class="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-green-700">Chercher dans toutes les annonces<ArrowRight class="h-4 w-4" :stroke-width="1.9" /></NuxtLink>
+            <NuxtLink :to="searchLink" class="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-green-700">Chercher dans toutes les annonces<ArrowRight class="h-4 w-4" :stroke-width="1.9" /></NuxtLink>
           </div>
         </template>
 
@@ -675,7 +678,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
 
           <div class="mt-9 flex justify-center md:mt-12">
             <NuxtLink
-              :to="{ path: '/recherche', query: { mode: activeRental } }"
+              :to="searchLink"
               class="inline-flex items-center gap-3 rounded-pill bg-clay-100 py-1.5 pl-6 pr-1.5 text-[16px] font-bold text-green-950 transition-colors hover:bg-[#f9e6c4]"
             >
               Trouver un logement

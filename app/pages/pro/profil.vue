@@ -185,10 +185,10 @@ async function loadNotifPrefs() {
   }
 }
 onMounted(loadNotifPrefs)
+// Pas de « push » : l'API garde le réglage, mais aucun service d'envoi n'est branché.
 const CHANNEL_DEFS: { key: NotificationChannel; label: string; hint: string }[] = [
   { key: 'email', label: 'E-mail', hint: 'Loyers reçus, messages, mises à jour de compte' },
-  { key: 'sms', label: 'SMS', hint: 'Alertes importantes uniquement' },
-  { key: 'push', label: 'Notifications push', hint: 'Sur cet appareil, en temps réel' }
+  { key: 'sms', label: 'SMS', hint: 'Alertes importantes uniquement' }
 ]
 const togglingChannel = ref<NotificationChannel | null>(null)
 /** Échec du basculement : dit sous la ligne concernée, l'interrupteur reste à son état réel. */

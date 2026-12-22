@@ -120,7 +120,7 @@ async function saveEdit() {
 }
 
 /* ---- Actions confirmées sur place (une seule ouverte à la fois) ---- */
-const confirm = ref<'' | 'send' | 'cancel' | 'terminate' | 'delete'>('')
+const confirm = ref<'' | 'send' | 'withdraw' | 'cancel' | 'terminate' | 'delete'>('')
 function ask(kind: typeof confirm.value) {
   actionError.value = ''
   reason.value = ''
@@ -128,6 +128,10 @@ function ask(kind: typeof confirm.value) {
 }
 async function send() {
   const ok = await run(() => leasesApi.send(leaseId.value), "Le bail n'a pas pu être envoyé.", `Bail signé et envoyé : ${tenantName.value} peut maintenant le signer à son tour.`)
+  if (ok) confirm.value = ''
+}
+async function withdraw() {
+  const ok = await run(() => leasesApi.withdraw(leaseId.value), "Le bail n'a pas pu être retiré.", `Bail retiré : le logement redevient disponible et ${tenantName.value} est prévenu.`)
   if (ok) confirm.value = ''
 }
 async function cancelUnpaid() {
@@ -214,6 +218,7 @@ const PANEL_TONE: Record<string, string> = {
   notice: 'border-warn-border bg-warn-bg',
   terminated: 'border-[var(--border-subtle)] bg-[var(--surface-page)]',
   cancelled_unpaid: 'border-[var(--border-subtle)] bg-[var(--surface-page)]',
+  withdrawn: 'border-[var(--border-subtle)] bg-[var(--surface-page)]',
   inconsistent: 'border-danger-border bg-danger-bg'
 }
 </script>
@@ -262,7 +267,7 @@ const PANEL_TONE: Record<string, string> = {
           </div>
           <CoreBadge :tone="LEASE_PHASE_TONE[phase]" bordered>{{ LEASE_PHASE_LABEL[phase] }}</CoreBadge>
         </div>
-        <div v-if="phase !== 'cancelled_unpaid'" class="mt-5 overflow-x-auto pb-1">
+        <div v-if="phase !== 'cancelled_unpaid' && phase !== 'withdrawn'" class="mt-5 overflow-x-auto pb-1">
           <FeedbackStepper :steps="LEASE_STEPS" :current="leaseStepIndex(phase)" class="min-w-[520px]" />
         </div>
       </section>
@@ -335,7 +340,7 @@ const PANEL_TONE: Record<string, string> = {
 
           <section class="rounded-card bg-white shadow-soft p-5.5">
             <h2 class="m-0 mb-3 text-[16px] font-bold">États des lieux</h2>
-            <p v-if="phase === 'draft' || phase === 'awaiting_tenant' || phase === 'cancelled_unpaid'" class="m-0 text-[15px] text-[var(--text-muted)]">Disponibles une fois le bail signé par les deux parties.</p>
+            <p v-if="phase === 'draft' || phase === 'awaiting_tenant' || phase === 'cancelled_unpaid' || phase === 'withdrawn'" class="m-0 text-[15px] text-[var(--text-muted)]">Disponibles une fois le bail signé par les deux parties.</p>
             <template v-else>
               <button type="button" class="flex w-full items-center gap-3 border-b border-sand-200 py-3 text-left disabled:opacity-60" :disabled="!inventoriesLoaded" @click="edlOpen = 'entry'">
                 <span class="grid h-9 w-9 flex-none place-items-center rounded-md bg-sand-200 text-[var(--text-secondary)]"><ClipboardCheck class="h-4 w-4" :stroke-width="1.9" /></span>
@@ -393,6 +398,10 @@ const PANEL_TONE: Record<string, string> = {
                 <p class="m-0 text-[15px] font-bold">Bail annulé</p>
                 <p class="mb-0 mt-1.5 text-[14px] text-[var(--text-muted)]">La caution et l'avance n'ont pas été payées dans les 72 heures suivant la signature.</p>
               </template>
+              <template v-else-if="phase === 'withdrawn'">
+                <p class="m-0 text-[15px] font-bold">Bail annulé avant signature</p>
+                <p class="mb-0 mt-1.5 text-[14px] text-[var(--text-muted)]">Rien n'a été payé. Pour louer ce logement, préparez un nouveau bail.</p>
+              </template>
               <template v-else>
                 <p class="m-0 text-[15px] font-bold text-danger-fg">Statut incohérent</p>
                 <p class="mb-0 mt-1.5 text-[14px] text-danger-fg">La caution et l'avance sont payées mais le bail n'est plus actif (il a été re-signé). Plus aucune action n'est possible depuis l'application.</p>
@@ -422,6 +431,17 @@ const PANEL_TONE: Record<string, string> = {
               confirm-label="Supprimer"
               :loading="busy"
               @confirm="deleteDraft"
+              @cancel="confirm = ''"
+            />
+            <CoreInlineConfirm
+              v-else-if="confirm === 'withdraw'"
+              class="mt-3.5"
+              tone="danger"
+              :message="`Retirer ce bail ? ${tenantName} ne pourra plus le signer et en sera prévenu. Le logement redevient disponible.`"
+              confirm-label="Retirer le bail"
+              cancel-label="Garder"
+              :loading="busy"
+              @confirm="withdraw"
               @cancel="confirm = ''"
             />
             <CoreInlineConfirm
@@ -460,6 +480,7 @@ const PANEL_TONE: Record<string, string> = {
                 <CoreButton full-width class="inline-flex items-center justify-center gap-1.5" :disabled="busy" @click="ask('send')"><Send class="h-4 w-4" :stroke-width="1.9" />Signer et envoyer</CoreButton>
                 <CoreButton tone="secondary" full-width class="inline-flex items-center justify-center gap-1.5" @click="startEdit"><Pencil class="h-4 w-4" :stroke-width="1.9" />Modifier le brouillon</CoreButton>
               </template>
+              <CoreButton v-if="phase === 'awaiting_tenant'" tone="secondary" full-width :disabled="busy" @click="ask('withdraw')">Retirer le bail</CoreButton>
               <CoreButton v-if="unpaid?.allowed && phase === 'awaiting_entry'" tone="secondary" full-width :disabled="busy" @click="ask('cancel')">Annuler le bail</CoreButton>
               <CoreButton v-if="phase === 'active' || phase === 'notice'" tone="secondary" full-width @click="ask('terminate')">Résilier le bail</CoreButton>
               <NuxtLink v-if="phase === 'terminated' || phase === 'inconsistent'" :to="SUPPORT_LINK" class="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">

@@ -10,7 +10,8 @@ describe('ARTISAN_GROUPS', () => {
     expect([...keys].sort()).toEqual(ARTISAN_NAV_ITEMS.map(n => n.key).sort())
   })
   it('retrouve le groupe d\'une rubrique', () => {
-    expect(artisanGroupOf('planning')?.key).toBe('interventions')
+    expect(artisanGroupOf('missions')?.key).toBe('interventions')
+    expect(artisanGroupOf('facturation')?.key).toBe('argent')
     expect(artisanGroupOf('historique')?.key).toBe('compte')
     expect(artisanGroupOf('inconnue')).toBeUndefined()
   })

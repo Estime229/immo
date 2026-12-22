@@ -86,7 +86,7 @@ function visitEnded(v: VisitSummary, now: Date): boolean {
 }
 function leaseEnded(l: LeaseSummary): boolean {
   const p = leasePhase(l)
-  return p === 'terminated' || p === 'cancelled_unpaid'
+  return p === 'terminated' || p === 'cancelled_unpaid' || p === 'withdrawn'
 }
 
 /**
@@ -150,7 +150,7 @@ function locationJourney(unitId: string, items: Artifact[], now: Date): Journey 
           tone: 'info',
           urgency: listing ? 'action' : 'waiting',
           steps: stepsOf(LOCATION_STEPS, 1),
-          action: listing ? { label: 'Candidater', to: listing } : null,
+          action: listing ? { label: 'Candidater', to: `${listing}&candidature=1` } : null,
           to
         }
       }
@@ -190,6 +190,8 @@ function locationJourney(unitId: string, items: Artifact[], now: Date): Journey 
     case 'notice':
     case 'inconsistent':
       return { ...base, status: 'Bail actif : vous louez ce logement.', tone: 'ok', urgency: 'done', steps: stepsOf(LOCATION_STEPS, 4, { skipped: leaseSkipped, allDone: true }), action: null, to }
+    case 'withdrawn':
+      return { ...base, status: 'Bail annulé avant signature.', tone: 'neutral', urgency: 'closed', steps: stepsOf(LOCATION_STEPS, 2, { skipped: leaseSkipped }), action: null, to }
     case 'cancelled_unpaid':
       return { ...base, status: 'Bail annulé : la caution et l’avance n’ont pas été payées.', tone: 'neutral', urgency: 'closed', steps: stepsOf(LOCATION_STEPS, 3, { skipped: leaseSkipped }), action: null, to }
     default:

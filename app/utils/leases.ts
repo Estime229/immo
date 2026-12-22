@@ -17,12 +17,12 @@ function localIso(d: Date) {
 /**
  * Phase réelle d'un bail — le statut seul ne suffit pas (vérifié en live, Lot 50) :
  * - un préavis laisse le bail `active` (seul `renewal_intent` passe à `leave`) ;
- * - `terminated` couvre aussi bien une résiliation qu'une annulation pour
- *   entrée jamais payée (distinguées par `entry_paid_at`) ;
+ * - `terminated` couvre une résiliation, une annulation pour entrée jamais payée (`entry_paid_at`
+ *   vide) et un bail retiré ou refusé avant signature (`signed_at_tenant` vide aussi) ;
  * - un bail actif re-signé par le locataire repasse `signed` alors que
  *   l'entrée est payée (faille API #55) : plus aucune action n'est possible.
  */
-export type LeasePhase = 'draft' | 'awaiting_tenant' | 'awaiting_entry' | 'active' | 'notice' | 'terminated' | 'cancelled_unpaid' | 'inconsistent'
+export type LeasePhase = 'draft' | 'awaiting_tenant' | 'awaiting_entry' | 'active' | 'notice' | 'terminated' | 'cancelled_unpaid' | 'withdrawn' | 'inconsistent'
 
 export function leasePhase(l: LeaseLike): LeasePhase {
   switch (l.status) {
@@ -30,7 +30,9 @@ export function leasePhase(l: LeaseLike): LeasePhase {
     case 'pending_signature': return 'awaiting_tenant'
     case 'signed': return l.entry_paid_at ? 'inconsistent' : 'awaiting_entry'
     case 'active': return l.renewal_intent === 'leave' ? 'notice' : 'active'
-    case 'terminated': return l.entry_paid_at ? 'terminated' : 'cancelled_unpaid'
+    case 'terminated':
+      if (l.entry_paid_at) return 'terminated'
+      return l.signed_at_tenant === null ? 'withdrawn' : 'cancelled_unpaid'
   }
 }
 
@@ -43,6 +45,7 @@ export const LEASE_PHASE_LABEL: Record<LeasePhase, string> = {
   notice: 'Préavis donné',
   terminated: 'Terminé',
   cancelled_unpaid: 'Annulé (caution et avance impayées)',
+  withdrawn: 'Annulé avant signature',
   inconsistent: 'Statut incohérent'
 }
 
@@ -55,6 +58,7 @@ export const TENANT_LEASE_PHASE_LABEL: Record<LeasePhase, string> = {
   notice: 'Préavis donné',
   terminated: 'Terminé',
   cancelled_unpaid: 'Annulé',
+  withdrawn: 'Annulé avant signature',
   inconsistent: 'Statut incohérent'
 }
 
@@ -66,6 +70,7 @@ export const LEASE_PHASE_TONE: Record<LeasePhase, 'ok' | 'warn' | 'danger' | 'ne
   notice: 'warn',
   terminated: 'neutral',
   cancelled_unpaid: 'neutral',
+  withdrawn: 'neutral',
   inconsistent: 'danger'
 }
 
@@ -73,7 +78,7 @@ export const LEASE_STEPS = ['Préparation', 'Signatures', 'Caution et avance', '
 
 /** Étape courante (1-indexée, comme `FeedbackStepper`). */
 export function leaseStepIndex(phase: LeasePhase): number {
-  return { draft: 1, awaiting_tenant: 2, awaiting_entry: 3, inconsistent: 3, active: 4, notice: 5, terminated: 6, cancelled_unpaid: 3 }[phase]
+  return { draft: 1, awaiting_tenant: 2, awaiting_entry: 3, inconsistent: 3, active: 4, notice: 5, terminated: 6, cancelled_unpaid: 3, withdrawn: 2 }[phase]
 }
 
 /** Seul un bail envoyé et pas encore signé par le locataire se signe — l'API, elle, accepte la signature d'un brouillon ou d'un bail actif (#54, #55). */
@@ -217,6 +222,6 @@ export function startDateWarning(startDate: string, todayIso: string): string | 
  * brouillon tout juste créé masquait le bail actif.
  */
 export function pickDefaultLease<T extends LeaseLike & { id: string }>(leases: T[]): T | null {
-  const rank: Record<LeasePhase, number> = { awaiting_tenant: 0, awaiting_entry: 1, notice: 2, active: 3, inconsistent: 4, draft: 5, terminated: 6, cancelled_unpaid: 7 }
+  const rank: Record<LeasePhase, number> = { awaiting_tenant: 0, awaiting_entry: 1, notice: 2, active: 3, inconsistent: 4, draft: 5, terminated: 6, cancelled_unpaid: 7, withdrawn: 8 }
   return [...leases].sort((a, b) => rank[leasePhase(a)] - rank[leasePhase(b)])[0] ?? null
 }
