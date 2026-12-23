@@ -357,7 +357,7 @@ const MONEY_INPUT_CLASS = 'h-[46px] w-full rounded-md border border-[var(--borde
 </script>
 
 <template>
-  <div class="grid max-w-[680px] animate-[im-fade_.3s_ease_backwards] grid-cols-1 items-start gap-5 xl:max-w-[1060px] xl:grid-cols-[minmax(0,680px)_300px] xl:justify-between">
+  <div class="grid animate-[im-fade_.3s_ease_backwards] grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
     <div class="flex min-w-0 flex-col gap-5">
       <!-- Un seul bandeau si le profil ou les réglages n'ont pas chargé (audit D7) ; la vérification avant suppression garde son message, affiché à la demande. -->
       <FeedbackPartialError v-if="profileState === 'error' || notifState === 'error'" @retry="retryLoads" />

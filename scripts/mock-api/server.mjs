@@ -603,6 +603,24 @@ createServer(async (req, res) => {
     }
     return send(res, 201, { id: l.id, renewal_intent: l.renewal_intent, renewal_intent_date: l.renewal_intent_date, planned_departure_date: l.planned_departure_date })
   }
+  // Avance et loyers payés d'avance, paiement automatique : lus et réglés par le locataire.
+  const bufferMatch = /^\/leases\/([^/]+)\/(advance|prepaid)-buffer(\/top-up)?$/.exec(path)
+  if (bufferMatch) {
+    const l = leases.find(x => x.id === bufferMatch[1] && x.tenant_id === account.id)
+    if (!l) return send(res, 404, { message: 'Bail introuvable.' })
+    const kind = bufferMatch[2]
+    const target = Number(l[`${kind}_target`] ?? 0)
+    l.buffers ??= { advance: Math.round(Number(l.advance_target ?? 0) / 2), prepaid: 0 }
+    if (req.method === 'POST') l.buffers[kind] = Math.min(target, l.buffers[kind] + Number(body.amount))
+    return send(res, 200, { [`${kind}_balance`]: l.buffers[kind], [`${kind}_target`]: target, deposit_amount: Number(l.deposit_amount), entry_paid_at: l.entry_paid_at })
+  }
+  const autoDebit = /^\/leases\/([^/]+)\/auto-debit$/.exec(path)
+  if (req.method === 'PATCH' && autoDebit) {
+    const l = leases.find(x => x.id === autoDebit[1] && x.tenant_id === account.id)
+    if (!l) return send(res, 404, { message: 'Bail introuvable.' })
+    l.auto_debit_enabled = !!body.enabled
+    return send(res, 200, { id: l.id, auto_debit_enabled: l.auto_debit_enabled })
+  }
   // Bail envoyé, pas encore signé : retiré par le propriétaire ou refusé par le locataire.
   const withdrawMatch = /^\/leases\/([^/]+)\/withdraw$/.exec(path)
   if (withdrawMatch && req.method === 'PATCH') {

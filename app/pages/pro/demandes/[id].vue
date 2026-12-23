@@ -101,12 +101,13 @@ async function propose({ unitId, message }: { unitId: string; message: string })
         </p>
       </section>
 
+      <ProProposeUnitModal v-if="proposing" :request="request" :units="proposable" :occupied="occupied" :busy="busy" :error="error" @close="proposing = false; error = ''" @submit="propose" />
+    </template>
+    <template v-if="request" #side>
       <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
         <h2 class="m-0 mb-3.5 text-[18px] font-bold">Ce qu'il lui faut</h2>
         <DemandeCriteria :request="request" />
       </section>
-
-      <ProProposeUnitModal v-if="proposing" :request="request" :units="proposable" :occupied="occupied" :busy="busy" :error="error" @close="proposing = false; error = ''" @submit="propose" />
     </template>
   </DataItemPage>
 </template>

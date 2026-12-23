@@ -83,7 +83,7 @@ async function writeLandlord() {
 </script>
 
 <template>
-  <div class="max-w-[760px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <NuxtLink to="/locataire/signalements" class="mb-2 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700">
       <ArrowLeft class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /> Signalements
     </NuxtLink>
@@ -100,44 +100,48 @@ async function writeLandlord() {
     <template v-else>
       <p v-if="flash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900" role="status">{{ flash }}</p>
 
-      <SignalsSummary :signal="signal" side="tenant">
-        <template v-if="step" #steps>
-          <DataSteps class="mt-5" :steps="TENANT_STEPS" :current="step" />
-        </template>
+      <DataColumns>
+        <SignalsSummary :signal="signal" side="tenant">
+          <template v-if="step" #steps>
+            <DataSteps class="mt-5" :steps="TENANT_STEPS" :current="step" />
+          </template>
 
-        <template v-if="canAddAttachments(signal)" #photos>
-          <label class="grid h-[88px] w-[88px] flex-none cursor-pointer place-items-center rounded-md border border-dashed border-[var(--border-default)] text-center text-[13px] font-bold leading-tight text-green-700 focus-within:border-green-600 sm:h-[104px] sm:w-[104px]" :class="uploading ? 'pointer-events-none opacity-60' : ''">
-            <span class="flex flex-col items-center gap-1.5"><Camera class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" />{{ uploading ? 'Envoi…' : 'Ajouter une photo' }}</span>
-            <input type="file" accept="image/*" class="sr-only" :disabled="uploading" @change="addPhoto">
-          </label>
-        </template>
+          <template v-if="canAddAttachments(signal)" #photos>
+            <label class="grid h-[88px] w-[88px] flex-none cursor-pointer place-items-center rounded-md border border-dashed border-[var(--border-default)] text-center text-[13px] font-bold leading-tight text-green-700 focus-within:border-green-600 sm:h-[104px] sm:w-[104px]" :class="uploading ? 'pointer-events-none opacity-60' : ''">
+              <span class="flex flex-col items-center gap-1.5"><Camera class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" />{{ uploading ? 'Envoi…' : 'Ajouter une photo' }}</span>
+              <input type="file" accept="image/*" class="sr-only" :disabled="uploading" @change="addPhoto">
+            </label>
+          </template>
 
-        <template v-if="isActiveSignal(signal) || error" #actions>
-          <div v-if="isActiveSignal(signal)" class="flex items-center gap-2">
-            <CoreButton tone="secondary" class="inline-flex items-center gap-1.5" :disabled="busy" @click="writeLandlord"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Écrire au propriétaire</CoreButton>
-            <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="askCancel" />
-          </div>
-          <CoreInlineConfirm
-            v-if="confirmCancel"
-            id="confirm-cancel"
-            class="mt-3"
-            tone="danger"
-            message="Annuler ce signalement ? Votre propriétaire ne pourra plus le prendre en charge."
-            confirm-label="Annuler le signalement"
-            cancel-label="Garder"
-            :loading="busy"
-            @confirm="cancelSignal"
-            @cancel="confirmCancel = false"
-          />
-          <p v-if="error" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ error }}</p>
-        </template>
-      </SignalsSummary>
+          <template v-if="isActiveSignal(signal) || error" #actions>
+            <div v-if="isActiveSignal(signal)" class="flex items-center gap-2">
+              <CoreButton tone="secondary" class="inline-flex items-center gap-1.5" :disabled="busy" @click="writeLandlord"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Écrire au propriétaire</CoreButton>
+              <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="askCancel" />
+            </div>
+            <CoreInlineConfirm
+              v-if="confirmCancel"
+              id="confirm-cancel"
+              class="mt-3"
+              tone="danger"
+              message="Annuler ce signalement ? Votre propriétaire ne pourra plus le prendre en charge."
+              confirm-label="Annuler le signalement"
+              cancel-label="Garder"
+              :loading="busy"
+              @confirm="cancelSignal"
+              @cancel="confirmCancel = false"
+            />
+            <p v-if="error" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ error }}</p>
+          </template>
+        </SignalsSummary>
 
-      <section v-if="signal.resolution_notes || signal.status === 'resolved'" class="mt-4.5 rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <h3 class="m-0 text-[16px] font-bold">{{ signal.status === 'resolved' ? 'Résolu selon le propriétaire' : 'Note du propriétaire' }}<template v-if="signal.status === 'resolved' && signal.resolved_at">, le {{ frDate(signal.resolved_at, { day: 'numeric', month: 'long' }) }}</template></h3>
-        <p v-if="signal.resolution_notes" class="mb-0 mt-1 whitespace-pre-line text-[15px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ signal.resolution_notes }}</p>
-        <p v-if="signal.status === 'resolved'" class="mb-0 mt-1.5 text-[14px] text-[var(--text-muted)]">Le problème persiste ? Écrivez-lui : il peut rouvrir le signalement.</p>
-      </section>
+        <template #side>
+          <section v-if="signal.resolution_notes || signal.status === 'resolved'" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <h3 class="m-0 text-[16px] font-bold">{{ signal.status === 'resolved' ? 'Résolu selon le propriétaire' : 'Note du propriétaire' }}<template v-if="signal.status === 'resolved' && signal.resolved_at">, le {{ frDate(signal.resolved_at, { day: 'numeric', month: 'long' }) }}</template></h3>
+            <p v-if="signal.resolution_notes" class="mb-0 mt-1 whitespace-pre-line text-[15px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ signal.resolution_notes }}</p>
+            <p v-if="signal.status === 'resolved'" class="mb-0 mt-1.5 text-[14px] text-[var(--text-muted)]">Le problème persiste ? Écrivez-lui : il peut rouvrir le signalement.</p>
+          </section>
+        </template>
+      </DataColumns>
     </template>
   </div>
 </template>

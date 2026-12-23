@@ -1,7 +1,7 @@
 /**
  * Liens directs vers l'action à faire, partagés par le tableau de bord et « Mes démarches » :
- * « Signer » ouvre la fenêtre de signature, « Payer » celle du paiement du séjour, et la caution
- * amène au bloc de paiement de l'écran du bail. Les pages visées lisent ces paramètres
+ * « Signer » ouvre la fenêtre de signature, « Payer » celle du séjour ou celle de la caution et de
+ * l'avance. Les pages visées lisent ces paramètres
  * (bail.vue : `sign`, ancre `#paiement-entree` ; reservations/[id].vue : `pay`).
  */
 export const LEASE_ENTRY_ANCHOR = 'paiement-entree'

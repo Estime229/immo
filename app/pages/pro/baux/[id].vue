@@ -236,7 +236,7 @@ function onMenu(key: string) {
 </script>
 
 <template>
-  <div class="max-w-[760px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <NuxtLink to="/pro/baux" class="mb-2 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700">
       <ArrowLeft class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /> Baux
     </NuxtLink>
@@ -254,101 +254,105 @@ function onMenu(key: string) {
     <div v-else class="flex flex-col gap-4.5">
       <p v-if="flash" class="m-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900" role="status">{{ flash }}</p>
 
-      <!-- 1. Qui, où, où en est le bail, et la suite à donner. -->
-      <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <div class="flex items-start gap-3.5">
-          <CoreAvatar :name="tenantName" :size="46" class="flex-none" />
-          <div class="min-w-0 flex-1">
-            <h2 class="m-0 font-display text-[21px] font-bold leading-tight tracking-[-.02em] [overflow-wrap:anywhere] sm:text-[24px]">{{ tenantName }}</h2>
-            <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">
-              <NuxtLink v-if="lease.unit && lease.property" :to="`/pro/biens/fiche?id=${lease.property.id}`" class="text-inherit underline decoration-[var(--border-default)] underline-offset-2 hover:text-green-700">{{ lease.unit.name }} — {{ lease.property.name }}</NuxtLink>
-              <template v-else>{{ [lease.unit?.name ?? 'Logement supprimé', lease.property?.name].filter(Boolean).join(' — ') }}</template>
-            </p>
-            <p class="mb-0 mt-2.5 flex flex-wrap gap-2">
-              <CoreBadge v-if="late.count" tone="danger">Loyer en retard</CoreBadge>
-              <CoreBadge :tone="LEASE_PHASE_TONE[phase]">{{ LEASE_PHASE_LABEL[phase] }}</CoreBadge>
-            </p>
-          </div>
-        </div>
-
-        <DataSteps v-if="preparing" class="mt-5" :steps="PREPARATION_STEPS" :current="leaseStepIndex(phase)" />
-
-        <p class="mb-0 mt-5 text-[16px] font-bold" :class="late.count ? 'text-danger-fg' : ''">{{ situation.text }}</p>
-        <p v-if="situation.hint" class="mb-0 mt-1 text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ situation.hint }}</p>
-        <p v-if="startPassed" class="mb-0 mt-3 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] font-semibold leading-[1.5] text-warn-fg-deep">La date de début ({{ formatDate(lease.start_date) }}) est déjà passée : changez-la avec «&nbsp;Modifier&nbsp;» avant d'envoyer.</p>
-
-        <div class="mt-4.5 flex items-center gap-2 border-t border-sand-200 pt-4.5">
-          <template v-if="phase === 'draft'">
-            <CoreButton class="inline-flex items-center justify-center gap-1.5 max-sm:flex-1" :disabled="busy" @click="ask('send')"><Send class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />Signer et envoyer</CoreButton>
-            <CoreButton tone="secondary" class="inline-flex items-center gap-1.5" :disabled="busy" @click="startEdit"><Pencil class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />Modifier</CoreButton>
-          </template>
-          <template v-else>
-            <CoreButton v-if="needsExitInventory && !late.count" class="inline-flex items-center justify-center gap-1.5 max-sm:flex-1" @click="edlOpen = 'exit'"><DoorOpen class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />État des lieux<span class="-ml-0.5 max-sm:hidden">de sortie</span></CoreButton>
-            <CoreButton v-else-if="needsSupport" class="inline-flex items-center justify-center gap-1.5 max-sm:flex-1" @click="navigateTo(SUPPORT_LINK)"><LifeBuoy class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />Contacter le support</CoreButton>
-            <CoreButton v-if="lease.unit" :tone="late.count ? 'primary' : 'secondary'" class="inline-flex items-center gap-1.5" :disabled="contacting" aria-label="Écrire au locataire" @click="contactTenant"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /><span>Écrire<span :class="needsExitInventory || needsSupport ? 'max-sm:hidden' : ''"> au locataire</span></span></CoreButton>
-          </template>
-          <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="onMenu" />
-        </div>
-        <p v-if="(actionError && !asking && !editing) || docError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ actionError || docError }}</p>
-      </section>
-
-      <!-- 2. Les échéances : ce qui reste dû en tête. -->
-      <section v-if="invoices.length" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-          <h2 class="m-0 text-[18px] font-bold">Échéances</h2>
-          <p v-if="paidTotal" class="m-0 text-[14px] text-[var(--text-muted)]">{{ formatFcfa(paidTotal) }} encaissés</p>
-        </div>
-        <ul class="m-0 mt-1.5 list-none p-0">
-          <li v-for="inv in shownInvoices" :key="inv.id" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0 last:pb-0">
+      <DataColumns>
+        <!-- 1. Qui, où, où en est le bail, et la suite à donner. -->
+        <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+          <div class="flex items-start gap-3.5">
+            <CoreAvatar :name="tenantName" :size="46" class="flex-none" />
             <div class="min-w-0 flex-1">
-              <p class="m-0 text-[15px] font-bold">{{ formatDate(inv.due_date) }}</p>
-              <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ formatFcfa(Number(inv.amount)) }}</p>
+              <h2 class="m-0 font-display text-[21px] font-bold leading-tight tracking-[-.02em] [overflow-wrap:anywhere] sm:text-[24px]">{{ tenantName }}</h2>
+              <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">
+                <NuxtLink v-if="lease.unit && lease.property" :to="`/pro/biens/fiche?id=${lease.property.id}`" class="text-inherit underline decoration-[var(--border-default)] underline-offset-2 hover:text-green-700">{{ lease.unit.name }} — {{ lease.property.name }}</NuxtLink>
+                <template v-else>{{ [lease.unit?.name ?? 'Logement supprimé', lease.property?.name].filter(Boolean).join(' — ') }}</template>
+              </p>
+              <p class="mb-0 mt-2.5 flex flex-wrap gap-2">
+                <CoreBadge v-if="late.count" tone="danger">Loyer en retard</CoreBadge>
+                <CoreBadge :tone="LEASE_PHASE_TONE[phase]">{{ LEASE_PHASE_LABEL[phase] }}</CoreBadge>
+              </p>
             </div>
-            <button v-if="inv.status === 'paid'" type="button" class="min-h-11 whitespace-nowrap px-2 text-[14px] font-bold text-green-700 disabled:opacity-60" :disabled="doc.loadingKey.value === inv.id" @click="openQuittance(inv.id)">{{ doc.loadingKey.value === inv.id ? 'Ouverture…' : 'Quittance' }}</button>
-            <CoreBadge :tone="invoiceView(inv).tone">{{ invoiceView(inv).label }}</CoreBadge>
-          </li>
-        </ul>
-        <button v-if="invoices.length > INVOICES_SHOWN" type="button" class="mt-2 min-h-11 text-[14px] font-bold text-green-700" @click="allInvoices = !allInvoices">{{ allInvoices ? 'Voir moins' : `Voir les ${invoices.length} échéances` }}</button>
-      </section>
+          </div>
 
-      <!-- 3. Les conditions et le contrat. -->
-      <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <h2 class="m-0 mb-2.5 text-[18px] font-bold">Conditions</h2>
-        <DataMoneyLine :label="RENT_LABEL[lease.billing_frequency ?? 'monthly']" :value="formatFcfa(Number(lease.signed_rent))" />
-        <DataMoneyLine label="Caution, gardée par Ekaaro" :value="formatFcfa(entry?.deposit ?? 0)" />
-        <DataMoneyLine v-if="entry?.advance" label="Avance" :value="formatFcfa(entry.advance)" />
-        <DataMoneyLine v-if="entry?.prepaid" label="Loyers payés d'avance" :value="formatFcfa(entry.prepaid)" />
-        <DataMoneyLine :label="lease.entry_paid_at ? `Payé à l'entrée, le ${formatDate(lease.entry_paid_at)}` : 'À payer à l\'entrée'" :value="formatFcfa(entry?.total ?? 0)" total />
-        <p class="mb-0 mt-3.5 text-[15px] text-[var(--text-secondary)]">
-          <template v-if="lease.end_date">Du {{ formatDate(lease.start_date) }} au {{ formatDate(lease.end_date) }}</template><template v-else>À partir du {{ formatDate(lease.start_date) }}, sans date de fin</template> · préavis du locataire : {{ lease.notice_period ?? 3 }} mois
-        </p>
-        <button type="button" class="mt-3.5 flex min-h-14 w-full items-center gap-3 border-t border-sand-200 pt-3.5 text-left disabled:opacity-60" :disabled="doc.loadingKey.value === 'contract'" @click="openContract">
-          <FileText class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
-          <span class="min-w-0 flex-1 text-[15px] font-bold">Contrat de bail<span class="font-normal text-[var(--text-muted)]"> · modèle {{ contractTypeLabel(lease.contract_type).toLowerCase() }}</span></span>
-          <span class="text-[14px] font-bold text-green-700">{{ doc.loadingKey.value === 'contract' ? 'Ouverture…' : 'Ouvrir' }}</span>
-        </button>
-      </section>
+          <DataSteps v-if="preparing" class="mt-5" :steps="PREPARATION_STEPS" :current="leaseStepIndex(phase)" />
 
-      <!-- 4. Les états des lieux, une fois le bail signé des deux côtés. -->
-      <section v-if="!['draft', 'awaiting_tenant', 'cancelled_unpaid', 'withdrawn'].includes(phase)" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <h2 class="m-0 text-[18px] font-bold">États des lieux</h2>
-        <button type="button" class="mt-1.5 flex min-h-14 w-full items-center gap-3 py-2.5 text-left disabled:opacity-60" :disabled="!inventoriesLoaded" @click="edlOpen = 'entry'">
-          <ClipboardCheck class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
-          <span class="min-w-0 flex-1">
-            <span class="block text-[15px] font-bold">Entrée</span>
-            <span class="block text-[14px] text-[var(--text-muted)]">{{ entryInv ? `Mis à jour le ${formatDate(entryInv.updated_at)}` : 'À la remise des clés' }}</span>
-          </span>
-          <CoreBadge :tone="entryInv?.status === 'signed' ? 'ok' : entryInv ? 'warn' : 'neutral'">{{ !entryInv && phase === 'terminated' ? 'Non fait' : edlLabel(entryInv) }}</CoreBadge>
-        </button>
-        <button v-if="showExit" type="button" class="flex min-h-14 w-full items-center gap-3 border-t border-sand-200 py-2.5 text-left disabled:opacity-60" :disabled="!inventoriesLoaded" @click="edlOpen = 'exit'">
-          <DoorOpen class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
-          <span class="min-w-0 flex-1">
-            <span class="block text-[15px] font-bold">Sortie</span>
-            <span class="block text-[14px] text-[var(--text-muted)]">{{ exitInv ? `Mis à jour le ${formatDate(exitInv.updated_at)}` : departure ? `Avant le ${formatDate(departure)}` : 'Au départ du locataire' }}</span>
-          </span>
-          <CoreBadge :tone="exitInv?.status === 'signed' ? 'ok' : exitInv ? 'warn' : 'neutral'">{{ edlLabel(exitInv) }}</CoreBadge>
-        </button>
-      </section>
+          <p class="mb-0 mt-5 text-[16px] font-bold" :class="late.count ? 'text-danger-fg' : ''">{{ situation.text }}</p>
+          <p v-if="situation.hint" class="mb-0 mt-1 text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ situation.hint }}</p>
+          <p v-if="startPassed" class="mb-0 mt-3 rounded-md border border-warn-border bg-warn-bg px-3.5 py-2.5 text-[14px] font-semibold leading-[1.5] text-warn-fg-deep">La date de début ({{ formatDate(lease.start_date) }}) est déjà passée : changez-la avec «&nbsp;Modifier&nbsp;» avant d'envoyer.</p>
+
+          <div class="mt-4.5 flex items-center gap-2 border-t border-sand-200 pt-4.5">
+            <template v-if="phase === 'draft'">
+              <CoreButton class="inline-flex items-center justify-center gap-1.5 max-sm:flex-1" :disabled="busy" @click="ask('send')"><Send class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />Signer et envoyer</CoreButton>
+              <CoreButton tone="secondary" class="inline-flex items-center gap-1.5" :disabled="busy" @click="startEdit"><Pencil class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />Modifier</CoreButton>
+            </template>
+            <template v-else>
+              <CoreButton v-if="needsExitInventory && !late.count" class="inline-flex items-center justify-center gap-1.5 max-sm:flex-1" @click="edlOpen = 'exit'"><DoorOpen class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />État des lieux<span class="-ml-0.5 max-sm:hidden">de sortie</span></CoreButton>
+              <CoreButton v-else-if="needsSupport" class="inline-flex items-center justify-center gap-1.5 max-sm:flex-1" @click="navigateTo(SUPPORT_LINK)"><LifeBuoy class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />Contacter le support</CoreButton>
+              <CoreButton v-if="lease.unit" :tone="late.count ? 'primary' : 'secondary'" class="inline-flex items-center gap-1.5" :disabled="contacting" aria-label="Écrire au locataire" @click="contactTenant"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /><span>Écrire<span :class="needsExitInventory || needsSupport ? 'max-sm:hidden' : ''"> au locataire</span></span></CoreButton>
+            </template>
+            <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="onMenu" />
+          </div>
+          <p v-if="(actionError && !asking && !editing) || docError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ actionError || docError }}</p>
+        </section>
+
+        <!-- 2. Les échéances : ce qui reste dû en tête. -->
+        <section v-if="invoices.length" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 class="m-0 text-[18px] font-bold">Échéances</h2>
+            <p v-if="paidTotal" class="m-0 text-[14px] text-[var(--text-muted)]">{{ formatFcfa(paidTotal) }} encaissés</p>
+          </div>
+          <ul class="m-0 mt-1.5 list-none p-0">
+            <li v-for="inv in shownInvoices" :key="inv.id" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0 last:pb-0">
+              <div class="min-w-0 flex-1">
+                <p class="m-0 text-[15px] font-bold">{{ formatDate(inv.due_date) }}</p>
+                <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ formatFcfa(Number(inv.amount)) }}</p>
+              </div>
+              <button v-if="inv.status === 'paid'" type="button" class="min-h-11 whitespace-nowrap px-2 text-[14px] font-bold text-green-700 disabled:opacity-60" :disabled="doc.loadingKey.value === inv.id" @click="openQuittance(inv.id)">{{ doc.loadingKey.value === inv.id ? 'Ouverture…' : 'Quittance' }}</button>
+              <CoreBadge :tone="invoiceView(inv).tone">{{ invoiceView(inv).label }}</CoreBadge>
+            </li>
+          </ul>
+          <button v-if="invoices.length > INVOICES_SHOWN" type="button" class="mt-2 min-h-11 text-[14px] font-bold text-green-700" @click="allInvoices = !allInvoices">{{ allInvoices ? 'Voir moins' : `Voir les ${invoices.length} échéances` }}</button>
+        </section>
+
+        <template #side>
+          <!-- 3. Les conditions et le contrat. -->
+          <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <h2 class="m-0 mb-2.5 text-[18px] font-bold">Conditions</h2>
+            <DataMoneyLine :label="RENT_LABEL[lease.billing_frequency ?? 'monthly']" :value="formatFcfa(Number(lease.signed_rent))" />
+            <DataMoneyLine label="Caution, gardée par Ekaaro" :value="formatFcfa(entry?.deposit ?? 0)" />
+            <DataMoneyLine v-if="entry?.advance" label="Avance" :value="formatFcfa(entry.advance)" />
+            <DataMoneyLine v-if="entry?.prepaid" label="Loyers payés d'avance" :value="formatFcfa(entry.prepaid)" />
+            <DataMoneyLine :label="lease.entry_paid_at ? `Payé à l'entrée, le ${formatDate(lease.entry_paid_at)}` : 'À payer à l\'entrée'" :value="formatFcfa(entry?.total ?? 0)" total />
+            <p class="mb-0 mt-3.5 text-[15px] text-[var(--text-secondary)]">
+              <template v-if="lease.end_date">Du {{ formatDate(lease.start_date) }} au {{ formatDate(lease.end_date) }}</template><template v-else>À partir du {{ formatDate(lease.start_date) }}, sans date de fin</template> · préavis du locataire : {{ lease.notice_period ?? 3 }} mois
+            </p>
+            <button type="button" class="mt-3.5 flex min-h-14 w-full items-center gap-3 border-t border-sand-200 pt-3.5 text-left disabled:opacity-60" :disabled="doc.loadingKey.value === 'contract'" @click="openContract">
+              <FileText class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
+              <span class="min-w-0 flex-1 text-[15px] font-bold">Contrat de bail<span class="font-normal text-[var(--text-muted)]"> · modèle {{ contractTypeLabel(lease.contract_type).toLowerCase() }}</span></span>
+              <span class="text-[14px] font-bold text-green-700">{{ doc.loadingKey.value === 'contract' ? 'Ouverture…' : 'Ouvrir' }}</span>
+            </button>
+          </section>
+
+          <!-- 4. Les états des lieux, une fois le bail signé des deux côtés. -->
+          <section v-if="!['draft', 'awaiting_tenant', 'cancelled_unpaid', 'withdrawn'].includes(phase)" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <h2 class="m-0 text-[18px] font-bold">États des lieux</h2>
+            <button type="button" class="mt-1.5 flex min-h-14 w-full items-center gap-3 py-2.5 text-left disabled:opacity-60" :disabled="!inventoriesLoaded" @click="edlOpen = 'entry'">
+              <ClipboardCheck class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
+              <span class="min-w-0 flex-1">
+                <span class="block text-[15px] font-bold">Entrée</span>
+                <span class="block text-[14px] text-[var(--text-muted)]">{{ entryInv ? `Mis à jour le ${formatDate(entryInv.updated_at)}` : 'À la remise des clés' }}</span>
+              </span>
+              <CoreBadge :tone="entryInv?.status === 'signed' ? 'ok' : entryInv ? 'warn' : 'neutral'">{{ !entryInv && phase === 'terminated' ? 'Non fait' : edlLabel(entryInv) }}</CoreBadge>
+            </button>
+            <button v-if="showExit" type="button" class="flex min-h-14 w-full items-center gap-3 border-t border-sand-200 py-2.5 text-left disabled:opacity-60" :disabled="!inventoriesLoaded" @click="edlOpen = 'exit'">
+              <DoorOpen class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
+              <span class="min-w-0 flex-1">
+                <span class="block text-[15px] font-bold">Sortie</span>
+                <span class="block text-[14px] text-[var(--text-muted)]">{{ exitInv ? `Mis à jour le ${formatDate(exitInv.updated_at)}` : departure ? `Avant le ${formatDate(departure)}` : 'Au départ du locataire' }}</span>
+              </span>
+              <CoreBadge :tone="exitInv?.status === 'signed' ? 'ok' : exitInv ? 'warn' : 'neutral'">{{ edlLabel(exitInv) }}</CoreBadge>
+            </button>
+          </section>
+        </template>
+      </DataColumns>
 
       <ProLeaseDraftModal v-if="editing" :lease="lease" :busy="busy" :error="actionError" @close="editing = false; actionError = ''" @submit="saveEdit" />
       <ProLeaseActionModal v-if="asking" :kind="asking" :tenant-name="tenantName" :busy="busy" :error="actionError" @close="asking = ''; actionError = ''" @confirm="decide">

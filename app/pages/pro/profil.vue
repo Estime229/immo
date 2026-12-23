@@ -217,7 +217,7 @@ async function toggleChannel(channel: NotificationChannel) {
     </div>
 
     <!-- ===== Identité : résumé à gauche (fixe sur grand écran), formulaires à droite ===== -->
-    <div v-if="tab === 'identite'" class="grid max-w-[680px] grid-cols-1 items-start gap-4.5 xl:max-w-[1100px] xl:grid-cols-[320px_minmax(0,1fr)]">
+    <div v-if="tab === 'identite'" class="grid grid-cols-1 items-start gap-4.5 xl:grid-cols-[320px_minmax(0,1fr)]">
       <section class="rounded-card bg-white shadow-soft p-5.5 xl:sticky xl:top-[94px]">
         <div class="flex flex-col items-center text-center">
           <div class="relative">
@@ -277,7 +277,7 @@ async function toggleChannel(channel: NotificationChannel) {
     </div>
 
     <!-- ===== Vitrine ===== -->
-    <section v-else-if="tab === 'vitrine'" class="flex max-w-[680px] flex-wrap items-center gap-4 rounded-card bg-white shadow-soft p-5.5">
+    <section v-else-if="tab === 'vitrine'" class="flex flex-wrap items-center gap-4 rounded-card bg-white shadow-soft p-5.5">
       <span class="grid h-[46px] w-[46px] flex-none place-items-center rounded-pill bg-green-50 text-green-700"><Store class="h-5 w-5" :stroke-width="1.9" /></span>
       <div class="min-w-0 flex-[1_1_260px]">
         <h2 class="m-0 text-[16px] font-bold">Votre vitrine publique</h2>
@@ -289,7 +289,7 @@ async function toggleChannel(channel: NotificationChannel) {
     </section>
 
     <!-- ===== Sécurité ===== -->
-    <div v-else-if="tab === 'securite'" class="flex max-w-[680px] flex-col gap-4.5">
+    <div v-else-if="tab === 'securite'" class="grid grid-cols-1 items-start gap-4.5 xl:grid-cols-2">
       <section class="rounded-card bg-white shadow-soft p-5.5">
         <template v-if="pwStep === 'form'">
           <h2 class="m-0 text-[16px] font-bold">{{ currentUser?.has_password ? 'Changer mon mot de passe' : 'Créer un mot de passe' }}</h2>
@@ -331,7 +331,7 @@ async function toggleChannel(channel: NotificationChannel) {
     </div>
 
     <!-- ===== Vérification ===== -->
-    <section v-else-if="tab === 'verification'" class="max-w-[680px] rounded-card bg-white shadow-soft p-5.5">
+    <section v-else-if="tab === 'verification'" class="rounded-card bg-white shadow-soft p-5.5">
       <h2 class="m-0 text-[16px] font-bold">Statut de vérification</h2>
       <p class="mb-3 mt-1 text-[15px] text-[var(--text-muted)]">Publier ou modifier un bien, et demander un artisan, exigent une identité vérifiée.</p>
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sand-200 py-3">
@@ -362,7 +362,7 @@ async function toggleChannel(channel: NotificationChannel) {
     </section>
 
     <!-- ===== Notifications ===== -->
-    <section v-else class="max-w-[680px] rounded-card bg-white shadow-soft p-5.5">
+    <section v-else class="rounded-card bg-white shadow-soft p-5.5">
       <h2 class="m-0 text-[16px] font-bold">Canaux de notification</h2>
       <p class="mb-2 mt-1 text-[15px] text-[var(--text-muted)]">Chaque réglage s'applique tout de suite.</p>
       <div v-if="notifState === 'loading' || notifState === 'idle'" class="flex flex-col gap-2.5 pt-2">

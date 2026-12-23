@@ -277,7 +277,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
         </div>
       </header>
 
-      <div class="lg:max-w-[1240px] lg:px-8">
+      <div class="lg:max-w-[1720px] lg:px-8">
       <!-- Sur grand écran, ces rubriques sont dans la barre latérale, sauf « Compte », qui n'y est pas. -->
       <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" :class="currentGroup.key === 'compte' ? '' : 'lg:hidden'" :items="subTabs" :label="currentGroup.label" />
 

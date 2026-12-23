@@ -65,7 +65,7 @@ const rows = computed(() => shown.value.map(row))
 </script>
 
 <template>
-  <div class="max-w-[920px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <div v-if="block.items.value.length || $slots.action" class="mb-4.5 flex flex-wrap items-center justify-between gap-3">
       <FormsSegmentedControl v-if="block.items.value.length" :model-value="tab" :options="tabOptions" size="sm" @update:model-value="setQuery('tab', $event === 'done' ? 'done' : '')" />
       <span v-else />

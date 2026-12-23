@@ -47,9 +47,9 @@ const HELP_CARDS = computed(() => ALL_CARDS.filter(c => !('kyc' in c) || !identi
 </script>
 
 <template>
-  <div class="max-w-[880px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <LayoutHelpCard class="mb-4.5" />
-    <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2 xl:grid-cols-3">
       <section v-for="g in HELP_CARDS" :key="g.title" class="flex flex-col rounded-card bg-white shadow-soft p-5.5">
         <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><component :is="g.icon" class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" /></div>
         <h2 class="mb-0 mt-3.5 text-[16px] font-bold">{{ g.title }}</h2>

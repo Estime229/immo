@@ -72,7 +72,7 @@ async function toggleActive(p: PromoCodeSummary) {
 </script>
 
 <template>
-  <div class="max-w-[920px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <NuxtLink to="/pro/reservations" class="mb-2 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700">
       <ArrowLeft class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /> Séjours
     </NuxtLink>

@@ -192,7 +192,7 @@ async function retryAll() {
 </script>
 
 <template>
-  <div class="@container max-w-[880px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="@container animate-[im-fade_.3s_ease_backwards]">
     <div v-if="!ready" class="flex flex-col gap-4.5" aria-busy="true">
       <DataSkeletonCard :height="96" :lines="1" />
       <DataSkeletonCard :height="200" :lines="2" />
@@ -240,7 +240,7 @@ async function retryAll() {
             <NuxtLink v-for="j in ongoing.slice(0, ONGOING_SHOWN)" :key="j.key" :to="j.to" class="flex items-center gap-3 border-b border-sand-200 py-3.5 text-inherit no-underline last:border-b-0">
               <span class="min-w-0 flex-1">
                 <span class="block text-[15px] font-bold leading-snug [overflow-wrap:anywhere]">{{ j.title }}</span>
-                <span class="mt-0.5 block text-[14px] text-[var(--text-secondary)]">{{ j.status }}</span>
+                <span class="mt-0.5 block text-[14px] text-[var(--text-secondary)]">{{ [j.status, j.detail].filter(Boolean).join(' · ') }}</span>
               </span>
               <ChevronRight class="h-[18px] w-[18px] flex-none text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />
             </NuxtLink>

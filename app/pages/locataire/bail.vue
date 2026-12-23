@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { CircleCheck, ClipboardCheck, FileText, KeyRound, MessageSquare, X } from '@lucide/vue'
+import { ClipboardCheck, DoorOpen, FileText, KeyRound, LogOut, MessageCircle, Undo2, X } from '@lucide/vue'
 import type { AdvanceBufferStatus, InventoryDetail, PrepaidBufferStatus } from '~/types/tenant'
+import type { ActionMenuItem } from '~/components/core/ActionMenu.vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { LEASE_ENTRY_ANCHOR } from '~/utils/tenantLinks'
 import {
-  canTenantSign, cancelUnpaidState, entryBreakdown, invoiceView, leasePhase, leaseStepIndex, LEASE_PHASE_TONE,
-  LEASE_STEPS, nextPayableInvoice, noticeDepartureDate, RENT_LABEL, sortInvoices, TENANT_LEASE_PHASE_LABEL
+  canTenantSign, entryBreakdown, invoiceView, leasePhase, leaseStepIndex, LEASE_PHASE_TONE,
+  LEASE_STEPS, nextPayableInvoice, noticeDepartureDate, RENT_LABEL, TENANT_LEASE_PHASE_LABEL
 } from '~/utils/leases'
-import { INVENTORY_STATUS_LABEL, INVENTORY_STATUS_TONE, pickInventory } from '~/utils/inventories'
+import { lateInvoices, tenantInvoices, tenantLeaseView } from '~/utils/tenantLease'
+import { awaitingMySignature, INVENTORY_STATUS_LABEL, pickInventory } from '~/utils/inventories'
 import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'locataire' })
@@ -19,7 +21,6 @@ const { activeLease, leases, state: leaseState, ensureLoaded, reload: reloadLeas
 const leasesApi = useLeasesApi()
 const inventoriesApi = useInventoriesApi()
 const messagingApi = useMessagingApi()
-const wallet = useTenantWallet()
 const doc = useOpenDocument()
 const leaseModal = useLeaseModal()
 const leaseFlash = useLeaseFlash()
@@ -27,7 +28,7 @@ const { openPay } = usePaymentModal()
 
 /**
  * `?lease=` (notifications, tableau de bord) choisit le bail ; `?pay=` ouvre directement le paiement de
- * cette échéance ; `?sign=1` ouvre la signature ; l'ancre `#paiement-entree` amène au paiement de la
+ * cette échéance ; `?sign=1` ouvre la signature ; l'ancre `#paiement-entree` ouvre le paiement de la
  * caution et de l'avance (liens de utils/tenantLinks). Suivis aussi quand on est déjà sur la page.
  */
 async function applyQuery() {
@@ -36,20 +37,14 @@ async function applyQuery() {
   if (id && leases.value.some(l => l.id === id)) selectLease(id)
   const invoiceId = typeof route.query.pay === 'string' ? route.query.pay : null
   if (invoiceId && activeLease.value?.invoices?.some(i => i.id === invoiceId)) openPay('loyer', invoiceId)
-  if (route.query.sign === '1') {
-    if (activeLease.value && leasePhase(activeLease.value) === 'awaiting_tenant' && canTenantSign(activeLease.value)) leaseModal.value = 'signer-bail'
-    // Retiré de l'adresse : fermer la fenêtre puis revenir ou recharger ne la rouvre pas.
-    router.replace({ query: { ...route.query, sign: undefined }, hash: route.hash })
-  }
-  if (route.hash === `#${LEASE_ENTRY_ANCHOR}`) {
-    await nextTick()
-    document.getElementById(LEASE_ENTRY_ANCHOR)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
+  const sign = route.query.sign === '1'
+  const payEntry = route.hash === `#${LEASE_ENTRY_ANCHOR}`
+  if (sign && activeLease.value && canTenantSign(activeLease.value)) leaseModal.value = 'signer-bail'
+  if (payEntry && phase.value === 'awaiting_entry') leaseModal.value = 'payer-entree'
+  // Retirés de l'adresse : fermer la fenêtre puis revenir ou recharger ne la rouvre pas.
+  if (sign || payEntry) router.replace({ query: { ...route.query, sign: undefined }, hash: '' })
 }
-onMounted(async () => {
-  await applyQuery()
-  wallet.reload()
-})
+onMounted(applyQuery)
 watch(() => [route.query.lease, route.query.pay, route.query.sign, route.hash], applyQuery)
 onMounted(() => useLandlordBauxBadge().markAllSeen())
 
@@ -60,9 +55,6 @@ function formatDate(iso: string | null | undefined) {
   if (!iso) return ''
   return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
-function shortDate(iso: string) {
-  return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'short', year: 'numeric' })
-}
 /** `unit`/`property` sont réellement `null` sur au moins un bail réel (Lot 37) — jamais supposés présents. */
 function leaseLabel(l: { unit: { name: string } | null; property: { name: string } | null }) {
   return [l.unit?.name, l.property?.name].filter(Boolean).join(' — ') || 'Logement'
@@ -72,56 +64,12 @@ function landlordName() {
   return `${p?.first_name ?? ''} ${p?.last_name ?? ''}`.trim() || 'votre propriétaire'
 }
 
-/* ---- Compte rendu de la dernière action (modales du bail, paiement d'entrée, préavis) ---- */
+/* ---- Compte rendu de la dernière action (signature, paiement d'entrée, préavis) ---- */
 const flash = computed(() => (leaseFlash.value && leaseFlash.value.leaseId === activeLease.value?.id ? leaseFlash.value : null))
-onBeforeUnmount(() => { leaseFlash.value = null })
-
-/* ---- Caution et avance : portefeuille d'abord, Mobile Money pour le reste (#6) ---- */
-const entry = computed(() => (activeLease.value ? entryBreakdown(activeLease.value) : null))
-const graceEnd = computed(() => {
-  const s = activeLease.value?.signed_at_tenant
-  return s ? new Date(new Date(s).getTime() + 72 * 3600000).toISOString() : null
+onBeforeUnmount(() => {
+  leaseFlash.value = null
+  leaseModal.value = ''
 })
-const canBeCancelled = computed(() => (activeLease.value ? cancelUnpaidState(activeLease.value)?.allowed ?? false : false))
-/** Payé entièrement sur le portefeuille : le débit reste confirmé en ligne (avec Mobile Money, le code secret confirme). */
-const confirmingEntry = ref(false)
-/** Bail visé, figé au lancement : après rechargement, `activeLease` peut changer de phase. */
-let entryLeaseId: string | null = null
-const entryPay = reactive(useTenantPayFlow({
-  total: () => entry.value?.total ?? 0,
-  description: () => ['Caution et avance', activeLease.value?.unit?.name].filter(Boolean).join(' — '),
-  settle: async () => {
-    const lease = activeLease.value
-    const total = entry.value?.total ?? 0
-    if (!lease) throw new Error('Bail introuvable.')
-    entryLeaseId = lease.id
-    await leasesApi.payEntry(lease.id)
-    await Promise.allSettled([reloadLeases(), wallet.reload()])
-    announceEntryPaid(lease.id, total)
-  },
-  wasSettled: async () => {
-    const total = entry.value?.total ?? 0
-    await Promise.allSettled([reloadLeases(), wallet.reload()])
-    const lease = leases.value.find(l => l.id === entryLeaseId)
-    if (!lease || leasePhase(lease) === 'awaiting_entry') return false
-    announceEntryPaid(lease.id, total)
-    return true
-  },
-  failureText: "Le paiement de la caution et de l'avance a échoué."
-}))
-function announceEntryPaid(leaseId: string, total: number) {
-  confirmingEntry.value = false
-  leaseFlash.value = {
-    leaseId,
-    text: `Caution et avance payées : ${formatFcfa(total)}. Votre bail est actif.`,
-    next: { label: "Prochaine étape : l'état des lieux d'entrée", to: `/locataire/edl?lease=${leaseId}` }
-  }
-}
-function startEntryPayment() {
-  if (entryPay.needsMomo) entryPay.start()
-  else confirmingEntry.value = true
-}
-const entryMomoArrived = computed(() => entryPay.momo.step === 'done')
 
 /* ---- Tampons d'avance et prépayé (alimentés par le paiement d'entrée) ---- */
 const advanceBuffer = ref<AdvanceBufferStatus | null>(null)
@@ -147,12 +95,9 @@ async function loadBuffers() {
   }
 }
 watch(() => [activeLease.value?.id, phase.value], loadBuffers, { immediate: true })
-/** Retour de la modale « Alimenter » (montée dans la mise en page) : tampons et solde relus. */
+/** Retour de la modale « Alimenter » (montée dans la mise en page) : tampons relus. */
 watch(leaseModal, (v, old) => {
-  if (!v && old?.startsWith('alimenter')) {
-    loadBuffers()
-    wallet.reload()
-  }
+  if (!v && old?.startsWith('alimenter')) loadBuffers()
 })
 const buffers = computed(() => {
   const out: { key: string; label: string; balance: number; target: number; hint: string; modal: 'alimenter-avance' | 'alimenter-prepaye' }[] = []
@@ -160,11 +105,8 @@ const buffers = computed(() => {
   if (prepaidBuffer.value) out.push({ key: 'prepaye', label: 'Loyers payés d\'avance', balance: Number(prepaidBuffer.value.prepaid_balance), target: Number(prepaidBuffer.value.prepaid_target), hint: 'Consommés en priorité sur vos prochaines échéances.', modal: 'alimenter-prepaye' })
   return out
 })
-function pct(balance: number, target: number) {
-  return target > 0 ? `${Math.min(100, Math.round((balance / target) * 100))}%` : '0%'
-}
 
-/* ---- Prélèvement automatique ---- */
+/* ---- Paiement automatique ---- */
 const autoDebitLoading = ref(false)
 const autoDebitError = ref('')
 async function toggleAutoDebit(enabled: boolean) {
@@ -181,18 +123,27 @@ async function toggleAutoDebit(enabled: boolean) {
   }
 }
 
-/* ---- Échéancier ---- */
-const invoices = computed(() => sortInvoices(activeLease.value?.invoices).reverse())
+/* ---- Échéances ---- */
+const entry = computed(() => (activeLease.value ? entryBreakdown(activeLease.value) : null))
+const invoices = computed(() => tenantInvoices(activeLease.value?.invoices))
+const INVOICES_SHOWN = 5
+const allInvoices = ref(false)
+const shownInvoices = computed(() => (allInvoices.value ? invoices.value : invoices.value.slice(0, INVOICES_SHOWN)))
 const nextDue = computed(() => nextPayableInvoice(activeLease.value?.invoices))
+const late = computed(() => paidIn.value && phase.value !== 'terminated' && lateInvoices(activeLease.value?.invoices).length > 0)
 
 /* ---- Documents ---- */
 const docError = ref('')
+/** L'erreur s'affiche sous le bouton appuyé : le contrat et les quittances ne sont pas au même endroit. */
+const docErrorAt = ref<'contract' | 'invoices'>('contract')
 async function previewContract() {
   if (!activeLease.value) return
   const url = `/leases/${activeLease.value.id}/pdf`
+  docErrorAt.value = 'contract'
   docError.value = (await doc.open('contract', url, url)) ?? ''
 }
 async function downloadQuittance(invoiceId: string) {
+  docErrorAt.value = 'invoices'
   docError.value = (await doc.open(invoiceId, `/leases/invoice/${invoiceId}/pdf`)) ?? ''
 }
 
@@ -218,32 +169,61 @@ async function loadInventories() {
 watch(() => activeLease.value?.id, loadInventories, { immediate: true })
 
 /* Blocs secondaires du bail : un seul bandeau d'erreur pour eux (audit D7), un seul « Réessayer ». */
-const secondaryFailed = computed(() => buffersState.value === 'error' || inventoriesState.value === 'error' || wallet.state.value === 'error')
+const secondaryFailed = computed(() => buffersState.value === 'error' || inventoriesState.value === 'error')
 function retrySecondary() {
   if (buffersState.value === 'error') loadBuffers()
   if (inventoriesState.value === 'error') loadInventories()
-  if (wallet.state.value === 'error') wallet.reload()
 }
 const entryInventory = computed(() => pickInventory(inventories.value, 'entry'))
 const exitInventory = computed(() => pickInventory(inventories.value, 'exit'))
 
-/* ---- Fin de bail ---- */
+const showExit = computed(() => phase.value === 'notice' || phase.value === 'terminated' || !!exitInventory.value)
 const departure = computed(() => (activeLease.value ? noticeDepartureDate(activeLease.value) : null))
+function edlLabel(inv: InventoryDetail | null) {
+  if (!inv) return phase.value === 'terminated' ? 'Non fait' : 'Pas encore prêt'
+  if (inv.status === 'pending_signature' && !awaitingMySignature(inv, true)) return 'Chez le propriétaire'
+  return INVENTORY_STATUS_LABEL[inv.status] ?? 'Statut inconnu'
+}
 
-/**
- * Bail actif, en préavis ou terminé : le stepper n'avait plus rien à montrer
- * (tout coché) et repoussait l'échéance sous la ligne de flottaison sur mobile.
- * Une ligne le remplace ; il reste complet tant que le bail se prépare.
- */
-const progressLine = computed(() => {
-  const l = activeLease.value
-  if (!l || !paidIn.value) return ''
-  if (phase.value === 'terminated') return l.end_date ? `Bail terminé le ${formatDate(l.end_date)}.` : 'Bail terminé.'
-  const entry = l.entry_paid_at ? ` le ${formatDate(l.entry_paid_at)}` : ''
-  if (phase.value === 'notice') return `Bail signé, caution et avance payées${entry} · préavis donné${departure.value ? `, départ prévu le ${formatDate(departure.value)}` : ''}.`
-  return `Bail signé, caution et avance payées${entry} : votre bail est actif.`
+const NuxtLink = resolveComponent('NuxtLink')
+/** Pas encore préparé : une ligne sans lien, il n'y a rien à ouvrir. */
+const edlRows = computed(() => {
+  const updated = (inv: InventoryDetail) => `Mis à jour le ${formatDate(inv.updated_at)}`
+  const rows = [{ label: 'Entrée', icon: ClipboardCheck, inv: entryInventory.value, detail: entryInventory.value ? updated(entryInventory.value) : 'À la remise des clés' }]
+  if (showExit.value) rows.push({ label: 'Sortie', icon: DoorOpen, inv: exitInventory.value, detail: exitInventory.value ? updated(exitInventory.value) : departure.value ? `Avant le ${formatDate(departure.value)}` : 'À votre départ' })
+  return rows
 })
-const confirmingCancelNotice = ref(false)
+
+/* ---- Où en est le bail, et la suite ---- */
+const inventoryToSign = computed(() => (awaitingMySignature(exitInventory.value, true) ? 'exit' as const : awaitingMySignature(entryInventory.value, true) ? 'entry' as const : null))
+const view = computed(() => (activeLease.value ? tenantLeaseView(activeLease.value, { landlord: landlordName(), inventoryToSign: inventoryToSign.value }) : null))
+const edlLink = computed(() => `/locataire/edl?lease=${activeLease.value?.id}`)
+const inventoryLink = computed(() => {
+  const inv = inventoryToSign.value === 'exit' ? exitInventory.value : entryInventory.value
+  return inv ? `${edlLink.value}&inventory=${inv.id}` : edlLink.value
+})
+/** « Fin de bail » n'aide pas à préparer un bail : l'avancement s'arrête à « Bail actif ». */
+const PREPARATION_STEPS = LEASE_STEPS.slice(0, 4)
+const preparing = computed(() => ['draft', 'awaiting_tenant', 'awaiting_entry'].includes(phase.value ?? ''))
+const canWrite = computed(() => !!activeLease.value?.unit?.id && !!(activeLease.value.landlord_id ?? activeLease.value.landlord?.id) && !['cancelled_unpaid', 'withdrawn', 'draft'].includes(phase.value ?? ''))
+const SUPPORT_LINK = { path: '/contact', query: { sujet: 'Caution ou état des lieux' } }
+
+const menu = computed<ActionMenuItem[]>(() => {
+  switch (phase.value) {
+    case 'awaiting_tenant': return activeLease.value && canTenantSign(activeLease.value) ? [{ key: 'decline', label: 'Refuser le bail', icon: X, danger: true }] : []
+    case 'active': return [{ key: 'notice', label: 'Donner mon préavis', icon: LogOut }]
+    case 'notice': return [{ key: 'keep', label: 'Annuler mon préavis', icon: Undo2 }]
+    default: return []
+  }
+})
+const asking = ref<'' | 'decline' | 'keep'>('')
+function onMenu(key: string) {
+  if (key === 'notice') { leaseModal.value = 'preavis'; return }
+  declineError.value = ''
+  cancelNoticeError.value = ''
+  asking.value = key as 'decline' | 'keep'
+}
+
 const cancelNoticeLoading = ref(false)
 const cancelNoticeError = ref('')
 async function cancelNotice() {
@@ -254,7 +234,7 @@ async function cancelNotice() {
   try {
     await leasesApi.cancelNotice(lease.id)
     await reloadLeases()
-    confirmingCancelNotice.value = false
+    asking.value = ''
     leaseFlash.value = { leaseId: lease.id, text: 'Préavis annulé : votre bail se poursuit. Votre propriétaire en a reçu la notification.' }
   } catch (e) {
     cancelNoticeError.value = e instanceof ApiRequestError ? errorText(e.mapped, "Le préavis n'a pas pu être annulé.") : "Le préavis n'a pas pu être annulé."
@@ -264,7 +244,6 @@ async function cancelNotice() {
 }
 
 /* ---- Refuser un bail reçu, avant de le signer ---- */
-const confirmingDecline = ref(false)
 const declineLoading = ref(false)
 const declineError = ref('')
 async function declineLease() {
@@ -275,7 +254,7 @@ async function declineLease() {
   try {
     await leasesApi.withdraw(lease.id)
     await reloadLeases()
-    confirmingDecline.value = false
+    asking.value = ''
     leaseFlash.value = { leaseId: lease.id, text: 'Bail refusé : le propriétaire est prévenu. Vous n\'avez rien à payer.' }
   } catch (e) {
     declineError.value = e instanceof ApiRequestError ? errorText(e.mapped, "Le bail n'a pas pu être refusé.") : "Le bail n'a pas pu être refusé."
@@ -283,7 +262,7 @@ async function declineLease() {
     declineLoading.value = false
   }
 }
-watch(() => activeLease.value?.id, () => { confirmingDecline.value = false; declineError.value = '' })
+watch(() => activeLease.value?.id, () => { asking.value = ''; allInvoices.value = false; docError.value = ''; writeError.value = ''; autoDebitError.value = '' })
 
 /* ---- Écrire au propriétaire ---- */
 const writing = ref(false)
@@ -307,12 +286,9 @@ async function writeLandlord() {
 
 <template>
   <div class="animate-[im-fade_.3s_ease_backwards]">
-    <div v-if="leaseState === 'loading' || leaseState === 'idle'" class="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div class="flex flex-col gap-4.5">
-        <DataSkeletonCard :height="110" :lines="0" />
-        <DataSkeletonCard :height="220" :lines="0" />
-      </div>
-      <DataSkeletonCard :height="240" :lines="0" />
+    <div v-if="(leaseState === 'loading' || leaseState === 'idle') && !activeLease" class="flex flex-col gap-4.5">
+      <DataSkeletonCard :height="200" :lines="1" />
+      <DataSkeletonCard :height="200" :lines="1" />
     </div>
 
     <FeedbackAlertBanner v-else-if="leaseState === 'error'" tone="danger">
@@ -322,7 +298,7 @@ async function writeLandlord() {
 
     <!-- Un seul bouton (audit Airbnb, D6) : les candidatures en cours restent dans « Mes démarches ». -->
     <FeedbackEmptyState
-      v-else-if="leaseState === 'empty' || !activeLease || !phase"
+      v-else-if="leaseState === 'empty' || !activeLease || !phase || !view"
       :icon="KeyRound"
       title="Aucun bail pour l'instant"
       description="Quand un propriétaire retiendra votre candidature et vous enverra un bail, vous le lirez et le signerez ici."
@@ -331,21 +307,10 @@ async function writeLandlord() {
       suggest
     />
 
-    <template v-else>
-      <!-- Un seul bandeau pour les blocs secondaires en échec (avance, états des lieux, solde) ; « Réessayer » les relance tous. -->
-      <FeedbackPartialError v-if="secondaryFailed" class="mb-4.5" @retry="retrySecondary" />
-      <div class="mb-4.5 flex flex-wrap items-center gap-3.5">
-        <div class="grid h-[52px] w-[52px] flex-none place-items-center rounded-md bg-green-50 text-green-700"><KeyRound class="h-[22px] w-[22px]" :stroke-width="1.9" /></div>
-        <div class="min-w-0 flex-1 basis-[200px]">
-          <p class="m-0 text-[17px] font-bold tracking-[-.015em]">{{ leaseLabel(activeLease) }}</p>
-          <p class="mb-0 mt-[3px] text-[14px] text-[var(--text-muted)]">
-            Avec {{ landlordName() }} · <span class="font-mono">{{ shortDate(activeLease.start_date) }} – {{ activeLease.end_date ? shortDate(activeLease.end_date) : 'sans date de fin' }}</span>
-          </p>
-        </div>
-        <CoreBadge :tone="LEASE_PHASE_TONE[phase]">{{ TENANT_LEASE_PHASE_LABEL[phase] }}</CoreBadge>
-      </div>
-
-      <div v-if="flash" class="mb-4.5 flex items-start gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">
+    <div v-else class="flex flex-col gap-4.5">
+      <!-- Un seul bandeau pour les blocs secondaires en échec (avance, états des lieux) ; « Réessayer » les relance tous. -->
+      <FeedbackPartialError v-if="secondaryFailed" @retry="retrySecondary" />
+      <div v-if="flash" class="flex items-start gap-3 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900" role="status">
         <p class="m-0 flex-1">
           {{ flash.text }}
           <NuxtLink v-if="flash.next" :to="flash.next.to" class="ml-1 font-bold underline">{{ flash.next.label }}</NuxtLink>
@@ -353,277 +318,129 @@ async function writeLandlord() {
         <button type="button" aria-label="Masquer" class="flex-none text-green-900/70 hover:text-green-900" @click="leaseFlash = null"><X class="h-4 w-4" :stroke-width="1.9" /></button>
       </div>
 
-      <!--
-        Prochaine échéance juste sous l'en-tête, sur toute la largeur : c'est l'action du mois.
-        Elle était au 6e rang sur mobile (fin du panneau latéral, sous tout le contenu).
-      -->
-      <section
-        v-if="(phase === 'active' || phase === 'notice') && nextDue"
-        class="mb-4.5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border bg-white p-4.5"
-        :class="invoiceView(nextDue).tone === 'danger' ? 'border-danger-border' : 'border-[var(--border-subtle)]'"
-      >
-        <div class="min-w-0 flex-1">
-          <h2 class="m-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">Prochaine échéance</h2>
-          <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span class="whitespace-nowrap font-mono text-xl font-bold tracking-[-.02em] text-green-900">{{ formatFcfa(Number(nextDue.amount)) }}</span>
-            <span class="whitespace-nowrap text-[14px] text-[var(--text-muted)]">due le <span class="font-mono">{{ shortDate(nextDue.due_date) }}</span></span>
-            <CoreBadge :tone="invoiceView(nextDue).tone">{{ invoiceView(nextDue).label }}</CoreBadge>
-          </div>
-        </div>
-        <CoreButton class="w-full sm:w-auto" :tone="invoiceView(nextDue).tone === 'danger' ? 'danger' : 'primary'" @click="openPay('loyer', nextDue.id)">Payer cette échéance</CoreButton>
-      </section>
+      <DataColumns>
+        <!-- 1. Quel logement, où en est le bail, et la seule chose à faire maintenant. -->
+        <DataItemHead :title="leaseLabel(activeLease)" :subtitle="`Propriétaire : ${activeLease.landlord ? landlordName() : 'non précisé'}`" :text="view.text" :hint="view.hint" :error="writeError">
+          <template #lead><DataIconTile :icon="KeyRound" :muted="['terminated', 'cancelled_unpaid', 'withdrawn'].includes(phase)" /></template>
+          <template #badges>
+            <CoreBadge v-if="late" tone="danger">Loyer en retard</CoreBadge>
+            <CoreBadge :tone="LEASE_PHASE_TONE[phase]">{{ TENANT_LEASE_PHASE_LABEL[phase] }}</CoreBadge>
+          </template>
+          <DataSteps v-if="preparing" class="mt-5" :steps="PREPARATION_STEPS" :current="leaseStepIndex(phase)" />
+          <template v-if="view.action || canWrite || menu.length" #actions>
+            <CoreButton v-if="view.action === 'sign'" class="max-sm:flex-1" @click="leaseModal = 'signer-bail'">Lire et signer</CoreButton>
+            <CoreButton v-else-if="view.action === 'pay-entry'" class="max-sm:flex-1" @click="leaseModal = 'payer-entree'">Payer {{ formatFcfaShort(entry?.total ?? 0) }}</CoreButton>
+            <CoreButton v-else-if="view.action === 'pay-rent' && nextDue" class="max-sm:flex-1" @click="openPay('loyer', nextDue.id)">Payer {{ formatFcfaShort(Number(nextDue.amount)) }}</CoreButton>
+            <CoreButton v-else-if="view.action === 'sign-inventory'" class="max-sm:flex-1" @click="navigateTo(inventoryLink)">Lire et signer</CoreButton>
+            <CoreButton v-else-if="view.action === 'support'" class="max-sm:flex-1" @click="navigateTo(SUPPORT_LINK)">Contacter le support</CoreButton>
+            <CoreButton v-else-if="view.action === 'search'" class="max-sm:flex-1" @click="navigateTo('/recherche')">Chercher un logement</CoreButton>
+            <CoreButton v-if="canWrite" tone="secondary" class="inline-flex items-center gap-1.5" :disabled="writing" aria-label="Écrire au propriétaire" @click="writeLandlord"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /><span :class="view.action ? 'max-sm:hidden' : ''">Écrire</span></CoreButton>
+            <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="onMenu" />
+          </template>
+        </DataItemHead>
 
-      <div class="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <!-- Contenu -->
-        <div class="flex min-w-0 flex-col gap-4.5">
-          <!-- Parcours terminé (actif, préavis, terminé) : une ligne au lieu du stepper tout coché. -->
-          <p v-if="paidIn" class="m-0 flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-white px-4 py-3 text-[14px] leading-[1.5] text-[var(--text-secondary)]">
-            <CircleCheck class="mt-px h-4 w-4 flex-none text-green-600" :stroke-width="1.9" aria-hidden="true" />
-            <span class="min-w-0">{{ progressLine }}</span>
-          </p>
-          <section v-else class="rounded-card bg-white shadow-soft p-5.5">
-            <h2 class="mb-4 mt-0 text-[16px] font-bold">Avancement</h2>
-            <div v-if="phase !== 'cancelled_unpaid' && phase !== 'withdrawn'" class="overflow-x-auto pb-1">
-              <FeedbackStepper :steps="LEASE_STEPS" :current="leaseStepIndex(phase)" class="min-w-[520px]" />
-            </div>
-            <p v-if="phase === 'draft'" class="mb-0 mt-4 text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ landlordName() }} prépare ce bail. Vous pourrez le lire et le signer dès qu'il vous l'aura envoyé.</p>
-            <p v-else-if="phase === 'withdrawn'" class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">Ce bail a été annulé avant votre signature. Vous n'avez rien à payer.</p>
-            <p v-else-if="phase === 'cancelled_unpaid'" class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">Ce bail a été annulé par le propriétaire : la caution et l'avance n'ont pas été payées dans les 72 heures suivant votre signature.</p>
-            <p v-else-if="phase === 'inconsistent'" class="mb-0 mt-4 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">
-              Ce bail est dans un état incohérent (caution et avance payées mais bail non actif). Signalez-le au support pour qu'il soit rétabli.
-            </p>
-          </section>
-
-          <section class="rounded-card bg-white shadow-soft p-5.5">
-            <h2 class="mb-4 mt-0 text-[16px] font-bold">Où est mon argent</h2>
-            <div class="grid grid-cols-2 gap-3">
-              <div class="rounded-2xl bg-tile-sand p-4">
-                <p class="m-0 truncate font-mono text-xl font-extrabold tracking-[-.02em] text-[var(--text-primary)]">{{ formatFcfaShort(Number(activeLease.signed_rent)) }}</p>
-                <p class="mb-0 mt-1.5 text-[13px] text-tile-sand-ink">{{ RENT_LABEL[activeLease.billing_frequency ?? 'monthly'] }}</p>
+        <!-- 2. Les échéances : ce qui reste à payer en tête, les quittances ensuite. -->
+        <section v-if="invoices.length" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+          <h2 class="m-0 text-[18px] font-bold">Échéances</h2>
+          <ul class="m-0 mt-1.5 list-none p-0">
+            <li v-for="inv in shownInvoices" :key="inv.id" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0 last:pb-0">
+              <div class="min-w-0 flex-1">
+                <p class="m-0 text-[15px] font-bold">{{ formatDate(inv.due_date) }}</p>
+                <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ formatFcfa(Number(inv.amount)) }}</p>
               </div>
-              <div class="rounded-2xl bg-tile-clay p-4">
-                <p class="m-0 truncate font-mono text-xl font-extrabold tracking-[-.02em] text-tile-clay-ink">{{ formatFcfaShort(Number(activeLease.deposit_amount)) }}</p>
-                <p class="mb-0 mt-1.5 text-[13px] text-tile-clay-ink">{{ paidIn ? 'Caution gardée par Ekaaro' : 'Caution prévue' }}</p>
-              </div>
-            </div>
-            <p class="mb-0 mt-3 text-[13px] leading-[1.55] text-[var(--text-faint)]">
-              La caution est versée à Ekaaro, pas au propriétaire : ni lui ni vous ne pouvez y toucher pendant le bail. Sa restitution en fin de bail n'est pas encore gérée dans l'application.
-            </p>
-
-            <div v-if="buffersState === 'loading'" class="mt-4"><DataSkeletonCard :height="90" :lines="0" /></div>
-            <p v-else-if="buffersState === 'error'" class="mb-0 mt-4 text-[15px] text-[var(--text-muted)]">Avance et loyers payés d'avance : pas disponibles pour le moment.</p>
-            <template v-else-if="buffersState === 'ready'">
-              <div v-for="b in buffers" :key="b.key" class="mt-3.5 border-t border-sand-200 pt-3.5">
-                <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <p class="m-0 text-[15px] font-bold">{{ b.label }}</p>
-                  <p class="m-0 font-mono text-[14px] font-bold">{{ formatFcfaShort(b.balance) }} / {{ formatFcfaShort(b.target) }}</p>
-                </div>
-                <div class="mt-2 h-2 overflow-hidden rounded-pill bg-sand-200">
-                  <div class="h-full rounded-pill bg-green-600" :style="{ width: pct(b.balance, b.target) }" />
-                </div>
-                <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <p class="m-0 text-[13px] text-[var(--text-faint)]">{{ b.hint }}<template v-if="b.target > b.balance"> Il manque <span class="font-mono">{{ formatFcfa(b.target - b.balance) }}</span>.</template></p>
-                  <CoreButton v-if="b.target > b.balance" size="sm" tone="secondary" @click="leaseModal = b.modal">Alimenter</CoreButton>
-                </div>
-              </div>
-            </template>
-
-            <div v-if="phase === 'active' || phase === 'notice'" class="mt-4 border-t border-sand-200 pt-4">
-              <FormsToggle
-                :class="autoDebitLoading ? 'pointer-events-none opacity-60' : ''"
-                :model-value="activeLease.auto_debit_enabled"
-                label="Prélèvement automatique"
-                hint="Le loyer est prélevé sur votre solde à chaque échéance"
-                @update:model-value="toggleAutoDebit"
-              />
-              <p v-if="autoDebitError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ autoDebitError }}</p>
-            </div>
-          </section>
-
-          <section class="rounded-card bg-white shadow-soft p-5.5">
-            <h2 class="mb-2 mt-0 text-[16px] font-bold">Échéancier</h2>
-            <p v-if="!invoices.length" class="mb-0 mt-2 text-[14px] text-[var(--text-muted)]">
-              {{ paidIn ? 'Aucune échéance pour l\'instant : la première est émise à la date de début du bail.' : 'Les échéances apparaîtront une fois le bail actif.' }}
-            </p>
-            <div v-for="inv in invoices" :key="inv.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-sand-200 py-3 last:border-b-0">
-              <div class="min-w-0 flex-1 basis-[200px]">
-                <p class="m-0 text-[15px] font-bold">Échéance du <span class="font-mono font-semibold">{{ shortDate(inv.due_date) }}</span></p>
-                <p class="mb-0 mt-0.5 font-mono text-[13px] text-[var(--text-faint)]">{{ formatFcfa(Number(inv.amount)) }}</p>
-              </div>
+              <button v-if="invoiceView(inv).payable" type="button" class="min-h-11 px-2 text-[14px] font-bold text-green-700" :aria-label="`Payer l'échéance du ${formatDate(inv.due_date)}`" @click="openPay('loyer', inv.id)">Payer</button>
+              <button v-else-if="inv.status === 'paid'" type="button" class="min-h-11 whitespace-nowrap px-2 text-[14px] font-bold text-green-700 disabled:opacity-60" :disabled="doc.loadingKey.value === inv.id" @click="downloadQuittance(inv.id)">{{ doc.loadingKey.value === inv.id ? 'Ouverture…' : 'Quittance' }}</button>
               <CoreBadge :tone="invoiceView(inv).tone">{{ invoiceView(inv).label }}</CoreBadge>
-              <!-- Rouge seulement pour une échéance en retard ; à payer mais pas encore échue : bouton neutre. -->
-              <CoreButton v-if="invoiceView(inv).payable" size="sm" :tone="invoiceView(inv).tone === 'danger' ? 'danger' : 'secondary'" @click="openPay('loyer', inv.id)">Payer</CoreButton>
-              <CoreButton v-else-if="inv.status === 'paid'" size="sm" tone="ghost" :disabled="doc.loadingKey.value === inv.id" @click="downloadQuittance(inv.id)">{{ doc.loadingKey.value === inv.id ? '…' : 'Quittance' }}</CoreButton>
+            </li>
+          </ul>
+          <button v-if="invoices.length > INVOICES_SHOWN" type="button" class="mt-2 min-h-11 text-[14px] font-bold text-green-700" @click="allInvoices = !allInvoices">{{ allInvoices ? 'Voir moins' : `Voir les ${invoices.length} échéances` }}</button>
+          <p v-if="docError && docErrorAt === 'invoices'" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg" role="alert">{{ docError }}</p>
+        </section>
+
+        <!-- 3. Comment le loyer se paie : automatiquement ou non, et ce qui est mis de côté. -->
+        <section v-if="phase === 'active' || phase === 'notice'" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+          <h2 class="m-0 mb-3.5 text-[18px] font-bold">Paiement du loyer</h2>
+          <FormsToggle
+            :class="autoDebitLoading ? 'pointer-events-none opacity-60' : ''"
+            :model-value="activeLease.auto_debit_enabled"
+            label="Paiement automatique"
+            hint="Le loyer est pris sur votre solde à chaque échéance"
+            @update:model-value="toggleAutoDebit"
+          />
+          <p v-if="autoDebitError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg" role="alert">{{ autoDebitError }}</p>
+          <DataSkeletonCard v-if="buffersState === 'loading'" class="mt-3.5" :height="56" :lines="0" />
+          <div v-for="b in buffers" :key="b.key" class="mt-3.5 flex items-center gap-3 border-t border-sand-200 pt-3.5">
+            <div class="min-w-0 flex-1">
+              <p class="m-0 text-[15px] font-bold">{{ b.label }}<span class="font-normal text-[var(--text-muted)]"> · {{ b.balance >= b.target ? formatFcfaShort(b.balance) : `${formatFcfaShort(b.balance)} sur ${formatFcfaShort(b.target)}` }}</span></p>
+              <p class="mb-0 mt-[3px] text-[14px] text-[var(--text-muted)]">{{ b.hint }}</p>
             </div>
+            <button v-if="b.target > b.balance" type="button" class="min-h-11 flex-none px-2 text-[14px] font-bold text-green-700" @click="leaseModal = b.modal">Alimenter</button>
+          </div>
+        </section>
+
+        <template #side>
+          <!-- 4. Les conditions et le contrat. -->
+          <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <h2 class="m-0 mb-2.5 text-[18px] font-bold">Conditions</h2>
+            <DataMoneyLine :label="RENT_LABEL[activeLease.billing_frequency ?? 'monthly']" :value="formatFcfa(Number(activeLease.signed_rent))" />
+            <DataMoneyLine label="Caution, gardée par Ekaaro" :value="formatFcfa(entry?.deposit ?? 0)" />
+            <DataMoneyLine v-if="entry?.advance" label="Avance sur loyer" :value="formatFcfa(entry.advance)" />
+            <DataMoneyLine v-if="entry?.prepaid" label="Loyers payés d'avance" :value="formatFcfa(entry.prepaid)" />
+            <DataMoneyLine v-if="activeLease.entry_paid_at || preparing" :label="activeLease.entry_paid_at ? `Payé à l'entrée, le ${formatDate(activeLease.entry_paid_at)}` : 'À payer à l\'entrée'" :value="formatFcfa(entry?.total ?? 0)" total />
+            <p class="mb-0 mt-3.5 text-[15px] text-[var(--text-secondary)]">
+              <template v-if="activeLease.end_date">Du {{ formatDate(activeLease.start_date) }} au {{ formatDate(activeLease.end_date) }}</template><template v-else>À partir du {{ formatDate(activeLease.start_date) }}, sans date de fin</template> · préavis : {{ activeLease.notice_period ?? 3 }} mois
+            </p>
+            <button v-if="phase !== 'draft'" type="button" class="mt-3.5 flex min-h-14 w-full items-center gap-3 border-t border-sand-200 pt-3.5 text-left disabled:opacity-60" :disabled="doc.loadingKey.value === 'contract'" @click="previewContract">
+              <FileText class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
+              <span class="min-w-0 flex-1 text-[15px] font-bold">Contrat de bail</span>
+              <span class="text-[14px] font-bold text-green-700">{{ doc.loadingKey.value === 'contract' ? 'Ouverture…' : 'Ouvrir' }}</span>
+            </button>
+            <p v-if="docError && docErrorAt === 'contract'" class="mb-0 mt-1 text-[14px] font-semibold text-danger-fg" role="alert">{{ docError }}</p>
           </section>
 
-          <section class="rounded-card bg-white shadow-soft p-5.5">
-            <h2 class="mb-2 mt-0 text-[16px] font-bold">Documents</h2>
-            <div class="flex items-center gap-3 border-b border-sand-200 py-3">
-              <div class="grid h-9 w-9 flex-none place-items-center rounded-md bg-sand-200 text-[var(--text-secondary)]"><FileText class="h-4 w-4" :stroke-width="1.9" /></div>
-              <div class="min-w-0 flex-1">
-                <p class="m-0 text-[15px] font-bold">Contrat de bail</p>
-                <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">PDF · {{ activeLease.unit?.name ?? 'Logement' }}</p>
-              </div>
-              <CoreButton size="sm" tone="secondary" :disabled="doc.loadingKey.value === 'contract'" @click="previewContract">{{ doc.loadingKey.value === 'contract' ? 'Génération…' : 'Ouvrir' }}</CoreButton>
-            </div>
-            <div class="flex items-center gap-3 py-3">
-              <div class="grid h-9 w-9 flex-none place-items-center rounded-md bg-sand-200 text-[var(--text-secondary)]"><ClipboardCheck class="h-4 w-4" :stroke-width="1.9" /></div>
-              <div class="min-w-0 flex-1">
-                <p class="m-0 text-[15px] font-bold">États des lieux</p>
-                <p v-if="inventoriesState === 'loading'" class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">Chargement…</p>
-                <p v-else-if="inventoriesState === 'error'" class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">Pas disponibles pour le moment.</p>
-                <p v-else class="mb-0 mt-0.5 text-[13px] text-[var(--text-faint)]">
-                  Entrée : {{ entryInventory ? INVENTORY_STATUS_LABEL[entryInventory.status] : 'pas encore préparé' }}<template v-if="exitInventory"> · Sortie : {{ INVENTORY_STATUS_LABEL[exitInventory.status] }}</template>
-                </p>
-              </div>
-              <CoreBadge v-if="entryInventory?.status === 'pending_signature' && !entryInventory.tenant_signature" :tone="INVENTORY_STATUS_TONE.pending_signature">À signer</CoreBadge>
-              <NuxtLink :to="`/locataire/edl?lease=${activeLease.id}`" class="rounded-pill border border-[var(--border-default)] bg-white px-4 py-[9px] text-[14px] font-bold text-sand-900">Voir</NuxtLink>
-            </div>
-            <p v-if="docError" class="mb-0 mt-1 text-[14px] font-semibold text-danger-fg">{{ docError }}</p>
+          <!-- 5. Les états des lieux, une fois le bail signé des deux côtés. -->
+          <section v-if="!['draft', 'awaiting_tenant', 'cancelled_unpaid', 'withdrawn'].includes(phase) && inventoriesState === 'ready'" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <h2 class="m-0 text-[18px] font-bold">États des lieux</h2>
+            <component
+              :is="row.inv ? NuxtLink : 'div'"
+              v-for="(row, i) in edlRows"
+              :key="row.label"
+              v-bind="row.inv ? { to: `${edlLink}&inventory=${row.inv.id}` } : {}"
+              class="flex min-h-14 items-center gap-3 py-2.5 text-inherit no-underline"
+              :class="i ? 'border-t border-sand-200' : 'mt-1.5'"
+            >
+              <component :is="row.icon" class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
+              <span class="min-w-0 flex-1">
+                <span class="block text-[15px] font-bold">{{ row.label }}</span>
+                <span class="block text-[14px] text-[var(--text-muted)]">{{ row.detail }}</span>
+              </span>
+              <CoreBadge :tone="row.inv?.status === 'signed' ? 'ok' : row.inv ? 'warn' : 'neutral'">{{ edlLabel(row.inv) }}</CoreBadge>
+            </component>
           </section>
-        </div>
+        </template>
+      </DataColumns>
+    </div>
 
-        <!-- Panneau d'actions : l'étape en cours, puis la fin de bail et le contact. -->
-        <!-- Bail à signer : sur téléphone, la signature passe avant le reste de la page. -->
-        <aside :class="phase === 'awaiting_tenant' ? 'max-lg:order-first' : ''" class="flex flex-col gap-4.5 lg:sticky lg:top-[94px] lg:self-start">
-          <section v-if="phase === 'awaiting_tenant'" class="rounded-card bg-white shadow-soft p-5.5">
-            <h2 class="m-0 text-[16px] font-bold">Votre signature</h2>
-            <template v-if="canTenantSign(activeLease)">
-              <p class="mb-4 mt-1.5 text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ landlordName() }} a signé. Lisez le contrat et signez-le à votre tour.</p>
-              <CoreButton full-width @click="leaseModal = 'signer-bail'">Lire et signer</CoreButton>
-              <div class="mt-2.5 text-center">
-                <CoreInlineConfirm
-                  v-if="confirmingDecline"
-                  tone="danger"
-                  :message="`Refuser ce bail ? Vous ne pourrez plus le signer et ${landlordName()} en sera prévenu. Vous n'avez rien à payer.`"
-                  confirm-label="Refuser le bail"
-                  cancel-label="Garder"
-                  :loading="declineLoading"
-                  @confirm="declineLease"
-                  @cancel="confirmingDecline = false"
-                />
-                <button v-else type="button" class="inline-flex min-h-11 items-center text-[15px] font-bold text-danger-fg" @click="confirmingDecline = true">Refuser ce bail</button>
-                <p v-if="declineError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg" role="alert">{{ declineError }}</p>
-              </div>
-            </template>
-            <p v-else class="mb-0 mt-1.5 text-[15px] leading-[1.55] text-[var(--text-muted)]">Votre signature est enregistrée.</p>
-          </section>
-
-          <section v-else-if="phase === 'awaiting_entry' && entry" :id="LEASE_ENTRY_ANCHOR" class="scroll-mt-28 rounded-2xl border border-[var(--border-escrow)] bg-white p-5.5">
-            <h2 class="m-0 text-[16px] font-bold">Caution et avance</h2>
-            <p class="mb-0 mt-1.5 text-[15px] leading-[1.55] text-[var(--text-muted)]">Dernière étape : le bail devient actif dès ce paiement.</p>
-            <div class="mt-3.5 rounded-md border border-[var(--border-subtle)] px-4 py-3">
-              <DataMoneyLine label="Caution" :value="formatFcfa(entry.deposit)" />
-              <DataMoneyLine v-if="entry.advance" label="Avance sur loyer" :value="formatFcfa(entry.advance)" />
-              <DataMoneyLine v-if="entry.prepaid" label="Loyers payés d'avance" :value="formatFcfa(entry.prepaid)" />
-              <DataMoneyLine label="Total" :value="formatFcfa(entry.total)" total />
-            </div>
-            <template v-if="entryPay.step === 'form'">
-              <p v-if="wallet.state.value === 'error'" class="mb-0 mt-2.5 text-[14px] text-[var(--text-muted)]">Solde indisponible pour le moment.</p>
-              <WalletInconsistencyNote compact />
-              <template v-if="entryPay.walletReady">
-                <p v-if="!entryPay.needsMomo" class="mb-0 mt-3 text-[15px] leading-[1.55] text-[var(--text-muted)]">
-                  Pris sur votre portefeuille Ekaaro : il vous restera <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(wallet.spendable.value - entry.total) }}</span>.
-                </p>
-                <template v-else>
-                  <p v-if="entryPay.split.fromWallet > 0" class="mb-0 mt-3 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5 text-[15px] leading-[1.5] text-info-fg-deep">
-                    <span class="font-mono font-bold">{{ formatFcfa(entryPay.split.fromWallet) }}</span> déjà sur votre portefeuille Ekaaro sont utilisés. Reste à payer : <span class="font-mono font-bold">{{ formatFcfa(entryPay.split.toCharge) }}</span>.
-                  </p>
-                  <WalletMomoPicker
-                    v-model:gateway-id="entryPay.momo.selectedGatewayId"
-                    v-model:phone="entryPay.momo.phone"
-                    class="mt-4"
-                    :gateways="entryPay.momo.gateways"
-                    :state="entryPay.momo.gatewaysState"
-                    :needs-phone="entryPay.momo.needsPhone"
-                    @reload="entryPay.momo.loadGateways()"
-                  />
-                  <p v-if="entryPay.split.leftOver > 0" class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]">Le minimum Mobile Money est de 500 FCFA : les <span class="font-mono">{{ formatFcfa(entryPay.split.leftOver) }}</span> en plus restent sur votre portefeuille.</p>
-                  <p v-if="entryPay.shownMomoError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ entryPay.shownMomoError }}</p>
-                </template>
-              </template>
-              <p v-if="graceEnd" class="mb-0 mt-3 text-[14px] leading-[1.5]" :class="canBeCancelled ? 'font-semibold text-danger-fg' : 'text-[var(--text-muted)]'">
-                {{ canBeCancelled ? `Le délai de 72 h est passé : ${landlordName()} peut désormais annuler ce bail.` : `Payez avant le ${formatDate(graceEnd)} à ${new Date(graceEnd).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} : passé ce délai, le propriétaire pourra annuler le bail.` }}
-              </p>
-              <CoreInlineConfirm
-                v-if="confirmingEntry"
-                class="mt-3.5"
-                :message="`Payer ${formatFcfa(entry.total)} avec votre portefeuille Ekaaro ?`"
-                confirm-label="Payer"
-                :loading="entryPay.step !== 'form'"
-                @confirm="entryPay.start()"
-                @cancel="confirmingEntry = false"
-              />
-              <CoreButton v-else class="mt-3.5" full-width :disabled="!entryPay.canPay" @click="startEntryPayment">
-                {{ entryPay.ctaLabel }}
-              </CoreButton>
-            </template>
-
-            <template v-else-if="entryPay.step === 'momo'">
-              <WalletMomoWaiting
-                class="mt-4"
-                :step="entryPay.momo.step"
-                :result="entryPay.momo.result"
-                :amount="entryPay.momo.amount"
-                :error-message="entryPay.momo.errorMessage"
-                :popup-blocked="entryPay.momo.popupBlocked"
-                :checking="entryPay.momo.checking"
-                @check-again="entryPay.checkAgain()"
-              />
-              <CoreButton v-if="entryPay.momo.step === 'error'" class="mt-3.5" tone="secondary" full-width @click="entryPay.backToForm()">Choisir à nouveau</CoreButton>
-            </template>
-
-            <div v-else-if="entryPay.step === 'settling'" class="mt-4 py-1 text-center">
-              <div class="mx-auto h-12 w-12 animate-[im-spin_.9s_linear_infinite] rounded-pill border-[3px] border-green-100" style="border-top-color: var(--color-green-600)" />
-              <p class="mb-0 mt-3 text-[16px] font-bold">{{ entryMomoArrived ? 'Paiement reçu, activation du bail…' : 'Paiement en cours…' }}</p>
-            </div>
-
-            <div v-else-if="entryPay.step === 'settle-failed'" class="mt-4">
-              <p v-if="entryMomoArrived" class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">Votre paiement Mobile Money est bien arrivé sur votre portefeuille Ekaaro. Ne repayez pas : appuyez sur «&nbsp;Réessayer&nbsp;», l'argent déjà reçu servira.</p>
-              <p class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ entryPay.error }}</p>
-              <CoreButton class="mt-3.5" full-width @click="entryPay.settleNow()">Réessayer</CoreButton>
-            </div>
-          </section>
-
-          <!-- « Prochaine échéance » : remontée sous l'en-tête, voir plus haut. -->
-
-          <section v-if="phase === 'active' || phase === 'notice'" class="rounded-card bg-white shadow-soft p-5.5">
-            <h2 class="m-0 text-[16px] font-bold">Fin de bail</h2>
-            <template v-if="phase === 'active'">
-              <p class="mb-3.5 mt-1.5 text-[14px] leading-[1.55] text-[var(--text-muted)]">
-                Préavis prévu au bail : <strong>{{ activeLease.notice_period ?? 3 }} mois</strong>. Le donner ne met pas fin au bail immédiatement.
-              </p>
-              <CoreButton size="sm" tone="secondary" @click="leaseModal = 'preavis'">Donner mon préavis</CoreButton>
-            </template>
-            <template v-else>
-              <p class="mb-3.5 mt-1.5 text-[14px] leading-[1.55] text-[var(--text-muted)]">
-                Préavis donné le {{ formatDate(activeLease.renewal_intent_date) }} : départ prévu le <strong>{{ formatDate(departure) }}</strong>. Les loyers restent dus jusque-là ; convenez de l'état des lieux de sortie avec {{ landlordName() }}.
-              </p>
-              <CoreInlineConfirm
-                v-if="confirmingCancelNotice"
-                :message="`Annuler votre préavis ? Le bail se poursuit sans date de départ et ${landlordName()} en reçoit la notification.`"
-                confirm-label="Annuler le préavis"
-                cancel-label="Garder"
-                :loading="cancelNoticeLoading"
-                @confirm="cancelNotice"
-                @cancel="confirmingCancelNotice = false"
-              />
-              <CoreButton v-else size="sm" tone="secondary" @click="confirmingCancelNotice = true">Annuler mon préavis</CoreButton>
-              <p v-if="cancelNoticeError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ cancelNoticeError }}</p>
-            </template>
-          </section>
-
-          <section v-if="phase !== 'cancelled_unpaid' && phase !== 'withdrawn' && phase !== 'draft'" class="rounded-card bg-white shadow-soft p-5.5">
-            <h2 class="m-0 text-[16px] font-bold">{{ landlordName() }}</h2>
-            <p class="mb-3.5 mt-1 text-[13px] text-[var(--text-faint)]">Propriétaire</p>
-            <CoreButton size="sm" tone="secondary" :disabled="writing || !activeLease.unit?.id" @click="writeLandlord">
-              <span class="inline-flex items-center gap-1.5"><MessageSquare class="h-4 w-4" :stroke-width="1.9" />{{ writing ? 'Ouverture…' : 'Écrire au propriétaire' }}</span>
-            </CoreButton>
-            <p v-if="writeError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ writeError }}</p>
-          </section>
-        </aside>
-      </div>
-    </template>
+    <TenantEntryPayModal v-if="leaseModal === 'payer-entree' && activeLease" :lease="activeLease" @close="leaseModal = ''" />
+    <CoreConfirmModal
+      v-if="asking === 'decline'"
+      title="Refuser ce bail ?"
+      :text="`Vous ne pourrez plus le signer et ${landlordName()} en sera prévenu. Vous n'avez rien à payer.`"
+      confirm="Refuser le bail"
+      :busy="declineLoading"
+      :error="declineError"
+      @close="asking = ''"
+      @confirm="declineLease"
+    />
+    <CoreConfirmModal
+      v-if="asking === 'keep'"
+      title="Annuler votre préavis ?"
+      :text="`Le bail se poursuit sans date de départ et ${landlordName()} en reçoit la notification.`"
+      confirm="Annuler le préavis"
+      :busy="cancelNoticeLoading"
+      :error="cancelNoticeError"
+      @close="asking = ''"
+      @confirm="cancelNotice"
+    />
   </div>
 </template>

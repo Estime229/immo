@@ -126,7 +126,7 @@ async function writeTenant() {
 </script>
 
 <template>
-  <div class="max-w-[760px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <NuxtLink to="/pro/signalements" class="mb-2 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700">
       <ArrowLeft class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /> Signalements
     </NuxtLink>
@@ -143,31 +143,35 @@ async function writeTenant() {
     <template v-else>
       <p v-if="flash" class="mb-4.5 mt-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900" role="status">{{ flash }}</p>
 
-      <SignalsSummary :signal="signal" side="landlord">
-        <template #actions>
-          <div class="flex items-center gap-2">
-            <CoreButton v-if="main" class="max-sm:flex-1" :disabled="busy" @click="run(main)">{{ main.label }}</CoreButton>
-            <CoreButton tone="secondary" class="inline-flex items-center gap-1.5" :disabled="busy" aria-label="Écrire au locataire" @click="writeTenant"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /><span>Écrire<span class="max-sm:hidden"> au locataire</span></span></CoreButton>
-            <CoreActionMenu v-if="active" class="sm:ml-auto" :items="menu" label="Autres actions" @select="onMenu" />
-          </div>
-          <p v-if="error && !modalKind" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ error }}</p>
+      <DataColumns>
+        <SignalsSummary :signal="signal" side="landlord">
+          <template #actions>
+            <div class="flex items-center gap-2">
+              <CoreButton v-if="main" class="max-sm:flex-1" :disabled="busy" @click="run(main)">{{ main.label }}</CoreButton>
+              <CoreButton tone="secondary" class="inline-flex items-center gap-1.5" :disabled="busy" aria-label="Écrire au locataire" @click="writeTenant"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /><span>Écrire<span class="max-sm:hidden"> au locataire</span></span></CoreButton>
+              <CoreActionMenu v-if="active" class="sm:ml-auto" :items="menu" label="Autres actions" @select="onMenu" />
+            </div>
+            <p v-if="error && !modalKind" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ error }}</p>
+          </template>
+        </SignalsSummary>
+
+        <template #side>
+          <!-- Qui intervient : la demande déjà partie, sinon de quoi en faire une. -->
+          <section v-if="ongoing || signal.assigned_to || request" class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <div class="min-w-0 flex-[1_1_220px]">
+              <h3 class="m-0 text-[16px] font-bold">Intervenant</h3>
+              <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)] [overflow-wrap:anywhere]">{{ signal.assigned_to || (request ? 'Demande envoyée' : 'Personne pour l\'instant') }}</p>
+            </div>
+            <NuxtLink v-if="request" :to="`/pro/artisans?request=${request.id}`" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700"><Wrench class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Voir l'intervention</NuxtLink>
+            <button v-else-if="ongoing" type="button" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700" @click="callArtisan"><CoreLockIcon v-if="!canAct" /><Wrench v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Demander un artisan</button>
+          </section>
+
+          <section v-if="signal.resolution_notes" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <h3 class="m-0 text-[16px] font-bold">Votre note au locataire</h3>
+            <p class="mb-0 mt-1 whitespace-pre-line text-[15px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ signal.resolution_notes }}</p>
+          </section>
         </template>
-      </SignalsSummary>
-
-      <!-- Qui intervient : la demande déjà partie, sinon de quoi en faire une. -->
-      <section v-if="ongoing || signal.assigned_to || request" class="mt-4.5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <div class="min-w-0 flex-[1_1_220px]">
-          <h3 class="m-0 text-[16px] font-bold">Intervenant</h3>
-          <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)] [overflow-wrap:anywhere]">{{ signal.assigned_to || (request ? 'Demande envoyée' : 'Personne pour l\'instant') }}</p>
-        </div>
-        <NuxtLink v-if="request" :to="`/pro/artisans?request=${request.id}`" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700"><Wrench class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Voir l'intervention</NuxtLink>
-        <button v-else-if="ongoing" type="button" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700" @click="callArtisan"><CoreLockIcon v-if="!canAct" /><Wrench v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Demander un artisan</button>
-      </section>
-
-      <section v-if="signal.resolution_notes" class="mt-4.5 rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <h3 class="m-0 text-[16px] font-bold">Votre note au locataire</h3>
-        <p class="mb-0 mt-1 whitespace-pre-line text-[15px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ signal.resolution_notes }}</p>
-      </section>
+      </DataColumns>
 
       <ProSignalActionModal v-if="modalKind" :kind="modalKind" :signal="signal" :busy="busy" :error="error" @close="modalKind = ''" @submit="save" />
     </template>

@@ -125,7 +125,7 @@ const identitySubtitle = computed(() => {
         </div>
       </header>
 
-      <div class="lg:max-w-[1240px] lg:px-8">
+      <div class="lg:max-w-[1720px] lg:px-8">
       <!-- Sur grand écran, ces rubriques sont dans la barre latérale. -->
       <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" class="lg:hidden" :items="subTabs" :label="currentGroup.label" />
 

@@ -45,7 +45,7 @@ const rows = computed(() => [...block.items.value]
 </script>
 
 <template>
-  <div class="max-w-[920px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <div v-if="block.state.value === 'success'" class="mb-4.5 flex flex-wrap items-center justify-between gap-3">
       <p class="m-0 min-w-0 flex-1 basis-[280px] text-[15px] text-[var(--text-muted)]">Dites ce que vous cherchez : les propriétaires vous proposent un logement.</p>
       <CoreButton class="inline-flex items-center gap-1.5" @click="showCreate = true"><Plus class="h-4 w-4" :stroke-width="2.2" aria-hidden="true" />Publier une demande</CoreButton>

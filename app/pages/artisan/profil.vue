@@ -160,7 +160,7 @@ async function removePhoto(mediaId: string) {
       <FormsSegmentedControl :options="TAB_OPTIONS" :model-value="tab" size="sm" @update:model-value="pickTab" />
     </div>
 
-    <div v-if="artisan.state.value === 'idle' || artisan.state.value === 'loading'" class="flex max-w-[680px] flex-col gap-4.5">
+    <div v-if="artisan.state.value === 'idle' || artisan.state.value === 'loading'" class="flex flex-col gap-4.5">
       <DataSkeletonCard :height="120" :lines="0" />
       <DataSkeletonCard :height="260" :lines="0" />
     </div>
@@ -170,7 +170,7 @@ async function removePhoto(mediaId: string) {
     </FeedbackAlertBanner>
 
     <!-- Informations : résumé à gauche (fixe sur grand écran), formulaires à droite -->
-    <div v-else-if="tab === 'infos'" class="grid max-w-[680px] grid-cols-1 items-start gap-4.5 xl:max-w-[1100px] xl:grid-cols-[320px_minmax(0,1fr)]">
+    <div v-else-if="tab === 'infos'" class="grid grid-cols-1 items-start gap-4.5 xl:grid-cols-[320px_minmax(0,1fr)]">
       <section class="rounded-card bg-white shadow-soft p-5.5 xl:sticky xl:top-[94px]">
         <div class="flex flex-col items-center text-center">
           <div class="relative">

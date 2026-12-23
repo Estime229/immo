@@ -21,7 +21,7 @@ const ready = computed(() => props.state === 'success')
 </script>
 
 <template>
-  <div class="max-w-[920px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <div v-if="ready || $slots.action" class="mb-4.5 flex flex-wrap items-center justify-between gap-3">
       <FormsSegmentedControl v-if="ready" :model-value="tab" :options="options" size="sm" class="max-sm:[&>button]:px-3" @update:model-value="v => $emit('update:tab', v as T)" />
       <slot name="action" />

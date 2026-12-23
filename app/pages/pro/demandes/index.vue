@@ -113,7 +113,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="max-w-[920px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <div class="mb-4 flex flex-wrap items-center gap-2.5">
       <FormsSegmentedControl :options="FREQUENCIES" :model-value="criteria.frequency" size="sm" @update:model-value="v => setFilters({ frequency: v })" />
       <select :value="criteria.city" aria-label="Ville" class="h-11 max-w-full rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[16px] font-semibold text-sand-900" @change="setFilters({ city: ($event.target as HTMLSelectElement).value })">

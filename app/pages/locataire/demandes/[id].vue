@@ -97,12 +97,13 @@ async function close() {
         </div>
       </section>
 
+      <CoreConfirmModal v-if="closing" title="Fermer cette demande" text="Les propriétaires ne la verront plus, et elle ne pourra pas être rouverte. Vos conversations restent dans vos messages." confirm="Fermer la demande" :busy="busy" :error="error" @close="closing = false; error = ''" @confirm="close" />
+    </template>
+    <template v-if="request" #side>
       <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
         <h2 class="m-0 mb-3.5 text-[18px] font-bold">Votre recherche</h2>
         <DemandeCriteria :request="request" />
       </section>
-
-      <CoreConfirmModal v-if="closing" title="Fermer cette demande" text="Les propriétaires ne la verront plus, et elle ne pourra pas être rouverte. Vos conversations restent dans vos messages." confirm="Fermer la demande" :busy="busy" :error="error" @close="closing = false; error = ''" @confirm="close" />
     </template>
   </DataItemPage>
 </template>

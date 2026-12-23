@@ -113,12 +113,15 @@ async function withdraw() {
           <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="withdrawing = true; error = ''" />
         </template>
       </DataItemHead>
+
+      <CoreConfirmModal v-if="withdrawing" title="Retirer ma candidature" text="Le propriétaire ne pourra plus vous retenir. Vous pourrez candidater à nouveau si le logement est encore disponible." confirm="Retirer" :busy="busy" :error="error" @close="withdrawing = false; error = ''" @confirm="withdraw" />
+    </template>
+    <template v-if="request" #side>
       <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
         <h2 class="m-0 mb-3.5 text-[18px] font-bold">Votre candidature</h2>
         <DataFacts :items="facts" />
         <p v-if="request.message" class="mb-0 mt-4 whitespace-pre-line rounded-md bg-[var(--surface-page)] p-3.5 text-[15px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ request.message }}</p>
       </section>
-      <CoreConfirmModal v-if="withdrawing" title="Retirer ma candidature" text="Le propriétaire ne pourra plus vous retenir. Vous pourrez candidater à nouveau si le logement est encore disponible." confirm="Retirer" :busy="busy" :error="error" @close="withdrawing = false; error = ''" @confirm="withdraw" />
     </template>
   </DataItemPage>
 </template>

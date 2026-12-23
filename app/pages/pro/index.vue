@@ -67,7 +67,7 @@ function occupancy(p: { occupiedUnits: number; totalUnits: number }) {
 </script>
 
 <template>
-  <div class="max-w-[880px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <div v-if="!ready" class="flex flex-col gap-4.5" aria-busy="true">
       <DataSkeletonCard :height="150" :lines="1" />
       <DataSkeletonCard :height="96" :lines="1" />

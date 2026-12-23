@@ -137,6 +137,10 @@ async function reject(message: string) {
         </template>
       </DataItemHead>
 
+      <ProCandidatureAcceptModal v-if="asking === 'accept'" :request="request" :name="name" :others="others.length" :today-iso="todayIso" :busy="busy" :error="error" @close="asking = null; error = ''" @confirm="accept" />
+      <ProCandidatureRejectModal v-if="asking === 'reject'" :name="name" :first-name="request.tenant?.first_name" :unit-name="request.unit?.name" :has-conversation="!!request.conversation_id" :sent="messageSent" :busy="busy" :error="error" @close="asking = null; error = ''" @confirm="reject" />
+    </template>
+    <template v-if="request" #side>
       <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
         <h2 class="m-0 mb-3.5 text-[18px] font-bold">Le candidat</h2>
         <DataFacts :items="facts" />
@@ -152,9 +156,6 @@ async function reject(message: string) {
           </DataListRow>
         </ul>
       </section>
-
-      <ProCandidatureAcceptModal v-if="asking === 'accept'" :request="request" :name="name" :others="others.length" :today-iso="todayIso" :busy="busy" :error="error" @close="asking = null; error = ''" @confirm="accept" />
-      <ProCandidatureRejectModal v-if="asking === 'reject'" :name="name" :first-name="request.tenant?.first_name" :unit-name="request.unit?.name" :has-conversation="!!request.conversation_id" :sent="messageSent" :busy="busy" :error="error" @close="asking = null; error = ''" @confirm="reject" />
     </template>
   </DataItemPage>
 </template>

@@ -245,7 +245,7 @@ const revenue = computed(() => monthlyRevenue(property.value?.units ?? []))
 </script>
 
 <template>
-  <div class="max-w-[920px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <NuxtLink to="/pro/biens" class="mb-4 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700">
       <ArrowLeft class="h-4 w-4" :stroke-width="1.9" /> Mes biens
     </NuxtLink>
@@ -277,111 +277,115 @@ const revenue = computed(() => monthlyRevenue(property.value?.units ?? []))
 
       <p v-if="flash" class="mb-4.5 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900">{{ flash }}</p>
 
-      <!-- 1. Le bien : où il est, s'il est visible, et ce qu'on peut y faire. -->
-      <section class="mb-4.5 rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <div class="flex flex-wrap items-start gap-x-4.5 gap-y-4">
-          <div class="flex min-w-0 flex-[1_1_300px] items-start gap-4">
-            <button type="button" class="grid h-[76px] w-[96px] flex-none cursor-pointer place-items-center overflow-hidden rounded-md bg-sand-200 sm:h-[96px] sm:w-[128px]" aria-label="Voir les photos" @click="showPhotos = true">
-              <img v-if="coverUrl" :src="coverUrl" alt="" class="h-full w-full object-cover">
-              <ImageOff v-else class="h-6 w-6 text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />
+      <DataColumns>
+        <!-- 1. Le bien : où il est, s'il est visible, et ce qu'on peut y faire. -->
+        <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+          <div class="flex flex-wrap items-start gap-x-4.5 gap-y-4">
+            <div class="flex min-w-0 flex-[1_1_300px] items-start gap-4">
+              <button type="button" class="grid h-[76px] w-[96px] flex-none cursor-pointer place-items-center overflow-hidden rounded-md bg-sand-200 sm:h-[96px] sm:w-[128px]" aria-label="Voir les photos" @click="showPhotos = true">
+                <img v-if="coverUrl" :src="coverUrl" alt="" class="h-full w-full object-cover">
+                <ImageOff v-else class="h-6 w-6 text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />
+              </button>
+              <div class="min-w-0 flex-1">
+                <h2 class="m-0 font-display text-[21px] font-bold leading-tight tracking-[-.02em] [overflow-wrap:anywhere] sm:text-[24px]">{{ property.name }}</h2>
+                <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ [property.address, property.neighborhood?.name, property.city?.name].filter(Boolean).join(', ') || 'Adresse non renseignée' }}</p>
+                <p class="mb-0 mt-1 text-[15px]">
+                  <strong :class="listing === 'online' ? 'text-ok-fg' : listing === 'incomplete' ? 'text-warn-fg' : ''">{{ LISTING_LABEL[listing] }}</strong><span class="text-[var(--text-muted)]"> : {{ LISTING_HINT[listing] }}.</span>
+                </p>
+                <p v-if="property.status === 'maintenance' || !property.is_publicly_listed || reviewStats?.count" class="mb-0 mt-1 text-[14px] text-[var(--text-muted)]">
+                  {{ [property.status === 'maintenance' ? PROPERTY_STATUS_LABEL.maintenance : '', property.is_publicly_listed ? '' : 'Pas affiché sur votre vitrine', reviewStats?.count ? `Noté ${reviewStats.average.toFixed(1).replace('.', ',')} sur 5 (${reviewStats.count} avis)` : ''].filter(Boolean).join(' · ') }}
+                </p>
+              </div>
+            </div>
+            <div class="flex w-full items-center gap-1.5 sm:w-auto">
+              <CoreButton tone="secondary" class="inline-flex flex-1 items-center justify-center gap-1.5 sm:flex-none" @click="openEditProperty('form')">
+                <Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /><Pencil v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Modifier
+              </CoreButton>
+              <CoreActionMenu :items="propertyMenu" :label="`Autres actions pour ${property.name}`" @select="askDeleteProperty" />
+            </div>
+          </div>
+
+          <CoreInlineConfirm
+            v-if="confirmDeleteProperty"
+            class="mt-4"
+            tone="danger"
+            :message="`Supprimer «\u00a0${property.name}\u00a0» ? Ses ${property.units.length} logement${property.units.length > 1 ? 's' : ''}, ses photos et ses tarifs disparaissent de la plateforme. C'est définitif.`"
+            confirm-label="Supprimer"
+            :loading="deletingProperty"
+            @confirm="deleteProperty"
+            @cancel="confirmDeleteProperty = false"
+          />
+          <p v-if="deletePropertyError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ deletePropertyError }}</p>
+
+          <div v-if="!savedGps" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-sand-200 pt-3">
+            <p class="m-0 min-w-0 flex-[1_1_240px] text-[14px] text-warn-fg"><strong>{{ storedGpsInvalid ? 'Position incorrecte.' : 'Pas encore sur la carte.' }}</strong> Les locataires ne voient qu'une zone approximative.</p>
+            <button type="button" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700" @click="openEditProperty('map')"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /><MapPin v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Placer sur la carte</button>
+          </div>
+        </section>
+
+        <!-- 2. Les logements : une action visible, les autres dans « … ». -->
+        <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+            <div>
+              <h2 class="m-0 text-[18px] font-bold">Logements</h2>
+              <p v-if="property.units.length > 1" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ unitsSummary(property.units) }}<template v-if="revenue"> · {{ formatFcfaShort(revenue) }} / mois</template></p>
+            </div>
+            <CoreButton v-if="property.units.length" size="sm" class="inline-flex items-center gap-1.5" @click="openAddUnit"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /><Plus v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Ajouter un logement</CoreButton>
+          </div>
+          <ProEmptyPanel v-if="!property.units.length" compact :icon="DoorOpen" title="Aucun logement" text="Le bien n'apparaît pas dans la recherche tant qu'il n'a pas au moins un logement avec un prix.">
+            <CoreButton class="inline-flex items-center gap-1.5" @click="openAddUnit"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" />Ajouter un logement</CoreButton>
+          </ProEmptyPanel>
+          <ul v-else class="m-0 mt-2 list-none p-0">
+            <li v-for="u in property.units" :key="u.id" class="border-b border-sand-200 py-3.5 last:border-b-0 last:pb-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div class="min-w-0 flex-[1_1_200px]">
+                  <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-bold">{{ u.name }}<CoreBadge :tone="UNIT_STATUS_TONE[u.unit_status] ?? 'neutral'">{{ UNIT_STATUS_LABEL[u.unit_status] ?? 'Statut inconnu' }}</CoreBadge></p>
+                  <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)]"><span class="font-mono font-bold text-[var(--text-primary)]">{{ unitPriceLabel(u) }}</span><template v-if="unitDetails(u)"> · {{ unitDetails(u) }}</template></p>
+                </div>
+                <div class="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
+                  <NuxtLink v-if="unitAction(u)" :to="unitAction(u)!.to" class="inline-flex min-h-11 items-center text-[15px] font-bold text-green-700 sm:px-2.5">{{ unitAction(u)!.label }}</NuxtLink>
+                  <CoreActionMenu class="max-sm:ml-auto" :items="unitMenu(u)" :label="`Autres actions pour ${u.name}`" @select="onUnitAction($event, u)" />
+                </div>
+              </div>
+              <CoreInlineConfirm
+                v-if="confirmUnitId === u.id"
+                class="mt-3"
+                tone="danger"
+                :message="`Supprimer «\u00a0${u.name}\u00a0» et ses tarifs ? C'est définitif.`"
+                confirm-label="Supprimer"
+                :loading="deletingUnit"
+                @confirm="deleteUnit"
+                @cancel="confirmUnitId = null"
+              />
+              <p v-if="unitActionError?.id === u.id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg" role="alert">{{ unitActionError.text }}</p>
+            </li>
+          </ul>
+        </section>
+
+        <template #side>
+          <!-- 3. Photos et alentours : on voit ici, on modifie dans une fenêtre. -->
+          <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="m-0 text-[18px] font-bold">Photos <span v-if="sortedMedia.length" class="font-normal text-[var(--text-muted)]">({{ sortedMedia.length }})</span></h2>
+              <button type="button" class="min-h-11 text-[15px] font-bold text-green-700" @click="showPhotos = true">{{ sortedMedia.length ? 'Modifier' : 'Ajouter' }}</button>
+            </div>
+            <p v-if="!sortedMedia.length" class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Aucune photo : l'annonce s'affiche sans image.</p>
+            <button v-else type="button" class="mt-2 grid w-full cursor-pointer grid-cols-3 gap-2 sm:grid-cols-6 xl:grid-cols-3" aria-label="Voir et modifier les photos" @click="showPhotos = true">
+              <img v-for="m in sortedMedia.slice(0, PHOTOS_SHOWN)" :key="m.id" :src="m.url" alt="" loading="lazy" class="aspect-[4/3] w-full rounded-sm bg-sand-200 object-cover">
             </button>
-            <div class="min-w-0 flex-1">
-              <h2 class="m-0 font-display text-[21px] font-bold leading-tight tracking-[-.02em] [overflow-wrap:anywhere] sm:text-[24px]">{{ property.name }}</h2>
-              <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ [property.address, property.neighborhood?.name, property.city?.name].filter(Boolean).join(', ') || 'Adresse non renseignée' }}</p>
-              <p class="mb-0 mt-1 text-[15px]">
-                <strong :class="listing === 'online' ? 'text-ok-fg' : listing === 'incomplete' ? 'text-warn-fg' : ''">{{ LISTING_LABEL[listing] }}</strong><span class="text-[var(--text-muted)]"> : {{ LISTING_HINT[listing] }}.</span>
-              </p>
-              <p v-if="property.status === 'maintenance' || !property.is_publicly_listed || reviewStats?.count" class="mb-0 mt-1 text-[14px] text-[var(--text-muted)]">
-                {{ [property.status === 'maintenance' ? PROPERTY_STATUS_LABEL.maintenance : '', property.is_publicly_listed ? '' : 'Pas affiché sur votre vitrine', reviewStats?.count ? `Noté ${reviewStats.average.toFixed(1).replace('.', ',')} sur 5 (${reviewStats.count} avis)` : ''].filter(Boolean).join(' · ') }}
-              </p>
+          </section>
+
+          <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="m-0 text-[18px] font-bold">Alentours</h2>
+              <button v-if="poiState === 'success'" type="button" class="min-h-11 text-[15px] font-bold text-green-700" @click="showPois = true">{{ pois.length ? 'Modifier' : 'Ajouter' }}</button>
             </div>
-          </div>
-          <div class="flex w-full items-center gap-1.5 sm:w-auto">
-            <CoreButton tone="secondary" class="inline-flex flex-1 items-center justify-center gap-1.5 sm:flex-none" @click="openEditProperty('form')">
-              <Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /><Pencil v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Modifier
-            </CoreButton>
-            <CoreActionMenu :items="propertyMenu" :label="`Autres actions pour ${property.name}`" @select="askDeleteProperty" />
-          </div>
-        </div>
-
-        <CoreInlineConfirm
-          v-if="confirmDeleteProperty"
-          class="mt-4"
-          tone="danger"
-          :message="`Supprimer «\u00a0${property.name}\u00a0» ? Ses ${property.units.length} logement${property.units.length > 1 ? 's' : ''}, ses photos et ses tarifs disparaissent de la plateforme. C'est définitif.`"
-          confirm-label="Supprimer"
-          :loading="deletingProperty"
-          @confirm="deleteProperty"
-          @cancel="confirmDeleteProperty = false"
-        />
-        <p v-if="deletePropertyError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ deletePropertyError }}</p>
-
-        <div v-if="!savedGps" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-sand-200 pt-3">
-          <p class="m-0 min-w-0 flex-[1_1_240px] text-[14px] text-warn-fg"><strong>{{ storedGpsInvalid ? 'Position incorrecte.' : 'Pas encore sur la carte.' }}</strong> Les locataires ne voient qu'une zone approximative.</p>
-          <button type="button" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700" @click="openEditProperty('map')"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /><MapPin v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Placer sur la carte</button>
-        </div>
-      </section>
-
-      <!-- 2. Les logements : une action visible, les autres dans « … ». -->
-      <section class="mb-4.5 rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-          <div>
-            <h2 class="m-0 text-[18px] font-bold">Logements</h2>
-            <p v-if="property.units.length > 1" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ unitsSummary(property.units) }}<template v-if="revenue"> · {{ formatFcfaShort(revenue) }} / mois</template></p>
-          </div>
-          <CoreButton v-if="property.units.length" size="sm" class="inline-flex items-center gap-1.5" @click="openAddUnit"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /><Plus v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Ajouter un logement</CoreButton>
-        </div>
-        <ProEmptyPanel v-if="!property.units.length" compact :icon="DoorOpen" title="Aucun logement" text="Le bien n'apparaît pas dans la recherche tant qu'il n'a pas au moins un logement avec un prix.">
-          <CoreButton class="inline-flex items-center gap-1.5" @click="openAddUnit"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" />Ajouter un logement</CoreButton>
-        </ProEmptyPanel>
-        <ul v-else class="m-0 mt-2 list-none p-0">
-          <li v-for="u in property.units" :key="u.id" class="border-b border-sand-200 py-3.5 last:border-b-0 last:pb-0">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <div class="min-w-0 flex-[1_1_200px]">
-                <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-bold">{{ u.name }}<CoreBadge :tone="UNIT_STATUS_TONE[u.unit_status] ?? 'neutral'">{{ UNIT_STATUS_LABEL[u.unit_status] ?? 'Statut inconnu' }}</CoreBadge></p>
-                <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)]"><span class="font-mono font-bold text-[var(--text-primary)]">{{ unitPriceLabel(u) }}</span><template v-if="unitDetails(u)"> · {{ unitDetails(u) }}</template></p>
-              </div>
-              <div class="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
-                <NuxtLink v-if="unitAction(u)" :to="unitAction(u)!.to" class="inline-flex min-h-11 items-center text-[15px] font-bold text-green-700 sm:px-2.5">{{ unitAction(u)!.label }}</NuxtLink>
-                <CoreActionMenu class="max-sm:ml-auto" :items="unitMenu(u)" :label="`Autres actions pour ${u.name}`" @select="onUnitAction($event, u)" />
-              </div>
-            </div>
-            <CoreInlineConfirm
-              v-if="confirmUnitId === u.id"
-              class="mt-3"
-              tone="danger"
-              :message="`Supprimer «\u00a0${u.name}\u00a0» et ses tarifs ? C'est définitif.`"
-              confirm-label="Supprimer"
-              :loading="deletingUnit"
-              @confirm="deleteUnit"
-              @cancel="confirmUnitId = null"
-            />
-            <p v-if="unitActionError?.id === u.id" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg" role="alert">{{ unitActionError.text }}</p>
-          </li>
-        </ul>
-      </section>
-
-      <!-- 3. Photos et alentours : on voit ici, on modifie dans une fenêtre. -->
-      <section class="mb-4.5 rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="m-0 text-[18px] font-bold">Photos <span v-if="sortedMedia.length" class="font-normal text-[var(--text-muted)]">({{ sortedMedia.length }})</span></h2>
-          <button type="button" class="min-h-11 text-[15px] font-bold text-green-700" @click="showPhotos = true">{{ sortedMedia.length ? 'Modifier' : 'Ajouter' }}</button>
-        </div>
-        <p v-if="!sortedMedia.length" class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Aucune photo : l'annonce s'affiche sans image.</p>
-        <button v-else type="button" class="mt-2 grid w-full cursor-pointer grid-cols-3 gap-2 sm:grid-cols-6" aria-label="Voir et modifier les photos" @click="showPhotos = true">
-          <img v-for="m in sortedMedia.slice(0, PHOTOS_SHOWN)" :key="m.id" :src="m.url" alt="" loading="lazy" class="aspect-[4/3] w-full rounded-sm bg-sand-200 object-cover">
-        </button>
-      </section>
-
-      <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="m-0 text-[18px] font-bold">Alentours</h2>
-          <button v-if="poiState === 'success'" type="button" class="min-h-11 text-[15px] font-bold text-green-700" @click="showPois = true">{{ pois.length ? 'Modifier' : 'Ajouter' }}</button>
-        </div>
-        <p v-if="poiState === 'error'" class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Les alentours n'ont pas pu se charger. <button type="button" class="min-h-11 font-bold text-green-700" @click="loadPois">Réessayer</button></p>
-        <p v-else-if="poiState === 'success' && !pois.length" class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Marché, école, mosquée, bar : dites ce qu'il y a autour, les locataires y sont attentifs.</p>
-        <p v-else-if="pois.length" class="mb-0 mt-1 text-[15px] leading-relaxed">{{ pois.map(poiText).join(' · ') }}</p>
-      </section>
+            <p v-if="poiState === 'error'" class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Les alentours n'ont pas pu se charger. <button type="button" class="min-h-11 font-bold text-green-700" @click="loadPois">Réessayer</button></p>
+            <p v-else-if="poiState === 'success' && !pois.length" class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Marché, école, mosquée, bar : dites ce qu'il y a autour, les locataires y sont attentifs.</p>
+            <p v-else-if="pois.length" class="mb-0 mt-1 text-[15px] leading-relaxed">{{ pois.map(poiText).join(' · ') }}</p>
+          </section>
+        </template>
+      </DataColumns>
 
       <ProPropertyEditModal v-if="editingProperty" :property="property" :focus-map="editingProperty === 'map'" @close="editingProperty = false" @saved="onPropertySaved" />
       <ProPropertyPhotosModal v-if="showPhotos" :property="property" @close="showPhotos = false" @changed="load" />

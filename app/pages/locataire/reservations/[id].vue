@@ -127,7 +127,7 @@ async function writeHost() {
 </script>
 
 <template>
-  <div class="max-w-[760px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <NuxtLink to="/locataire/reservations" class="mb-2 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-bold text-[var(--text-muted)] hover:text-green-700">
       <ArrowLeft class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /> Mes séjours
     </NuxtLink>
@@ -142,56 +142,60 @@ async function writeHost() {
     <div v-else class="flex flex-col gap-4.5">
       <p v-if="flash" class="m-0 rounded-md border border-ok-border bg-ok-bg px-3.5 py-2.5 text-[14px] font-semibold text-green-900" role="status">{{ flash }}</p>
 
-      <BookingOverview :booking="booking" side="tenant" :title="booking.unit?.name ?? 'Logement retiré de la plateforme'" :now="now">
-        <p v-if="phase === 'hold'" class="mb-0 mt-4 text-[15px] text-[var(--text-secondary)]">Les dates sont gardées pour vous. Payez pour les confirmer, sinon elles se libèrent.</p>
-        <p v-else-if="phase === 'hold_expired'" class="mb-0 mt-4 text-[15px] text-[var(--text-muted)]">Le délai de paiement de 15 minutes est dépassé : les dates sont libérées et rien n'a été débité.</p>
-        <template v-if="phase === 'hold' || canWrite || menu.length || error" #actions>
-          <div class="flex items-center gap-2">
-            <CoreButton v-if="phase === 'hold'" class="max-sm:flex-1" @click="paying = booking">Payer {{ formatFcfa(total) }}</CoreButton>
-            <CoreButton v-else-if="canWrite" tone="secondary" class="inline-flex items-center gap-1.5" :disabled="busy" @click="writeHost"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Écrire au propriétaire</CoreButton>
-            <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="onMenu" />
+      <DataColumns>
+        <BookingOverview :booking="booking" side="tenant" :title="booking.unit?.name ?? 'Logement retiré de la plateforme'" :now="now">
+          <p v-if="phase === 'hold'" class="mb-0 mt-4 text-[15px] text-[var(--text-secondary)]">Les dates sont gardées pour vous. Payez pour les confirmer, sinon elles se libèrent.</p>
+          <p v-else-if="phase === 'hold_expired'" class="mb-0 mt-4 text-[15px] text-[var(--text-muted)]">Le délai de paiement de 15 minutes est dépassé : les dates sont libérées et rien n'a été débité.</p>
+          <template v-if="phase === 'hold' || canWrite || menu.length || error" #actions>
+            <div class="flex items-center gap-2">
+              <CoreButton v-if="phase === 'hold'" class="max-sm:flex-1" @click="paying = booking">Payer {{ formatFcfa(total) }}</CoreButton>
+              <CoreButton v-else-if="canWrite" tone="secondary" class="inline-flex items-center gap-1.5" :disabled="busy" @click="writeHost"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Écrire au propriétaire</CoreButton>
+              <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="onMenu" />
+            </div>
+            <CoreInlineConfirm
+              v-if="releasing"
+              id="confirm-release"
+              class="mt-3"
+              tone="danger"
+              message="Libérer ces dates ? Le séjour est annulé ; rien n'a été débité."
+              confirm-label="Annuler le séjour"
+              cancel-label="Garder"
+              :loading="busy"
+              @confirm="release"
+              @cancel="releasing = false"
+            />
+            <p v-if="error" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ error }}</p>
+          </template>
+        </BookingOverview>
+
+        <section v-if="booking.unit?.requires_booking_inventory && (phase === 'upcoming' || phase === 'ongoing')" class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+          <div class="min-w-0 flex-[1_1_240px]">
+            <h2 class="m-0 text-[16px] font-bold">État des lieux d'arrivée</h2>
+            <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)]">Le propriétaire le prépare, vous le relisez et le signez.</p>
           </div>
-          <CoreInlineConfirm
-            v-if="releasing"
-            id="confirm-release"
-            class="mt-3"
-            tone="danger"
-            message="Libérer ces dates ? Le séjour est annulé ; rien n'a été débité."
-            confirm-label="Annuler le séjour"
-            cancel-label="Garder"
-            :loading="busy"
-            @confirm="release"
-            @cancel="releasing = false"
-          />
-          <p v-if="error" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ error }}</p>
-        </template>
-      </BookingOverview>
+          <NuxtLink to="/locataire/edl" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700"><ClipboardCheck class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Voir</NuxtLink>
+        </section>
 
-      <section v-if="booking.unit?.requires_booking_inventory && (phase === 'upcoming' || phase === 'ongoing')" class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <div class="min-w-0 flex-[1_1_240px]">
-          <h2 class="m-0 text-[16px] font-bold">État des lieux d'arrivée</h2>
-          <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)]">Le propriétaire le prépare, vous le relisez et le signez.</p>
-        </div>
-        <NuxtLink to="/locataire/edl" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700"><ClipboardCheck class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Voir</NuxtLink>
-      </section>
-
-      <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
-        <h2 class="m-0 mb-2.5 text-[18px] font-bold">Montant</h2>
-        <DataMoneyLine label="Prix du séjour" :value="formatFcfa(Number(booking.total_price))" />
-        <DataMoneyLine v-if="discount > 0" label="Réduction" :value="`− ${formatFcfa(discount)}`" tone="credit" />
-        <DataMoneyLine :label="paid ? 'Payé' : phase === 'hold' ? 'À payer' : 'Total'" :value="formatFcfa(total)" total />
-        <template v-if="paid">
-          <p v-if="retained > 0" class="mb-0 mt-3 text-[14px] leading-[1.55] text-[var(--text-muted)]">
-            <template v-if="booking.retention_released_at">{{ formatFcfa(retained) }} ont été versés au propriétaire le {{ formatDate(booking.retention_released_at) }}.</template>
-            <template v-else>Dont {{ formatFcfa(retained) }} retenus par Ekaaro jusqu'à votre départ.</template>
-          </p>
-          <button type="button" class="mt-3.5 flex min-h-14 w-full items-center gap-3 border-t border-sand-200 pt-3.5 text-left disabled:opacity-60" :disabled="doc.loadingKey.value === 'receipt'" @click="openReceipt">
-            <Receipt class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
-            <span class="min-w-0 flex-1 text-[15px] font-bold">Reçu</span>
-            <span class="text-[14px] font-bold text-green-700">{{ doc.loadingKey.value === 'receipt' ? 'Ouverture…' : 'Ouvrir' }}</span>
-          </button>
+        <template #side>
+          <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+            <h2 class="m-0 mb-2.5 text-[18px] font-bold">Montant</h2>
+            <DataMoneyLine label="Prix du séjour" :value="formatFcfa(Number(booking.total_price))" />
+            <DataMoneyLine v-if="discount > 0" label="Réduction" :value="`− ${formatFcfa(discount)}`" tone="credit" />
+            <DataMoneyLine :label="paid ? 'Payé' : phase === 'hold' ? 'À payer' : 'Total'" :value="formatFcfa(total)" total />
+            <template v-if="paid">
+              <p v-if="retained > 0" class="mb-0 mt-3 text-[14px] leading-[1.55] text-[var(--text-muted)]">
+                <template v-if="booking.retention_released_at">{{ formatFcfa(retained) }} ont été versés au propriétaire le {{ formatDate(booking.retention_released_at) }}.</template>
+                <template v-else>Dont {{ formatFcfa(retained) }} retenus par Ekaaro jusqu'à votre départ.</template>
+              </p>
+              <button type="button" class="mt-3.5 flex min-h-14 w-full items-center gap-3 border-t border-sand-200 pt-3.5 text-left disabled:opacity-60" :disabled="doc.loadingKey.value === 'receipt'" @click="openReceipt">
+                <Receipt class="h-5 w-5 flex-none text-[var(--text-secondary)]" :stroke-width="1.9" aria-hidden="true" />
+                <span class="min-w-0 flex-1 text-[15px] font-bold">Reçu</span>
+                <span class="text-[14px] font-bold text-green-700">{{ doc.loadingKey.value === 'receipt' ? 'Ouverture…' : 'Ouvrir' }}</span>
+              </button>
+            </template>
+          </section>
         </template>
-      </section>
+      </DataColumns>
 
       <BookingCancelModal v-if="cancelling" mode="tenant" :booking-id="booking.id" :check-in="booking.check_in" :check-out="booking.check_out" @close="cancelling = false" @done="onCancelled" />
       <TenantBookingExtendModal v-if="extending" :booking="booking" @close="extending = false" @extended="onExtended" @pay="onExtendPay" />

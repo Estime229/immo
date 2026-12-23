@@ -68,11 +68,9 @@ async function submit() {
   }
 }
 
-/** Après signature : l'écran du bail montre déjà le paiement de la caution et de l'avance, on y amène directement. */
-async function goToEntryPayment() {
-  close()
-  await nextTick()
-  document.getElementById('paiement-entree')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+/** Après signature : la fenêtre de paiement de la caution et de l'avance prend la suite. */
+function goToEntryPayment() {
+  leaseModal.value = 'payer-entree'
 }
 
 async function readContract() {

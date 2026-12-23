@@ -72,7 +72,7 @@ const rows = computed(() => filtered.value.map(p => ({
 </script>
 
 <template>
-  <div class="max-w-[920px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <div class="mb-4.5 flex flex-wrap items-center gap-2.5">
       <div v-if="showSearch" class="flex h-11 min-w-0 flex-[1_1_220px] items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-4 focus-within:border-green-600 sm:max-w-[360px]">
         <Search class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />
@@ -117,7 +117,7 @@ const rows = computed(() => filtered.value.map(p => ({
           <img v-if="p.photo" :src="p.photo" alt="" loading="lazy" class="h-full w-full object-cover">
           <ImageOff v-else class="h-5 w-5 text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />
         </span>
-        <div class="grid min-w-0 flex-1 gap-x-5 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,250px)] sm:items-center">
+        <div class="grid min-w-0 flex-1 gap-x-5 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,250px)] sm:items-center xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div class="min-w-0">
             <h2 class="m-0 text-[16px] font-bold leading-snug [overflow-wrap:anywhere]"><NuxtLink :to="`/pro/biens/fiche?id=${p.id}`" class="text-inherit no-underline after:absolute after:inset-0 group-hover:text-green-700">{{ p.name }}</NuxtLink></h2>
             <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ p.place }}</p>

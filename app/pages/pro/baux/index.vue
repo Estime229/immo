@@ -41,7 +41,7 @@ const rows = computed(() => sortLeasesForLandlord(tab.value === 'current' ? curr
 </script>
 
 <template>
-  <div class="max-w-[920px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <div v-if="block.state.value === 'loading' || block.state.value === 'idle'" class="flex flex-col gap-3">
       <DataSkeletonCard v-for="i in 3" :key="i" :height="72" :lines="1" />
     </div>
