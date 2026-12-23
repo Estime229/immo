@@ -64,7 +64,12 @@ const visitOf = (id, unit, status, when, created, confirmed = null) => ({
 const visits = [
   visitOf('visit-1', UNITS.studio, 'pending', at(3, 10), at(-1, 9)),
   visitOf('visit-2', UNITS.chambre, 'completed', at(-4, 15), at(-8, 9), at(-4, 15, 30)),
-  visitOf('visit-3', UNITS.deuxPieces, 'completed', at(-10, 11), at(-14, 9))
+  visitOf('visit-3', UNITS.deuxPieces, 'completed', at(-10, 11), at(-14, 9)),
+  // Autres candidats, vus par le propriétaire seulement : confirmée, passée à clôturer, refusée, close sans réponse.
+  { ...visitOf('visit-4', UNITS.villa, 'confirmed', at(2, 9), at(-3, 9), at(2, 16, 30)), tenant_id: '00000000-0000-4000-8000-000000000010', tenant: { id: '00000000-0000-4000-8000-000000000010', first_name: 'Fifamè', last_name: 'Adjovi' } },
+  { ...visitOf('visit-5', UNITS.deuxPieces, 'confirmed', at(-1, 10), at(-6, 9)), tenant_id: '00000000-0000-4000-8000-000000000009', tenant: { id: '00000000-0000-4000-8000-000000000009', first_name: 'Rachidatou', last_name: 'Bello' } },
+  { ...visitOf('visit-6', UNITS.deuxPieces, 'pending', at(4, 11), at(-1, 12)), note: 'Bonjour, je suis disponible en fin de matinée.', tenant_id: '00000000-0000-4000-8000-000000000010', tenant: { id: '00000000-0000-4000-8000-000000000010', first_name: 'Fifamè', last_name: 'Adjovi' } },
+  { ...visitOf('visit-7', UNITS.villa, 'expired', at(-12, 11), at(-15, 9)), tenant_id: '00000000-0000-4000-8000-000000000009', tenant: { id: '00000000-0000-4000-8000-000000000009', first_name: 'Rachidatou', last_name: 'Bello' } }
 ]
 /* Candidats vus par le propriétaire : la locataire de test et deux candidats fictifs (sans compte). Coordonnées fictives. */
 const candidate = (id, first, last, phone, score, badge) => ({ id, first_name: first, last_name: last, email: `${first.toLowerCase()}.${last.toLowerCase()}@exemple.bj`, phone_number: phone, avatar_url: null, is_verified: true, profile: { reputation_score: score, trust_badge: badge } })
@@ -635,8 +640,8 @@ createServer(async (req, res) => {
     if (!lease || !inv) return send(res, 400, { message: "Bail introuvable ou vous n'êtes pas le locataire autorisé." })
     if (inv.status === 'paid') return send(res, 400, { message: 'Cette échéance est déjà payée.' })
     const w = walletOf(account.id); const amount = Number(inv.amount)
-    if (Math.min(w.savings, w.total) < amount) return send(res, 400, { message: `Solde insuffisant : ${Math.min(w.savings, w.total)} FCFA disponibles, ${amount} FCFA dus.` })
-    w.total -= amount; w.savings -= amount; inv.status = 'paid'; inv.paid_at = new Date().toISOString()
+    if (w.total < amount) return send(res, 400, { message: `Solde insuffisant : ${w.total} FCFA disponibles, ${amount} FCFA dus.` })
+    w.total -= amount; w.savings = Math.min(w.savings, w.total); inv.status = 'paid'; inv.paid_at = new Date().toISOString()
     transactionsOf(account.id).push(txOf(`tx-${Date.now()}`, -amount, 'rent', inv.paid_at))
     return send(res, 201, { success: true, transaction_id: `rent-${inv.id}` })
   }
@@ -655,8 +660,8 @@ createServer(async (req, res) => {
     if (!lease || lease.status !== 'signed') return send(res, 400, { message: "Ce bail n'attend pas de paiement d'entrée." })
     const total = Number(lease.deposit_amount) + Number(lease.advance_target) + Number(lease.prepaid_target)
     const w = walletOf(account.id)
-    if (Math.min(w.savings, w.total) < total) return send(res, 400, { message: `Solde insuffisant : ${Math.min(w.savings, w.total)} FCFA disponibles, ${total} FCFA dus.` })
-    w.total -= total; w.savings -= total; lease.status = 'active'; lease.entry_paid_at = new Date().toISOString()
+    if (w.total < total) return send(res, 400, { message: `Solde insuffisant : ${w.total} FCFA disponibles, ${total} FCFA dus.` })
+    w.total -= total; w.savings = Math.min(w.savings, w.total); lease.status = 'active'; lease.entry_paid_at = new Date().toISOString()
     lease.invoices = [{ id: `${lease.id}-inv-1`, amount: `${lease.signed_rent}.00`, due_date: day(30), status: 'pending' }]
     return send(res, 201, { success: true })
   }
@@ -816,6 +821,55 @@ createServer(async (req, res) => {
     signals.unshift(created)
     console.log('  → signalement créé :', body.title)
     return send(res, 201, created)
+  }
+  /* Visites : réponses du propriétaire, annulation par l'un ou l'autre. */
+  const visitAction = /^\/visits\/([^/]+)\/(confirm|reject|complete|reschedule|cancel)$/.exec(path)
+  if (req.method === 'PATCH' && visitAction) {
+    const v = visits.find(x => x.id === visitAction[1])
+    if (!v) return send(res, 404, { message: 'Visite introuvable.' })
+    const action = visitAction[2]
+    if (action === 'confirm' || action === 'reschedule') Object.assign(v, { status: 'confirmed', confirmed_at: body.confirmed_at ?? v.requested_at })
+    else if (action === 'reject') Object.assign(v, { status: 'rejected', rejection_reason: body.reason ?? null })
+    else if (action === 'complete') v.status = 'completed'
+    else Object.assign(v, { status: 'cancelled', cancelled_by: account.id })
+    console.log('  → visite', v.id, action, JSON.stringify(body))
+    return send(res, 200, v)
+  }
+  /* Demande de logement du locataire : propositions reçues, fermeture. */
+  const myRequest = /^\/housing-requests\/([^/]+)\/(responses|close)$/.exec(path)
+  if (myRequest && myRequest[1] !== 'responses') {
+    const r = housingRequests.find(x => x.id === myRequest[1])
+    if (!r || account.id !== TENANT_ID) return send(res, 404, { message: 'Demande introuvable.' })
+    if (req.method === 'PATCH') { Object.assign(r, { status: 'closed', closed_at: new Date().toISOString() }); return send(res, 200, r) }
+    const landlord = { id: LANDLORD_ID, first_name: 'Koffi', last_name: 'Proprietaire' }
+    const proposal = (n, u, message, daysAgo) => ({ id: `prop-${n}`, unit_id: u.id, landlord_id: LANDLORD_ID, message, conversation_id: `conv-prop-${n}`, created_at: at(-daysAgo, 11), landlord, unit: { id: u.id, name: u.name, price: u.price, unit_status: 'available', property_id: u.property_id } })
+    return send(res, 200, [proposal(1, UNITS.deuxPieces, 'Bonjour, ce 2 pièces est libre dès le mois prochain. Une visite vous intéresse ?', 3), proposal(2, UNITS.villa, null, 6)])
+  }
+  /* Décisions du propriétaire sur un bail et sur un séjour payé. */
+  const leaseAction = /^\/leases\/([^/]+)(?:\/(send|terminate|cancel-unpaid))?$/.exec(path)
+  if ((req.method === 'PATCH' || req.method === 'DELETE') && leaseAction && account.id === LANDLORD_ID) {
+    const l = leases.find(x => x.id === leaseAction[1])
+    if (!l) return send(res, 404, { message: 'Bail introuvable.' })
+    console.log('  → bail :', l.id, req.method, leaseAction[2] ?? '', JSON.stringify(body))
+    if (req.method === 'DELETE') { leases.splice(leases.indexOf(l), 1); return send(res, 200, { deleted: true }) }
+    if (leaseAction[2] === 'send') Object.assign(l, { status: 'pending_signature', signed_at_landlord: new Date().toISOString() })
+    else if (leaseAction[2]) Object.assign(l, { status: 'terminated', end_date: day(0) })
+    else Object.assign(l, { signed_rent: String(body.monthlyRent), deposit_amount: String(body.depositAmount), start_date: body.startDate, end_date: body.endDate, notice_period: body.noticePeriod, contract_type: body.contractType })
+    return send(res, 200, l)
+  }
+  const hostCancel = /^\/bookings\/([^/]+)\/cancel-by-host$/.exec(path)
+  if (req.method === 'PATCH' && hostCancel) {
+    const b = landlordBookings.find(x => x.id === hostCancel[1])
+    if (!b) return send(res, 404, { message: 'Séjour introuvable.' })
+    b.status = 'cancelled'
+    return send(res, 200, { ...b, refund: { rule: 'host_full', amount_paid: Number(b.total_price), refunded_amount: Number(b.total_price), host_kept_amount: 0 } })
+  }
+  /* Photos d'un signalement : une image unie, de couleur différente pour chacune. */
+  const signalPhoto = path.match(/^\/signals\/([^/]+)\/attachments\/(\d+)\/download$/)
+  if (req.method === 'GET' && signalPhoto) {
+    const fill = ['#7f9c8a', '#b98b6a', '#6f86a3'][Number(signalPhoto[2]) % 3]
+    res.writeHead(200, { 'content-type': 'image/svg+xml' })
+    return res.end(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="${fill}"/><circle cx="400" cy="300" r="140" fill="#ffffff55"/></svg>`)
   }
   const signalRoute = path.match(/^\/signals\/([^/]+)$/)
   if (signalRoute) {
@@ -1004,7 +1058,7 @@ createServer(async (req, res) => {
   const mine = account.id === TENANT_ID
   const landlordSide = url.searchParams.get('role') === 'landlord' || url.searchParams.get('for') === 'landlord'
   const ownsUnit = r => account.id === LANDLORD_ID && OWNED.some(p => p.id === (r.unit?.property_id ?? r.property_id))
-  if (req.method === 'GET' && path === '/visits') return send(res, 200, landlordSide ? visits.filter(ownsUnit) : mine ? visits : [])
+  if (req.method === 'GET' && path === '/visits') return send(res, 200, landlordSide ? visits.filter(ownsUnit) : visits.filter(v => v.tenant_id === account.id))
   if (req.method === 'GET' && path === '/rental/requests') return send(res, 200, rentalRequests.filter(r => (landlordSide ? ownsUnit(r) : r.tenant_id === account.id)))
   if (req.method === 'GET' && path === '/bookings/mine') {
     return send(res, 200, mine ? bookings.map(b => (b.status === 'pending_payment' ? { ...b, expires_at: new Date(Date.now() + 12 * 60000).toISOString() } : b)) : [])

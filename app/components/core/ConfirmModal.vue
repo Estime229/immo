@@ -1,0 +1,19 @@
+<script setup lang="ts">
+/** Confirmation simple dans une fenêtre : ce qui va se passer, puis confirmer ou garder. Le slot reçoit un complément. */
+withDefaults(defineProps<{ title: string; text: string; confirm: string; keep?: string; busy: boolean; error?: string }>(), { keep: 'Garder', error: '' })
+defineEmits<{ close: []; confirm: [] }>()
+</script>
+
+<template>
+  <CoreModal open :title="title" width="480px" @close="$emit('close')">
+    <p class="m-0 text-[15px] leading-[1.6] text-[var(--text-secondary)]">{{ text }}</p>
+    <slot />
+    <p v-if="error" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ error }}</p>
+    <template #footer>
+      <div class="flex justify-end gap-2.5">
+        <CoreButton tone="secondary" :disabled="busy" @click="$emit('close')">{{ keep }}</CoreButton>
+        <CoreButton tone="danger" :disabled="busy" @click="$emit('confirm')">{{ busy ? 'Un instant…' : confirm }}</CoreButton>
+      </div>
+    </template>
+  </CoreModal>
+</template>

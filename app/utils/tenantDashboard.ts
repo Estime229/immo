@@ -168,7 +168,7 @@ export function buildNextSteps(input: {
         label: `Séjour en cours — ${place}`,
         hint: `Départ le ${shortDay(booking.check_out)}`,
         cta: 'Voir',
-        to: `/locataire/reservations?booking=${booking.id}`,
+        to: `/locataire/reservations/${booking.id}`,
         kind: 'stay'
       })
     } else if (phase === 'upcoming') {
@@ -177,7 +177,7 @@ export function buildNextSteps(input: {
         label: `Arrivée le ${shortDay(booking.check_in)} — ${place}`,
         hint: dates,
         cta: 'Voir',
-        to: `/locataire/reservations?booking=${booking.id}`,
+        to: `/locataire/reservations/${booking.id}`,
         kind: 'stay'
       })
     }
@@ -205,7 +205,7 @@ export function buildNextSteps(input: {
         label: `${hr.response_count} réponse${hr.response_count > 1 ? 's' : ''} reçue${hr.response_count > 1 ? 's' : ''} à votre demande de logement`,
         hint: hr.description,
         cta: 'Voir',
-        to: `/locataire/demandes?request=${hr.id}`,
+        to: `/locataire/demandes/${hr.id}`,
         kind: 'request'
       })
     }

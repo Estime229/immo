@@ -25,7 +25,7 @@ export const FAQ: Record<string, FaqItem[]> = {
     { question: 'Le paiement ne se confirme pas, que faire ?', answer: "Ne payez pas une deuxième fois : l'application vérifie elle-même si l'argent est arrivé. Si rien ne bouge, touchez «\u00a0Vérifier à nouveau\u00a0» ou écrivez-nous sur WhatsApp." },
     { question: "Qu'est-ce que la caution gardée par Ekaaro ?", answer: "Payée avec l'avance, la caution est gardée par Ekaaro pendant tout le bail : ni vous ni le propriétaire n'y touchez. Sa restitution en fin de bail ne se fait pas encore dans l'application : écrivez-nous." },
     { question: 'La caution peut-elle dépasser trois mois de loyer ?', answer: "Non, la loi 2022-30 la limite à trois mois de loyer pour une location. Un bail ne peut aller au-delà qu'avec l'accord des deux parties." },
-    { question: 'Pourquoi une partie de mon solde est-elle «\u00a0réservée au logement\u00a0» ?', answer: "C'est la part qui paie le loyer, la caution et l'avance, ou un séjour. Un paiement Mobile Money y va directement, pas les autres rentrées." }
+    { question: 'À quoi sert mon solde ?', answer: "Il paie votre loyer, la caution et l'avance, ou un séjour. Vous pouvez aussi le retirer vers votre numéro Mobile Money." }
   ],
   'Sécurité et vérification': [
     { question: 'Quels documents dois-je fournir pour être vérifié ?', answer: "Votre pièce d'identité ou votre permis : carte d'identité ou CIP, passeport, carte de séjour ou permis de conduire, validés sous 24\u00a0h. Les autres justificatifs sont facultatifs ; une société ajoute son IFU et son RCCM, un artisan un justificatif comme son assurance." },

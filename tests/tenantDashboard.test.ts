@@ -173,7 +173,7 @@ describe('buildNextSteps', () => {
     const steps = buildNextSteps({ ...empty, bookings: [booking] })
     expect(steps).toHaveLength(1)
     expect(steps[0]!.cta).toBe('Payer')
-    expect(steps[0]!.to).toBe('/locataire/reservations?booking=b1&pay=1')
+    expect(steps[0]!.to).toBe('/locataire/reservations/b1?pay=1')
   })
 
   it('signale une place de liste d\'attente disponible seulement si notified_at est posé', () => {
@@ -191,7 +191,7 @@ describe('buildNextSteps', () => {
     const hr: HousingRequestSummary = { id: 'hr1', description: 'Studio à Fidjrossè', status: 'open', response_count: 3, created_at: '2026-07-01' }
     const steps = buildNextSteps({ ...empty, housingRequests: [hr] })
     expect(steps[0]!.label).toContain('3 réponses')
-    expect(steps[0]!.to).toBe('/locataire/demandes?request=hr1')
+    expect(steps[0]!.to).toBe('/locataire/demandes/hr1')
   })
 
   it('cumule les étapes de plusieurs sources', () => {

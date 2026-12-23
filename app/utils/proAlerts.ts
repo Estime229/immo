@@ -65,16 +65,16 @@ export function alertTarget(a: AlertLike): AlertTarget {
   const lease = idOf(m, 'lease_id', 'leaseId')
   if (lease) return { to: `/pro/baux/${lease}`, label: 'Voir le bail' }
   const signal = idOf(m, 'signal_id', 'signalId')
-  if (signal) return { to: `/pro/signalements?signal=${signal}`, label: 'Voir le signalement' }
+  if (signal) return { to: `/pro/signalements/${signal}`, label: 'Voir le signalement' }
   if (idOf(m, 'withdrawal_id', 'withdrawalId', 'transaction_id', 'transactionId')) return { to: '/pro/wallet', label: 'Ouvrir le portefeuille' }
   const booking = idOf(m, 'booking_id', 'bookingId')
-  if (booking) return { to: `/pro/reservations?booking=${booking}`, label: 'Voir le séjour' }
+  if (booking) return { to: `/pro/reservations/${booking}`, label: 'Voir le séjour' }
   const inventory = idOf(m, 'inventory_id', 'inventoryId')
   if (inventory) return { to: `/pro/edl?inventory=${inventory}`, label: "Voir l'état des lieux" }
   const visit = idOf(m, 'visit_id', 'visitId')
-  if (visit) return { to: `/pro/visites?visit=${visit}`, label: 'Voir la visite' }
+  if (visit) return { to: `/pro/visites/${visit}`, label: 'Voir la visite' }
   const request = idOf(m, 'rental_request_id', 'requestId')
-  if (request) return { to: `/pro/candidatures?request=${request}`, label: 'Voir la candidature' }
+  if (request) return { to: `/pro/candidatures/${request}`, label: 'Voir la candidature' }
   const artisanRequest = idOf(m, 'artisan_request_id')
   if (artisanRequest) return { to: `/pro/artisans?request=${artisanRequest}`, label: "Voir l'intervention" }
   const conversation = idOf(m, 'conversation_id', 'conversationId')

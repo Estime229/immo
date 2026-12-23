@@ -110,6 +110,7 @@ export interface UserStats {
   propertiesAsAgentCount: number
   roomsAsAgentCount: number
   walletBalanceTotal: string
+  /** Obsolète (ancienne tirelire), à ne plus lire. */
   walletBalanceSavings: string
   transactionsCount: number
   lastTransactionAt: string | null

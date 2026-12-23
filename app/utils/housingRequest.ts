@@ -1,5 +1,6 @@
 import type { HousingRequestCriteria } from '../types/tenant'
 import type { OpenHousingRequestsFilters } from '../composables/useHousingRequestsApi'
+import { frDate } from './dates'
 
 /**
  * Même enum que les tarifs (`LeaseBillingFrequency`). Une demande ne porte en pratique que `daily`
@@ -15,6 +16,37 @@ export const REQUEST_RENTAL_CHOICES = [
   { value: 'daily', label: 'Séjour' },
   { value: '', label: 'Peu importe' }
 ] as const
+
+/** « Location à Fidjrossè », « Séjour à Cotonou » ; `full` ajoute la ville au quartier. Sans lieu ni formule : `fallback`. */
+export function requestTitle(r: HousingRequestCriteria, fallback: string, full = false): string {
+  const formula = r.desired_billing_frequency ? REQUEST_FREQUENCY_LABEL[r.desired_billing_frequency] : undefined
+  const places = [r.neighborhood?.name, r.city?.name].filter(Boolean)
+  const where = full ? places.join(', ') : places[0]
+  if (where) return `${formula ?? 'Logement'} à ${where}`
+  return full && formula ? formula : fallback
+}
+
+/** Réponses reçues sur une demande, vues par le locataire dans sa liste. */
+export function requestState(r: { status: string; response_count: number }): { text: string; tone: 'ok' | 'neutral' } {
+  const n = r.response_count
+  if (r.status !== 'open') return { text: 'Fermée', tone: 'neutral' }
+  return n ? { text: `${n} proposition${n > 1 ? 's' : ''} reçue${n > 1 ? 's' : ''}`, tone: 'ok' } : { text: 'Pas encore de proposition', tone: 'neutral' }
+}
+
+/** Critères d'une demande en lignes « libellé : valeur » ; les libellés des référentiels sont fournis par l'appelant. */
+export function requestCriteria(r: HousingRequestCriteria, labels: { unitType?: string; furnished?: string } = {}): { label: string; value: string }[] {
+  const date = r.move_in_date ? frDate(r.move_in_date.length === 10 ? `${r.move_in_date}T12:00:00` : r.move_in_date, { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+  const out = [
+    { label: 'Formule', value: r.desired_billing_frequency ? (REQUEST_FREQUENCY_LABEL[r.desired_billing_frequency] ?? r.desired_billing_frequency) : 'Peu importe' },
+    { label: 'Où', value: [r.neighborhood?.name, r.city?.name].filter(Boolean).join(', ') || 'Non précisé' },
+    { label: 'Budget', value: requestBudgetLabel(r) ?? 'Non précisé' },
+    { label: 'Emménagement', value: date || 'Non précisé' }
+  ]
+  if (labels.unitType) out.push({ label: 'Type de logement', value: labels.unitType })
+  if (labels.furnished) out.push({ label: 'Ameublement', value: labels.furnished })
+  if (r.min_bedrooms) out.push({ label: 'Chambres', value: `${r.min_bedrooms} au moins` })
+  return out
+}
 
 function fcfa(n: number) {
   return `${Math.round(n).toLocaleString('fr-FR').replace(/ /g, ' ')} F`
@@ -81,15 +113,16 @@ export function notificationTarget(n: { metadata?: Record<string, unknown> | nul
   // Interventions et partenariats d'artisans (Lot 54, snake_case) — avant les clés génériques ci-dessous.
   if (typeof m.artisan_request_id === 'string') return space === 'artisan' ? `/artisan/missions?request=${m.artisan_request_id}` : `/pro/artisans?request=${m.artisan_request_id}`
   if (typeof m.partnership_id === 'string') return space === 'artisan' ? '/artisan/partenaires' : '/pro/artisans?tab=partenariats'
-  if (typeof m.housing_request_id === 'string') return `/locataire/demandes?request=${m.housing_request_id}`
-  if (typeof m.visitId === 'string') return `/${space}/visites?visit=${m.visitId}`
+  // `response_id` : un propriétaire a répondu au locataire. Sans lui, c'est l'annonce d'une nouvelle demande aux propriétaires (#39).
+  if (typeof m.housing_request_id === 'string') return `/${typeof m.response_id === 'string' ? 'locataire' : 'pro'}/demandes/${m.housing_request_id}`
+  if (typeof m.visitId === 'string') return `/${space}/visites/${m.visitId}`
   // Réservation payée, récompense de parrainage… (Lot 49, `bookingId` en camelCase lui aussi).
-  if (typeof m.bookingId === 'string') return `/${space}/reservations?booking=${m.bookingId}`
+  if (typeof m.bookingId === 'string') return `/${space}/reservations/${m.bookingId}`
   // Bail (envoi, signature, paiement d'entrée, préavis, résiliation) et état des lieux (Lot 50, camelCase aussi).
   if (typeof m.leaseId === 'string') return space === 'pro' ? `/pro/baux/${m.leaseId}` : `/locataire/bail?lease=${m.leaseId}`
   if (typeof m.inventoryId === 'string') return `/${space}/edl?inventory=${m.inventoryId}`
-  // Candidature retenue ou non (Lot 51) — pour un candidat écarté, l'id est celui de la candidature retenue : la page s'ouvre quand même.
-  if (typeof m.requestId === 'string') return `/${space}/candidatures?request=${m.requestId}`
+  // Candidature retenue ou non (Lot 51) — pour un candidat écarté, l'id est celui de la candidature retenue : côté locataire, la liste ouvre la page si elle est à lui, sinon elle reste affichée.
+  if (typeof m.requestId === 'string') return space === 'pro' ? `/pro/candidatures/${m.requestId}` : `/${space}/candidatures?request=${m.requestId}`
   // Mandats (Lot 53, snake_case cette fois) : plus de lien, la page Mandats est retirée de l'espace
   // propriétaire (version limitée aux propriétaires, voir `ProNavItem.hidden` dans utils/proNav.ts).
   // La notification se marque lue sans mener nulle part. Équipe (`memberId`/`teamId`) : espace pro seulement.
@@ -97,7 +130,7 @@ export function notificationTarget(n: { metadata?: Record<string, unknown> | nul
   if (typeof m.memberId === 'string' || typeof m.teamId === 'string') return '/pro/equipe'
   // Lot 55 : message reçu (snake_case, avec une `url` du back-office qui n'existe pas ici), signalement, recharge.
   if (typeof m.conversation_id === 'string') return `/${space}/messages?conversation=${m.conversation_id}`
-  if (typeof m.signalId === 'string') return space === 'artisan' ? null : `/${space}/signalements?signal=${m.signalId}`
+  if (typeof m.signalId === 'string') return space === 'artisan' ? null : `/${space}/signalements/${m.signalId}`
   if (typeof m.transactionId === 'string') return space === 'artisan' ? '/artisan/facturation' : `/${space}/wallet`
   return null
 }

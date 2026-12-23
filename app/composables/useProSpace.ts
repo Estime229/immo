@@ -96,8 +96,8 @@ export const NAV_GROUPS: ReadonlyArray<{ header: string; items: readonly ProNavE
 export const PAGE_TITLES: Record<string, string> = {
   apercu: 'Accueil', profil: 'Profil', guide: 'Aide', biens: 'Mes biens', tarifs: 'Tarifs et disponibilité',
   documents: 'Documents', locataires: 'Candidats', demandes: 'Demandes', visites: 'Visites', candidatures: 'Candidatures',
-  reservations: 'Séjours', baux: 'Locations', edl: 'États des lieux', equipe: 'Équipe', mandats: 'Mandats',
-  artisans: 'Artisans', wallet: 'Argent', comptabilite: 'Revenus et comptabilité', signalements: 'Signalements', messages: 'Messages',
+  reservations: 'Séjours', baux: 'Baux', edl: 'États des lieux', equipe: 'Équipe', mandats: 'Mandats',
+  artisans: 'Artisans', wallet: 'Solde', comptabilite: 'Revenus et comptabilité', signalements: 'Signalements', messages: 'Messages',
   addBien: 'Ajouter un bien', newBail: 'Créer un bail', bienFiche: 'Fiche du bien'
 }
 
@@ -146,7 +146,7 @@ export function useProModalTarget() {
 /**
  * Signalement d'origine d'une demande d'intervention (Lot 54) : la modale
  * « Demander une intervention » arrive pré-remplie (logement, description) et,
- * une fois la demande créée, fait passer le signalement « En examen » avec
+ * une fois la demande créée, fait passer le signalement « Pris en charge » avec
  * l'artisan en assigné. `signalId` est aussi envoyé dans `POST /artisan-requests`
  * (audit UX, migration 014) : l'API relie les deux et transmet les photos du
  * signalement à l'artisan, en plus de son texte déjà repris dans `description`.

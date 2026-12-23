@@ -154,8 +154,7 @@ const tiles = computed(() => {
     out.push({ value: String(s.propertiesAsAgentCount), label: `Bien${s.propertiesAsAgentCount > 1 ? 's' : ''} suivi${s.propertiesAsAgentCount > 1 ? 's' : ''} comme agent` })
   }
   if (s.walletBalanceTotal != null) {
-    const savings = Number(s.walletBalanceSavings || 0)
-    out.push({ value: formatPrix(Number(s.walletBalanceTotal)), label: savings > 0 ? `Solde du portefeuille, dont ${formatPrix(savings)} réservés au logement` : 'Solde du portefeuille' })
+    out.push({ value: formatPrix(Number(s.walletBalanceTotal)), label: 'Solde du portefeuille' })
   }
   out.push({ value: String(s.transactionsCount), label: s.lastTransactionAt ? `Transaction${s.transactionsCount > 1 ? 's' : ''} · dernière le ${formatDate(s.lastTransactionAt)}` : 'Transaction' + (s.transactionsCount > 1 ? 's' : '') })
   return out

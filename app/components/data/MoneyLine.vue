@@ -19,12 +19,12 @@ const TONE_COLOR = {
 
 <template>
   <div
-    class="flex justify-between font-mono"
+    class="flex justify-between gap-3 font-mono"
     :class="[
       total ? 'mt-[7px] border-t border-[var(--border-subtle)] pt-[11px] text-[16px] font-bold' : 'py-[6px] text-[14px] font-normal',
       props.tone === 'default' ? (total ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]') : TONE_COLOR[props.tone]
     ]"
   >
-    <span>{{ label }}</span><span>{{ value }}</span>
+    <span class="min-w-0">{{ label }}</span><span class="flex-none whitespace-nowrap">{{ value }}</span>
   </div>
 </template>

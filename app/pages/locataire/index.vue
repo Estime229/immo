@@ -6,7 +6,6 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { bookingPhase, PHASE_LABEL, PHASE_TONE } from '~/utils/bookings'
 import { leasePhase, LEASE_PHASE_TONE, TENANT_LEASE_PHASE_LABEL } from '~/utils/leases'
-import { walletBreakdown } from '~/utils/wallet'
 import { housingPlaceLine } from '~/utils/housingCover'
 import { displayName } from '~/utils/displayName'
 import { buildHomeTodos, currentLeases, inventorySignSteps } from '~/utils/tenantDashboard'
@@ -89,7 +88,7 @@ const housings = computed(() => [
     return {
       key: `stay-${b.id}`,
       isStay: true,
-      to: `/locataire/reservations?booking=${b.id}`,
+      to: `/locataire/reservations/${b.id}`,
       title,
       place: housingPlaceLine(title, cover),
       photoUrl: cover === undefined ? undefined : cover?.photoUrl ?? null,
@@ -174,7 +173,7 @@ const ongoing = computed(() => splitJourneys(journeys.value).ongoing.filter(j =>
 const ONGOING_SHOWN = 3
 
 /* ---- Solde ---- */
-const balance = computed(() => walletBreakdown(wallet.wallet.value?.balance_total, wallet.wallet.value?.balance_savings).total)
+const balance = wallet.balanceTotal
 const walletKnown = computed(() => wallet.state.value !== 'loading' && wallet.state.value !== 'idle' && wallet.state.value !== 'error')
 /** Sans logement, un solde vide n'apprend rien ; un solde en erreur ou non nul reste visible. */
 const showWallet = computed(() => !!mainHousing.value || !walletKnown.value || balance.value !== 0)

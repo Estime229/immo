@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptancePreview, CANDIDATURE_LABEL, CANDIDATURE_TONE, composeCandidatureMessage, conflictingLease, draftLeaseFor, groupByUnit, latestRequestFor, leaseStartIfAccepted, validateCandidature, visitOf } from '../app/utils/rentalRequests'
+import { acceptancePreview, candidateName, candidateVisit, candidatureState, composeCandidatureMessage, conflictingLease, draftLeaseFor, groupByUnit, latestRequestFor, leaseStartIfAccepted, validateCandidature, visitOf } from '../app/utils/rentalRequests'
 import type { RentalRequestSummary, VisitSummary } from '../app/types/tenant'
 
 const unit = { id: 'u1', name: 'F2', price: '50000.00', caution_months: 2, avance_months: 1, prepaye_months: 1 }
@@ -8,10 +8,37 @@ const req = (o: Partial<RentalRequestSummary>): RentalRequestSummary => ({
   created_at: '2026-09-27T10:00:00Z', responded_at: null, conversation_id: null, unit, ...o
 })
 
-describe('candidature retirée (#69)', () => {
-  it('a un libellé et un ton distincts de "rejected"', () => {
-    expect(CANDIDATURE_LABEL.withdrawn).toBe('Retirée')
-    expect(CANDIDATURE_TONE.withdrawn).toBe('neutral')
+describe('candidatureState — où en est la candidature, selon qui regarde', () => {
+  it('en attente, refusée, retirée (#69)', () => {
+    expect(candidatureState('pending', 'landlord')).toEqual({ text: 'Attend votre réponse', tone: 'warn' })
+    expect(candidatureState('pending', 'tenant').text).toBe('Attend le propriétaire')
+    expect(candidatureState('rejected', 'tenant').text).toBe('Non retenue')
+    expect(candidatureState('withdrawn', 'landlord').text).toBe('Retirée par le candidat')
+    expect(candidatureState('withdrawn', 'tenant').text).toBe('Retirée par vous')
+  })
+  it('retenue : ce que chacun doit faire suit le bail', () => {
+    expect(candidatureState('accepted', 'landlord', 'draft')).toEqual({ text: 'Retenue : bail à envoyer', tone: 'warn' })
+    expect(candidatureState('accepted', 'tenant', 'draft')).toEqual({ text: 'Retenue', tone: 'ok' })
+    expect(candidatureState('accepted', 'tenant', 'awaiting_tenant').text).toBe('Retenue : bail à signer')
+    expect(candidatureState('accepted', 'tenant', 'awaiting_entry').text).toBe('Retenue : entrée à payer')
+    expect(candidatureState('accepted', 'landlord', 'active')).toEqual({ text: 'Retenue', tone: 'ok' })
+  })
+})
+
+describe('candidat', () => {
+  const tenant = { id: 't1', first_name: null, last_name: null, email: 'a@exemple.bj', phone_number: null, avatar_url: null, is_verified: true }
+  it('l\'e-mail ne remplace le nom qu\'une fois la candidature retenue', () => {
+    expect(candidateName(req({ tenant }))).toBe('Candidat')
+    expect(candidateName(req({ tenant, status: 'accepted' }))).toBe('a@exemple.bj')
+    expect(candidateName(req({ tenant: { ...tenant, first_name: 'Awa', last_name: 'Sanni' } }))).toBe('Awa Sanni')
+  })
+  it('dit s\'il a visité ce logement', () => {
+    const visit = (status: string) => ({ id: 'v', unit_id: 'u1', tenant_id: 't1', status, requested_at: '2026-09-20T10:00:00', confirmed_at: null }) as never
+    expect(candidateVisit([], req({})).text).toBe('N\'a pas visité')
+    expect(candidateVisit([visit('completed')], req({})).text).toBe('A visité le 20 sept.')
+    expect(candidateVisit([visit('confirmed')], req({})).text).toBe('Visite le 20 sept.')
+    expect(candidateVisit([visit('pending')], req({})).text).toBe('Visite à confirmer')
+    expect(candidateVisit([visit('completed')], req({ unit_id: 'u2' })).text).toBe('N\'a pas visité')
   })
 })
 

@@ -139,7 +139,7 @@ export const PRO_GROUPS: ProGroup[] = [
     key: 'biens',
     label: 'Mes biens',
     items: [
-      { key: 'biens', label: 'Mes biens' },
+      { key: 'biens', label: 'Tous mes biens' },
       { key: 'tarifs', label: 'Tarifs et disponibilité' },
       { key: 'documents', label: 'Documents' }
     ]

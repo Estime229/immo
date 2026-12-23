@@ -15,8 +15,16 @@ export function useSignalsApi() {
   const api = useApi()
   const config = useRuntimeConfig()
 
-  async function list(filters: { signal_type?: string; status?: string } = {}) {
+  /**
+   * `as` sépare les deux côtés (#89) : sans lui, un compte propriétaire et locataire reçoit ses
+   * propres signalements mêlés à ceux de ses biens.
+   */
+  async function list(filters: { signal_type?: string; status?: string; as?: 'author' | 'landlord' } = {}) {
     return api.get<SignalSummary[]>('/signals', filters)
+  }
+
+  async function get(id: string) {
+    return api.get<SignalSummary>(`/signals/${id}`)
   }
 
   /** `unit_id` doit être un logement réellement lié au locataire (bail actif) — pas de recherche libre dans ce lot. */
@@ -51,5 +59,5 @@ export function useSignalsApi() {
     return api.patch<SignalSummary>(`/signals/${id}`, payload)
   }
 
-  return { list, create, uploadFile, addAttachments, attachmentDownloadUrl, update }
+  return { list, get, create, uploadFile, addAttachments, attachmentDownloadUrl, update }
 }

@@ -28,7 +28,7 @@ function housing(o: Partial<HousingRequestSummary> = {}): HousingRequestSummary 
 describe('location : une ligne par logement, à son étape la plus avancée', () => {
   it('visite demandée → en attente du propriétaire', () => {
     const [j] = buildJourneys({ visits: [visit()] }, NOW)
-    expect(j).toMatchObject({ kind: 'location', urgency: 'waiting', title: 'Studio A — Résidence Soleil', subtitle: 'Fidjrossè', to: '/locataire/visites?visit=v1' })
+    expect(j).toMatchObject({ kind: 'location', urgency: 'waiting', title: 'Studio A — Résidence Soleil', subtitle: 'Fidjrossè', to: '/locataire/visites/v1' })
     expect(j!.steps.map(s => s.state)).toEqual(['current', 'todo', 'todo', 'todo'])
   })
   it('visite confirmée à venir → à venir, sans action', () => {
@@ -43,7 +43,7 @@ describe('location : une ligne par logement, à son étape la plus avancée', ()
   })
   it('visite puis candidature : la candidature l’emporte, la visite non faite est sautée', () => {
     const [j] = buildJourneys({ visits: [visit()], requests: [request()] }, NOW)
-    expect(j).toMatchObject({ urgency: 'waiting', to: '/locataire/candidatures?request=r1' })
+    expect(j).toMatchObject({ urgency: 'waiting', to: '/locataire/candidatures/r1' })
     expect(j!.steps.map(s => s.state)).toEqual(['skipped', 'current', 'todo', 'todo'])
   })
   it('bail à signer, puis caution et avance à payer : des actions', () => {
@@ -64,7 +64,7 @@ describe('location : une ligne par logement, à son étape la plus avancée', ()
   })
   it('nouvelle visite après un refus → la démarche reprend', () => {
     const [j] = buildJourneys({ requests: [request({ status: 'rejected' })], visits: [visit({ created_at: '2026-12-08T09:00:00' })] }, NOW)
-    expect(j).toMatchObject({ urgency: 'waiting', to: '/locataire/visites?visit=v1' })
+    expect(j).toMatchObject({ urgency: 'waiting', to: '/locataire/visites/v1' })
   })
   it('visite restée sans réponse et passée → arrêtée', () => {
     const [j] = buildJourneys({ visits: [visit({ requested_at: '2026-12-02T10:00:00' })] }, NOW)
@@ -75,7 +75,7 @@ describe('location : une ligne par logement, à son étape la plus avancée', ()
 describe('séjour', () => {
   it('à payer → action avec l’heure limite', () => {
     const [j] = buildJourneys({ bookings: [booking({ status: 'pending_payment', expires_at: '2026-12-09T12:10:00' })] }, NOW)
-    expect(j).toMatchObject({ kind: 'sejour', urgency: 'action', action: { label: 'Payer', to: '/locataire/reservations?booking=b1&pay=1' }, to: '/locataire/reservations?booking=b1' })
+    expect(j).toMatchObject({ kind: 'sejour', urgency: 'action', action: { label: 'Payer', to: '/locataire/reservations/b1?pay=1' }, to: '/locataire/reservations/b1' })
     expect(j!.status).toContain('12 h 10')
   })
   it('délai dépassé → arrêté', () => {

@@ -1076,7 +1076,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
                 </div>
                 <div v-else-if="myRequest?.status === 'pending'" class="mt-4 rounded-md border border-warn-border bg-warn-bg p-3.5 text-[14px] leading-[1.55] text-warn-fg-deep">
                   <p class="m-0 flex items-center gap-2 font-bold"><Clock class="h-4 w-4" :stroke-width="2" />Candidature envoyée le {{ shortDate(myRequest.created_at) }}</p>
-                  <p class="mb-0 mt-1">Le propriétaire ne l'a pas encore traitée. <NuxtLink :to="`/locataire/candidatures?request=${myRequest.id}`" class="font-bold underline">Suivre ma candidature</NuxtLink></p>
+                  <p class="mb-0 mt-1">Le propriétaire ne l'a pas encore traitée. <NuxtLink :to="`/locataire/candidatures/${myRequest.id}`" class="font-bold underline">Suivre ma candidature</NuxtLink></p>
                 </div>
                 <div v-else-if="myRequest?.status === 'accepted'" class="mt-4 rounded-md border border-ok-border bg-ok-bg p-3.5 text-[14px] leading-[1.55] text-green-900">
                   <p class="m-0 flex items-center gap-2 font-bold"><CircleCheck class="h-4 w-4 text-ok-fg" :stroke-width="2" />Votre candidature a été retenue</p>

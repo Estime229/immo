@@ -161,3 +161,8 @@ export function defaultListingNames(f: { unitType?: string | null; neighborhood?
   const place = f.neighborhood?.trim() || f.city?.trim() || ''
   return { property: place ? `${type} à ${place}` : type, unit: type }
 }
+
+/** Libellé d'un repère des alentours ; le code tel quel s'il est inconnu. */
+export function poiTypeLabel(code: string): string {
+  return POI_TYPES.find(p => p.code === code)?.label ?? code
+}

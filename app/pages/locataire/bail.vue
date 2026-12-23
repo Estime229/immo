@@ -147,7 +147,7 @@ async function loadBuffers() {
   }
 }
 watch(() => [activeLease.value?.id, phase.value], loadBuffers, { immediate: true })
-/** Retour de la modale « Alimenter » (montée dans la mise en page) : tampons et tirelire relus. */
+/** Retour de la modale « Alimenter » (montée dans la mise en page) : tampons et solde relus. */
 watch(leaseModal, (v, old) => {
   if (!v && old?.startsWith('alimenter')) {
     loadBuffers()
@@ -433,7 +433,7 @@ async function writeLandlord() {
                 :class="autoDebitLoading ? 'pointer-events-none opacity-60' : ''"
                 :model-value="activeLease.auto_debit_enabled"
                 label="Prélèvement automatique"
-                hint="Le loyer est prélevé sur la part réservée au logement à chaque échéance"
+                hint="Le loyer est prélevé sur votre solde à chaque échéance"
                 @update:model-value="toggleAutoDebit"
               />
               <p v-if="autoDebitError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ autoDebitError }}</p>

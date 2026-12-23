@@ -1,20 +1,14 @@
 import type { PaymentGateway, WithdrawalRequest } from '../types/wallet'
 
 /**
- * Règles du wallet côté écran (Lot 55). Les deux soldes viennent de
- * GET /wallet/me ; la tirelire est censée être une partie du total, mais
- * l'API la laisse dépasser le total (#82) : un paiement de loyer, d'entrée ou
- * de réservation ne vérifie que la tirelire et peut rendre le total négatif.
+ * Règles du wallet côté écran (Lot 55). Un seul solde : `balance_total` (GET /wallet/me). Il paie
+ * les loyers, la caution et l'avance, les séjours, et se retire. `balance_savings` (l'ancienne
+ * tirelire) est obsolète côté API : aucun écran ne doit la lire.
  */
 
-/** Ce qu'un paiement de logement peut réellement prélever : la tirelire, plafonnée au total (jamais négatif). */
-export function spendableSavings(total: number, savings: number): number {
-  return Math.max(0, Math.min(savings, total))
-}
-
-/** Tirelire au-dessus du total, ou total négatif : les chiffres de l'API ne tiennent plus ensemble. */
-export function walletInconsistent(total: number, savings: number): boolean {
-  return total < 0 || savings > total
+/** Ce qu'un paiement ou un retrait peut prélever : tout le solde, jamais un montant négatif. */
+export function spendableBalance(total: number): number {
+  return Math.max(0, total)
 }
 
 /**
@@ -26,45 +20,6 @@ export function walletInconsistent(total: number, savings: number): boolean {
 export function walletAmount(value: string | number | null | undefined): number {
   const n = typeof value === 'number' ? value : Number(String(value ?? '').trim() || 0)
   return Number.isFinite(n) ? n : 0
-}
-
-export interface WalletBreakdown {
-  /** Le solde unique affiché : ce que le wallet contient réellement. */
-  total: number
-  /** Part réservée au logement (loyers, réservations, entrée) : la tirelire, plafonnée au total. */
-  reserved: number
-  /** Le reste, qu'aucun paiement de logement n'attend. */
-  free: number
-}
-
-/**
- * Un seul solde à l'écran, et sa répartition (décision produit : plus de
- * deux cartes « Solde disponible » / « Tirelire » qui se lisaient comme deux
- * poches à additionner).
- *
- * Le total est `balance_total` seul, pas `balance_total + balance_savings` :
- * côté API la tirelire est une PARTIE du total — une recharge crédite les deux
- * du même montant, un paiement de logement débite les deux, un retrait
- * plafonne la tirelire au nouveau total (`wallet-debit.helper.ts`,
- * `record-transaction.handler.ts`, `withdrawal.service.ts`). Les additionner
- * compterait deux fois chaque recharge.
- */
-export function walletBreakdown(balanceTotal: string | number | null | undefined, balanceSavings: string | number | null | undefined): WalletBreakdown {
-  const total = walletAmount(balanceTotal)
-  const reserved = spendableSavings(total, walletAmount(balanceSavings))
-  return { total, reserved, free: Math.max(0, total - reserved) }
-}
-
-/**
- * Ligne affichée sous le solde. Vide pour un solde nul ou négatif (l'encart
- * d'incohérence prend alors le relais) ; formulée sans « 0 F » quand l'une
- * des deux parts est vide. `fmt` : le formateur monétaire de l'écran.
- */
-export function walletBreakdownLine(b: WalletBreakdown, fmt: (n: number) => string): string {
-  if (b.total <= 0) return ''
-  if (b.reserved <= 0) return 'aucune part réservée au logement (loyers et séjours) pour l\'instant'
-  if (b.free <= 0) return 'entièrement réservés au logement (loyers et séjours)'
-  return `dont ${fmt(b.reserved)} réservés au logement (loyers et séjours) · ${fmt(b.free)} libres`
 }
 
 /**

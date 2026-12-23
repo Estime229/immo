@@ -22,7 +22,7 @@ const stats = ref<LandlordStats | null>(null)
 const state = ref<'loading' | 'success' | 'error'>('loading')
 const requestsBlock = useFetchBlock(() => rentalApi.fetchMine('landlord'))
 const visitsBlock = useFetchBlock(() => visitsApi.fetchMine('landlord'))
-const signalsBlock = useFetchBlock(() => signalsApi.list({ status: 'open' }))
+const signalsBlock = useFetchBlock(() => signalsApi.list({ status: 'open', as: 'landlord' }))
 const blocks = [requestsBlock, visitsBlock, signalsBlock]
 
 async function loadStats() {

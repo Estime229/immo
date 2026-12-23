@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpRight, Lock, Plus } from '@lucide/vue'
 import { leasePhase, TENANT_LEASE_PHASE_LABEL } from '~/utils/leases'
-import { walletBreakdown, walletBreakdownLine } from '~/utils/wallet'
 
 definePageMeta({ layout: 'locataire' })
 
@@ -34,10 +33,6 @@ const deposits = computed(() => leasesBlock.leases.value
   })))
 const depositsTotal = computed(() => deposits.value.reduce((sum, d) => sum + d.amount, 0))
 
-/** Un seul solde (décision produit), puis ce qui en est réservé au logement et ce qui reste libre. */
-const split = computed(() => walletBreakdown(wallet.wallet.value?.balance_total, wallet.wallet.value?.balance_savings))
-const splitLine = computed(() => walletBreakdownLine(split.value, formatFcfaShort))
-
 /* Solde, historique, cautions et retraits : un seul bandeau d'erreur pour la page (audit D7). */
 const somethingFailed = computed(() => wallet.state.value === 'error' || withdrawals.state.value === 'error' || leasesBlock.state.value === 'error' || !!history.value?.failed)
 function retryAll() {
@@ -59,13 +54,12 @@ function retryAll() {
     <section v-else class="flex flex-col gap-4.5 rounded-card bg-[var(--surface-inverse)] p-6 text-white sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:p-6">
       <div class="min-w-0">
         <p class="m-0 text-[13px] font-bold uppercase tracking-label text-white/[.62]">Solde</p>
-        <p class="mb-0 mt-2.5 font-mono text-[34px] font-bold leading-none tracking-[-.02em]">{{ formatFcfaShort(split.total) }}</p>
-        <p v-if="splitLine" class="mb-0 mt-2.5 text-[14px] leading-[1.5] text-white/[.82]">{{ splitLine }}</p>
+        <p class="mb-0 mt-2.5 font-mono text-[34px] font-bold leading-none tracking-[-.02em]">{{ formatFcfaShort(wallet.balanceTotal.value) }}</p>
         <p v-if="withdrawals.pending.value" class="mb-0 mt-1.5 text-[14px] font-semibold text-white/90">
           <span class="font-mono">{{ formatFcfa(Number(withdrawals.pending.value.amount)) }}</span> en cours de retrait, déjà déduits de ce solde.
         </p>
-        <!-- La seule phrase d'aide de la page : à quoi sert la part réservée, et ce que touche un retrait. -->
-        <p class="mb-0 mt-2.5 max-w-[520px] text-[14px] leading-[1.5] text-white/[.66]">La part réservée paie vos loyers et séjours ; un retrait puise d'abord dans la part libre.</p>
+        <!-- La seule phrase d'aide de la page : à quoi sert le solde. -->
+        <p class="mb-0 mt-2.5 max-w-[520px] text-[14px] leading-[1.5] text-white/[.66]">Il paie vos loyers et vos séjours. Vous pouvez aussi le retirer vers Mobile Money.</p>
       </div>
       <div class="flex flex-none flex-wrap gap-2.5">
         <button type="button" class="inline-flex items-center gap-1.5 rounded-pill bg-white px-5 py-3 text-[15px] font-bold text-green-900" @click="openPay('recharge')"><Plus class="h-4 w-4" :stroke-width="2.2" />Recharger</button>

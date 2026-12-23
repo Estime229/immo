@@ -148,7 +148,7 @@ const title = computed(() => (notVerified.value ? "Vérifiez votre identité d'a
         </template>
         <template v-else>
           <CoreButton tone="secondary" full-width @click="close">Fermer</CoreButton>
-          <NuxtLink :to="`/locataire/candidatures?request=${created.id}`" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-[15px] font-bold text-white shadow-action">Mes candidatures</NuxtLink>
+          <NuxtLink :to="`/locataire/candidatures/${created.id}`" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-[15px] font-bold text-white shadow-action">Voir ma candidature</NuxtLink>
         </template>
       </div>
     </template>

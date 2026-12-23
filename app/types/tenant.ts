@@ -280,7 +280,8 @@ export interface HousingRequestRespondResult {
   created_at: string
 }
 
-export type VisitStatus = 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'completed'
+/** `expired` : demande restée sans réponse, close par l'API une fois la date passée. */
+export type VisitStatus = 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'completed' | 'expired'
 
 /** `tenant` n'apparaît que côté propriétaire/agent (`GET /visits?role=landlord`) — absent côté locataire. */
 export interface VisitSummary {

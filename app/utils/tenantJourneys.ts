@@ -1,10 +1,10 @@
 import type { BookingSummary, HousingRequestSummary, LeaseSummary, RentalRequestSummary, VisitSummary, WaitlistEntry } from '../types/tenant'
 import { bookingPhase } from './bookings'
 import { leasePhase } from './leases'
-import { REQUEST_FREQUENCY_LABEL, requestBudgetLabel } from './housingRequest'
+import { requestBudgetLabel, requestTitle } from './housingRequest'
 import { visitDate, visitExpired } from './visits'
 import { bookingPayLink, leaseEntryLink, leaseSignLink } from './tenantLinks'
-import { frDate } from '~/utils/dates'
+import { frDate, frDayTime, frTime } from '~/utils/dates'
 
 /**
  * « Mes démarches » (audit « utilisateur le moins instruit », #8) : au lieu de quatre rubriques
@@ -62,16 +62,6 @@ function stepsOf(labels: readonly string[], current: number, opts: { skipped?: n
 function dayLabel(iso: string): string {
   return frDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { day: 'numeric', month: 'long' })
 }
-/** « 10 h », « 10 h 30 » : l'heure comme on la dit. */
-function timeLabel(iso: string): string {
-  const d = new Date(iso)
-  const m = d.getMinutes()
-  return `${d.getHours()} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`
-}
-function dayTimeLabel(iso: string): string {
-  return `${frDate(iso, { weekday: 'long', day: 'numeric', month: 'long' })} à ${timeLabel(iso)}`
-}
-
 /* ------------------------------------------------------------------ */
 /* Locations : un logement, ses visites, candidatures et baux          */
 /* ------------------------------------------------------------------ */
@@ -132,16 +122,16 @@ function locationJourney(unitId: string, items: Artifact[], now: Date): Journey 
   if (cur.stage === 0) {
     const v = cur.visit
     const when = visitDate(v)
-    const to = `/locataire/visites?visit=${v.id}`
+    const to = `/locataire/visites/${v.id}`
     const steps = stepsOf(LOCATION_STEPS, 0)
     if (visitExpired(v, now)) return { ...base, status: 'Visite restée sans réponse du propriétaire.', tone: 'neutral', urgency: 'closed', steps, action: null, to }
     const upcoming = new Date(when).getTime() > now.getTime()
     switch (v.status) {
       case 'pending':
-        return { ...base, status: `Visite demandée pour le ${dayTimeLabel(when)} : le propriétaire doit répondre.`, tone: 'warn', urgency: 'waiting', steps, action: null, to }
+        return { ...base, status: `Visite demandée pour le ${frDayTime(when)} : le propriétaire doit répondre.`, tone: 'warn', urgency: 'waiting', steps, action: null, to }
       case 'confirmed':
       case 'completed': {
-        if (v.status === 'confirmed' && upcoming) return { ...base, status: `Visite confirmée : ${dayTimeLabel(when)}.`, tone: 'ok', urgency: 'upcoming', steps, action: null, to }
+        if (v.status === 'confirmed' && upcoming) return { ...base, status: `Visite confirmée : ${frDayTime(when)}.`, tone: 'ok', urgency: 'upcoming', steps, action: null, to }
         /* Visite faite (ou confirmée et passée) : la suite, c'est la candidature, depuis l'annonce. */
         const listing = listingLink(propertyId, unitId)
         return {
@@ -163,7 +153,7 @@ function locationJourney(unitId: string, items: Artifact[], now: Date): Journey 
 
   if (cur.stage === 1) {
     const r = cur.request
-    const to = `/locataire/candidatures?request=${r.id}`
+    const to = `/locataire/candidatures/${r.id}`
     switch (r.status) {
       case 'pending':
         return { ...base, status: 'Candidature envoyée : le propriétaire doit répondre.', tone: 'warn', urgency: 'waiting', steps: stepsOf(LOCATION_STEPS, 1, { skipped }), action: null, to }
@@ -208,7 +198,7 @@ function nightsLabel(n: number): string {
 }
 
 function sejourJourney(b: BookingSummary, now: Date): Journey {
-  const to = `/locataire/reservations?booking=${b.id}`
+  const to = `/locataire/reservations/${b.id}`
   const base = {
     key: `sejour-${b.id}`,
     kind: 'sejour' as const,
@@ -218,7 +208,7 @@ function sejourJourney(b: BookingSummary, now: Date): Journey {
   }
   switch (bookingPhase(b, now)) {
     case 'hold':
-      return { ...base, status: b.expires_at ? `À payer avant ${timeLabel(b.expires_at)}, sinon les dates sont libérées.` : 'À payer, sinon les dates sont libérées.', tone: 'warn', urgency: 'action', steps: stepsOf(SEJOUR_STEPS, 1), action: { label: 'Payer', to: bookingPayLink(b.id) }, to }
+      return { ...base, status: b.expires_at ? `À payer avant ${frTime(b.expires_at)}, sinon les dates sont libérées.` : 'À payer, sinon les dates sont libérées.', tone: 'warn', urgency: 'action', steps: stepsOf(SEJOUR_STEPS, 1), action: { label: 'Payer', to: bookingPayLink(b.id) }, to }
     case 'hold_expired':
       return { ...base, status: 'Délai de paiement dépassé : les dates ont été libérées, rien n’a été payé.', tone: 'neutral', urgency: 'closed', steps: stepsOf(SEJOUR_STEPS, 1), action: null, to }
     case 'upcoming':
@@ -232,17 +222,10 @@ function sejourJourney(b: BookingSummary, now: Date): Journey {
   }
 }
 
-/** « Location à Fidjrossè », « Séjour à Cotonou », « Logement à Cotonou » ; sans lieu, « Votre demande ». */
-function demandeTitle(r: HousingRequestSummary): string {
-  const what = (r.desired_billing_frequency && REQUEST_FREQUENCY_LABEL[r.desired_billing_frequency]) || 'Logement'
-  const where = r.neighborhood?.name ?? r.city?.name
-  return where ? `${what} à ${where}` : 'Votre demande'
-}
-
 function demandeJourney(r: HousingRequestSummary): Journey {
-  const to = `/locataire/demandes?request=${r.id}`
+  const to = `/locataire/demandes/${r.id}`
   const subtitle = [r.neighborhood?.name ? r.city?.name : null, requestBudgetLabel(r)].filter(Boolean).join(' · ') || null
-  const base = { key: `demande-${r.id}`, kind: 'demande' as const, title: demandeTitle(r), subtitle, steps: [], sortDate: r.created_at }
+  const base = { key: `demande-${r.id}`, kind: 'demande' as const, title: requestTitle(r, 'Votre demande'), subtitle, steps: [], sortDate: r.created_at }
   if (r.status === 'closed') return { ...base, status: 'Demande fermée.', tone: 'neutral', urgency: 'closed', action: null, to }
   if (r.response_count > 0) {
     const n = r.response_count

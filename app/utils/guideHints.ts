@@ -24,7 +24,7 @@ export const PAGE_HINTS: Record<string, GuideHint> = {
   '/pro/baux': { text: 'Le bail devient actif quand le locataire a payé la caution et l’avance. Sans paiement sous 72 heures, vous pouvez l’annuler.' },
   '/pro/candidatures': { text: 'Retenir un candidat est définitif : un bail est préparé et les autres candidats sont prévenus. Relisez le bail, puis envoyez-le.' },
   '/pro/demandes': { text: 'Proposez un logement libre : le locataire est prévenu et une conversation s’ouvre avec lui.' },
-  '/pro/visites': { text: 'Confirmez l’horaire ou proposez-en un autre, entre 7 h et 20 h. «\u00a0Marquer réalisée\u00a0» apparaît une fois l’heure passée.' },
+  '/pro/visites': { text: 'Confirmez l’horaire ou proposez-en un autre, entre 7 h et 20 h. Une fois l’heure passée, dites si elle a eu lieu.' },
   '/pro/reservations': { text: 'Le locataire a 15 minutes pour payer un séjour réservé. Passé ce délai, les dates se libèrent.' },
   '/pro/edl': { text: 'L’état des lieux d’entrée, signé des deux côtés, sert de référence à la sortie.' },
   '/pro/signalements': { text: 'Prenez le problème en charge, faites venir un artisan si besoin, puis marquez-le résolu.' },

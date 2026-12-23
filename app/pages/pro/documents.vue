@@ -84,7 +84,7 @@ async function load() {
 
   if (bookingsRes.status === 'fulfilled') {
     for (const b of bookingsRes.value.filter(x => x.status === 'confirmed')) {
-      out.push({ key: `booking-${b.id}`, name: `Reçu de séjour · ${unitName(b.unit)} · ${personFull(b.tenant)}`, type: 'recu', date: b.check_in, to: `/pro/reservations?booking=${b.id}`, pdfUrl: `/bookings/${b.id}/receipt` })
+      out.push({ key: `booking-${b.id}`, name: `Reçu de séjour · ${unitName(b.unit)} · ${personFull(b.tenant)}`, type: 'recu', date: b.check_in, to: `/pro/reservations/${b.id}`, pdfUrl: `/bookings/${b.id}/receipt` })
     }
   } else failed.push('bookings')
 

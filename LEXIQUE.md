@@ -50,9 +50,7 @@ ne changent pas non plus : des notifications et des e-mails déjà envoyés poin
 | Notion | On écrit | On n'écrit plus |
 |---|---|---|
 | L'argent de l'utilisateur chez Ekaaro | **portefeuille** (« Mon portefeuille », « Recharger mon portefeuille ») | wallet |
-| Ce qu'il contient | **solde** | balance |
-| La partie du solde qui paie un loyer, la caution et l'avance, ou un séjour | **part réservée au logement** | tirelire, épargne |
-| Le reste du solde | **part libre** (« 40 000 F libres ») | — |
+| Ce qu'il contient, en un seul montant | **solde** | balance, tirelire, épargne, part réservée au logement, part libre |
 | Le premier paiement d'un bail | **caution et avance** (« Payer la caution et l'avance », détail des montants en dessous) | paiement d'entrée, entrée dans les lieux (pour l'argent) |
 | Somme versée en garantie, rendue en fin de bail | **caution**, **gardée par Ekaaro** | séquestre, séquestrée, dépôt de garantie |
 | Mois de loyer versés à l'entrée, utilisés si une échéance n'est pas payée | **avance** | tampon d'avance |

@@ -9,6 +9,7 @@ export interface WalletSummary {
   id: string
   user_id: string
   balance_total: string
+  /** Obsolète (ancienne tirelire) : encore renvoyé par l'API, à ne plus lire. */
   balance_savings: string
   created_at: string
 }
@@ -22,6 +23,7 @@ export interface WalletMonthStat {
 /** Ici les montants sont des nombres, pas des chaînes — contrairement à /wallet/me. Vérifié, pas supposé. */
 export interface WalletStats {
   balance_total: number
+  /** Obsolète, voir WalletSummary. */
   balance_savings: number
   total_income: number
   total_expenses: number

@@ -1245,3 +1245,9 @@ Corrigés dans l'API, PR [Jorgo69/Immo#16](https://github.com/Jorgo69/Immo/pull/
 - **Artisan payé qui ne vient pas** : `POST /artisan-requests/:id/dispute` accepté dès `in_progress`. Seule la part retenue est gelée : la part immédiate est déjà versée au paiement.
 
 Tant que cette branche n'est pas déployée, « Retirer le bail » et « Refuser ce bail » affichent une erreur.
+
+## Solde unique (22/12/2026)
+
+PR [Jorgo69/Immo#17](https://github.com/Jorgo69/Immo/pull/17) (branche `feat/solde-unique`), pas encore déployée : loyers, caution et avance, séjours et versements sur un bail se prélèvent sur `balance_total`. `balance_savings` reste renvoyé, mais il est obsolète.
+
+**Ordre de publication** : le site qui affiche un seul solde ne se publie qu'après le déploiement de cette PR. Avec l'ancienne API, un paiement supérieur à `balance_savings` serait refusé alors que le solde affiché suffit.
