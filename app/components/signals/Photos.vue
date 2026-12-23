@@ -37,6 +37,9 @@ function open(i: number) {
   if (photos.value[i]?.failed) void loadOne(i)
   else if (photos.value[i]?.url) zoomed.value = i
 }
+function move(step: number) {
+  if (zoomed.value !== null) zoomed.value += step
+}
 </script>
 
 <template>
@@ -57,8 +60,8 @@ function open(i: number) {
       <img v-if="zoomed !== null" :src="photos[zoomed]?.url" :alt="`Photo ${zoomed + 1} du signalement`" class="mx-auto block max-h-[65vh] max-w-full rounded-md object-contain">
       <template v-if="count > 1" #footer>
         <div class="flex justify-between gap-2.5">
-          <CoreButton size="sm" tone="secondary" :disabled="zoomed === 0" @click="zoomed!--">Précédente</CoreButton>
-          <CoreButton size="sm" tone="secondary" :disabled="!photos[(zoomed ?? 0) + 1]?.url" @click="zoomed!++">Suivante</CoreButton>
+          <CoreButton size="sm" tone="secondary" :disabled="zoomed === 0" @click="move(-1)">Précédente</CoreButton>
+          <CoreButton size="sm" tone="secondary" :disabled="!photos[(zoomed ?? 0) + 1]?.url" @click="move(1)">Suivante</CoreButton>
         </div>
       </template>
     </CoreModal>
