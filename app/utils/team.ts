@@ -1,11 +1,13 @@
 import type { InvitePayload, InviteResult, Mandate, MandateStatus, MyTeam, RolePreset, TeamInvitation, TeamMember, TeamPermission, TeamRegistry } from '../types/team'
 
 /**
- * Permissions réellement vérifiées par l'API (lu dans le code, Lot 53) — les
+ * Permissions réellement vérifiées par l'API (relu dans le code le 23/12/2026) — les
  * autres existent dans le registre mais ne débloquent rien (#77). Affiché pour
  * que le propriétaire sache ce qu'il délègue vraiment.
  */
 export const ENFORCED_PERMISSIONS: Record<string, string> = {
+  'team:leases:view': 'voir les baux',
+  'team:properties:view': 'voir les séjours réservés',
   'team:leases:create': 'créer et modifier les brouillons de bail',
   'team:leases:sign': 'envoyer, signer, annuler ou résilier les baux',
   'team:units:edit': 'modifier les logements et leur calendrier',
@@ -13,6 +15,22 @@ export const ENFORCED_PERMISSIONS: Record<string, string> = {
   'team:properties:edit': 'modifier le bien et ses photos',
   'team:requests:handle': 'répondre aux demandes de logement',
   'team:bookings:cancel': 'annuler un séjour payé et rembourser le locataire'
+}
+
+/** Deux listes de clés identiques, sans tenir compte de l'ordre. */
+export function sameKeys(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every(k => b.includes(k))
+}
+
+/** Corps de `PATCH /team/members/:id` : un poste tel quel, ou une liste de permissions, et seulement ce qui a changé. */
+export function memberPayload(
+  form: { preset: string; permissions: string[]; propertyIds: string[] },
+  registry: Pick<TeamRegistry, 'presets'>,
+  changed: { access: boolean; properties: boolean }
+): { role_preset?: string; permissions?: string[]; property_ids?: string[] } {
+  const standard = registry.presets[form.preset]?.permissions
+  const access = standard && sameKeys(standard, form.permissions) ? { role_preset: form.preset } : { permissions: form.permissions }
+  return { ...(changed.access ? access : {}), ...(changed.properties ? { property_ids: form.propertyIds } : {}) }
 }
 
 /** Registre groupé par catégorie, dans l'ordre de l'API. */

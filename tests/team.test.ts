@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expiryLabel, groupPermissions, inviteLink, inviteOutcome, mandatorName, agentName, memberName, propertiesOfAgent, roleLabel, validateInvite } from '../app/utils/team'
+import { expiryLabel, groupPermissions, inviteLink, inviteOutcome, mandatorName, agentName, memberName, memberPayload, propertiesOfAgent, roleLabel, sameKeys, validateInvite } from '../app/utils/team'
 import type { Mandate, MyTeam } from '../app/types/team'
 
 const team: MyTeam = {
@@ -49,6 +49,22 @@ describe('invitation', () => {
     const now = new Date('2026-09-28T10:00:00Z')
     expect(expiryLabel('2026-10-04T23:02:10Z', now)).toEqual({ text: 'expire dans 7 jours', expired: false })
     expect(expiryLabel('2026-09-27T10:00:00Z', now)).toEqual({ text: 'expirée', expired: true })
+  })
+})
+
+describe('accès d\'un membre : seulement ce qui change', () => {
+  const registry = { presets: { gestionnaire: { label: 'Gestionnaire', permissions: ['a', 'b', 'nouvelle'] } } }
+  const form = { preset: 'gestionnaire', permissions: ['a', 'b'], propertyIds: ['p1', 'p2'] }
+  it('changer les biens ne redonne pas les permissions ajoutées depuis au poste', () => {
+    expect(memberPayload(form, registry, { access: false, properties: true })).toEqual({ property_ids: ['p1', 'p2'] })
+  })
+  it('envoie le poste s\'il est tel quel, sinon la liste des permissions', () => {
+    expect(memberPayload({ ...form, permissions: ['nouvelle', 'b', 'a'] }, registry, { access: true, properties: false })).toEqual({ role_preset: 'gestionnaire' })
+    expect(memberPayload(form, registry, { access: true, properties: false })).toEqual({ permissions: ['a', 'b'] })
+  })
+  it('compare deux listes sans tenir compte de l\'ordre', () => {
+    expect(sameKeys(['a', 'b'], ['b', 'a'])).toBe(true)
+    expect(sameKeys(['a'], ['a', 'b'])).toBe(false)
   })
 })
 

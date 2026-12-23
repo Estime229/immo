@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Check, Copy, MailCheck, Link2 } from '@lucide/vue'
+import { MailCheck, Link2 } from '@lucide/vue'
 import type { InviteResult, MyTeam, RolePreset, TeamRegistry } from '~/types/team'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
-import { ENFORCED_PERMISSIONS, groupPermissions, inviteDelivery, inviteLink, inviteOutcome, validateInvite } from '~/utils/team'
+import { inviteDelivery, inviteLink, inviteOutcome, sameKeys, validateInvite } from '~/utils/team'
 import { frDate } from '~/utils/dates'
 
 /**
@@ -37,30 +37,17 @@ const result = ref<
   | { kind: 'recorded' }
   | null
 >(null)
-const copied = ref(false)
 
-const groups = computed(() => groupPermissions(props.registry.permissions))
 const customPreset = computed(() => props.presets.find(p => `custom:${p.id}` === choice.value) ?? null)
 watch(choice, c => {
   touched.value = true
   if (c.startsWith('custom:')) permissions.value = [...(customPreset.value?.permissions ?? [])]
   else permissions.value = [...(props.registry.presets[c]?.permissions ?? [])]
 })
-watch([email, teamName], () => { touched.value = true })
+watch([email, teamName, propertyIds, permissions], () => { touched.value = true })
 
 /** Saisie entamée : un clic sur le voile ne ferme plus la fenêtre. */
 const dirty = computed(() => !result.value && touched.value)
-
-function permTitle(key: string) {
-  return ENFORCED_PERMISSIONS[key] ? `Permet de ${ENFORCED_PERMISSIONS[key]}` : "Sans effet pour l'instant"
-}
-
-function toggle(list: string[], v: string) {
-  touched.value = true
-  const i = list.indexOf(v)
-  if (i >= 0) list.splice(i, 1)
-  else list.push(v)
-}
 
 function formatDay(iso: string) {
   return frDate(iso, { day: 'numeric', month: 'long' })
@@ -79,7 +66,7 @@ async function submit() {
   loading.value = true
   try {
     const presetPerms = props.registry.presets[form.preset]?.permissions ?? []
-    const custom = !form.customPresetId && (permissions.value.length !== presetPerms.length || permissions.value.some(p => !presetPerms.includes(p)))
+    const custom = !form.customPresetId && !sameKeys(permissions.value, presetPerms)
     const res: InviteResult = await teamApi.invite({
       email: email.value.trim(),
       ...(form.customPresetId ? { custom_preset_id: form.customPresetId } : { role_preset: form.preset }),
@@ -110,15 +97,6 @@ async function submit() {
     loading.value = false
   }
 }
-
-async function copyLink(link: string) {
-  try {
-    await navigator.clipboard.writeText(link)
-    copied.value = true
-  } catch {
-    copied.value = false
-  }
-}
 </script>
 
 <template>
@@ -136,41 +114,8 @@ async function copyLink(link: string) {
         <span v-if="customPreset" class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Les permissions de ce poste s'appliquent telles quelles.</span>
       </label>
 
-      <div>
-        <p class="mb-2 mt-0 text-[14px] font-bold">Permissions</p>
-        <div v-for="g in groups" :key="g.category" class="mb-2.5">
-          <p class="mb-1.5 mt-0 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">{{ g.category }}</p>
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              v-for="p in g.items"
-              :key="p.key"
-              type="button"
-              class="inline-flex items-center gap-1.5 rounded-pill border px-3 py-1.5 text-[14px] font-semibold disabled:cursor-not-allowed"
-              :class="permissions.includes(p.key) ? 'border-green-600 bg-green-50 text-green-800' : 'border-[var(--border-default)] bg-white text-[var(--text-muted)]'"
-              :disabled="!!customPreset"
-              :title="permTitle(p.key)"
-              :aria-pressed="permissions.includes(p.key)"
-              @click="toggle(permissions, p.key)"
-            >
-              <Check v-if="permissions.includes(p.key)" class="h-3.5 w-3.5" :stroke-width="2.2" />
-              {{ p.label }}{{ ENFORCED_PERMISSIONS[p.key] ? '' : ' *' }}
-            </button>
-          </div>
-        </div>
-        <p class="m-0 text-[13px] leading-[1.5] text-[var(--text-faint)]">* Sans effet pour l'instant : seules les permissions sans astérisque changent ce que le membre peut faire.</p>
-      </div>
-
-      <div>
-        <p class="mb-2 mt-0 text-[14px] font-bold">Biens confiés</p>
-        <p v-if="!properties.length" class="m-0 text-[14px] text-[var(--text-muted)]">
-          Vous n'avez pas encore de bien : un membre n'agit que sur les biens que vous lui confiez.
-          <NuxtLink to="/pro/biens/ajouter" class="font-bold text-green-700">Ajouter un bien</NuxtLink>
-        </p>
-        <label v-for="p in properties" :key="p.id" class="flex cursor-pointer items-center gap-2.5 border-b border-sand-200 py-2.5 text-[15px] last:border-b-0">
-          <input type="checkbox" :checked="propertyIds.includes(p.id)" class="h-4 w-4 accent-green-600" @change="toggle(propertyIds, p.id)">
-          {{ p.name }}
-        </label>
-      </div>
+      <ProPermissionPicker v-model="permissions" :permissions="registry.permissions" :disabled="!!customPreset" />
+      <ProPropertyChecks v-model="propertyIds" :properties="properties" />
 
       <p v-if="errorMessage" class="m-0 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
     </div>
@@ -191,12 +136,7 @@ async function copyLink(link: string) {
           </p>
         </div>
       </div>
-      <div class="mt-4 flex flex-wrap gap-2">
-        <input :value="result.link" readonly aria-label="Lien d'invitation" class="h-[42px] min-w-0 flex-[1_1_220px] rounded-md border border-[var(--border-default)] bg-[var(--surface-input)] px-3 font-mono text-[16px]" @focus="($event.target as HTMLInputElement).select()">
-        <CoreButton tone="secondary" @click="copyLink(result.link)">
-          <span class="inline-flex items-center gap-1.5"><component :is="copied ? Check : Copy" class="h-4 w-4" :stroke-width="1.9" />{{ copied ? 'Copié' : 'Copier' }}</span>
-        </CoreButton>
-      </div>
+      <ProInviteLinkBox :link="result.link" class="mt-4" />
       <p class="mb-0 mt-2.5 text-[13px] leading-[1.5] text-[var(--text-faint)]">
         Ce lien ne sera plus affiché après fermeture<template v-if="result.expires"> ; il est valable jusqu'au <span class="font-mono">{{ formatDay(result.expires) }}</span></template>. S'il se perd, «&nbsp;Nouveau lien&nbsp;» dans votre équipe en crée un autre.
       </p>

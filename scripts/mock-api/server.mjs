@@ -227,7 +227,7 @@ const LEASED = [
 const OWNED = [...LEASED, ...LISTINGS]
 /* Équipe du propriétaire de test : un gestionnaire actif, une invitation en attente, un poste personnalisé. Personnes fictives. */
 const TEAM_PERMISSIONS = [
-  { key: 'team:properties:read', label: 'Voir les biens', category: 'Biens' },
+  { key: 'team:properties:view', label: 'Voir les biens', category: 'Biens' },
   { key: 'team:properties:edit', label: 'Modifier les biens', category: 'Biens' },
   { key: 'team:units:create', label: 'Ajouter des logements', category: 'Biens' },
   { key: 'team:units:edit', label: 'Modifier les logements', category: 'Biens' },
@@ -235,19 +235,19 @@ const TEAM_PERMISSIONS = [
   { key: 'team:leases:sign', label: 'Signer les baux', category: 'Baux' },
   { key: 'team:requests:handle', label: 'Répondre aux demandes', category: 'Locataires' },
   { key: 'team:bookings:cancel', label: 'Annuler un séjour', category: 'Locataires' },
-  { key: 'team:payments:read', label: 'Voir les paiements', category: 'Argent' },
-  { key: 'team:messaging:use', label: 'Utiliser la messagerie', category: 'Locataires' }
+  { key: 'team:payments:view', label: 'Voir les paiements', category: 'Argent' },
+  { key: 'team:messaging:reply', label: 'Utiliser la messagerie', category: 'Locataires' }
 ]
 const TEAM_REGISTRY = {
   permissions: TEAM_PERMISSIONS,
-  presets: { gestionnaire: { label: 'Gestionnaire', permissions: TEAM_PERMISSIONS.map(p => p.key) }, observateur: { label: 'Observateur', permissions: ['team:properties:read'] } }
+  presets: { gestionnaire: { label: 'Gestionnaire', permissions: TEAM_PERMISSIONS.map(p => p.key) }, observateur: { label: 'Observateur', permissions: ['team:properties:view'] } }
 }
 const MY_TEAM = {
   team: { id: 'team-1', name: 'Gestion Koffi', owner_id: LANDLORD_ID, created_at: day(-120) },
   members: [{ id: 'member-1', user_id: 'user-m1', first_name: 'Sèna', last_name: 'Dossou', email: 'sena.dossou@exemple.bj', avatar_url: null, role_preset: 'gestionnaire', custom_preset_name: null, permissions: TEAM_PERMISSIONS.map(p => p.key), status: 'active', joined_at: day(-40), properties: [{ id: 'prop-1', name: 'Résidence Étoile' }, { id: 'prop-3', name: 'Résidence Lumière' }] }],
-  invitations: [{ id: 'invite-1', email: 'nouvel.assistant@exemple.bj', role_preset: 'observateur', custom_preset_name: null, permissions: ['team:properties:read'], property_ids: ['prop-5'], status: 'pending', expires_at: day(5) }]
+  invitations: [{ id: 'invite-1', email: 'nouvel.assistant@exemple.bj', role_preset: 'observateur', custom_preset_name: null, permissions: ['team:properties:view'], property_ids: ['prop-5'], status: 'pending', expires_at: day(5) }]
 }
-const ROLE_PRESETS = [{ id: 'preset-1', name: 'Comptable', permissions: ['team:properties:read'] }]
+const ROLE_PRESETS = [{ id: 'preset-1', name: 'Comptable', permissions: ['team:properties:view'] }]
 const unitById = id => OWNED.flatMap(p => p.units).find(u => u.id === id)
 /* États des lieux créés pendant la session (aucun au départ). */
 const inventories = []
@@ -1127,7 +1127,7 @@ createServer(async (req, res) => {
   if (req.method === 'GET' && path === '/profile/me') return send(res, 200, profiles.get(account.id))
   if (req.method === 'PATCH' && path === '/profile/me') {
     const p = profiles.get(account.id)
-    for (const k of ['full_name', 'profession', 'emergency_contact']) if (k in body) p[`${k}_masked`] = body[k] ? MASK : null
+    for (const k of ['full_name', 'profession', 'emergency_contact', 'company', 'ifu', 'rccm']) if (k in body) p[`${k}_masked`] = body[k] ? MASK : null
     if ('preferred_zones' in body) p.preferred_zones = body.preferred_zones?.length ? body.preferred_zones : null
     for (const k of ['budget_min', 'budget_max']) if (k in body) p[k] = body[k] ? String(body[k]) : null
     return send(res, 200, { id: p.id, kyc_status: p.kyc_status, message: 'Profil mis à jour.' })

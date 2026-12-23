@@ -2,9 +2,12 @@
 export function useUserApi() {
   const api = useApi()
 
-  /** Anonymise le compte côté serveur — aucun corps de confirmation attendu (schéma vide). */
+  /**
+   * Anonymise le compte côté serveur. Un refus (bail actif, solde non nul…) répond aussi 200, avec un
+   * `status` différent de `completed` et le motif : ne jamais déconnecter sans l'avoir lu.
+   */
   async function deleteAccount() {
-    return api.delete<{ message: string; status: string }>('/user/delete', {})
+    return api.delete<{ message: string; status: string; blocking_reason?: string | null }>('/user/delete', {})
   }
 
   /**

@@ -144,12 +144,9 @@ async function assign(m: Mandate) {
   }
 }
 
-/** L'API laisse l'agent désigné sur les biens après la fin du mandat (#76) : on l'en retire aussi. */
+/** L'API retire elle-même l'agent de tous les biens du mandant (#76). */
 function endMandate(m: Mandate) {
-  return run(m.id, async () => {
-    await mandatesApi.revoke(m.id)
-    for (const p of propertiesOfAgent(properties.value, m.agent_id)) await mandatesApi.assignAgent(p.id, null)
-  }, m.status === 'pending' ? `Invitation de ${agentName(m)} annulée.` : `Mandat terminé : ${agentName(m)} n'est plus désigné sur vos biens et en est prévenu.`, "Le mandat n'a pas pu être terminé.")
+  return run(m.id, () => mandatesApi.revoke(m.id), m.status === 'pending' ? `Invitation de ${agentName(m)} annulée.` : `Mandat terminé : ${agentName(m)} n'est plus désigné sur vos biens et en est prévenu.`, "Le mandat n'a pas pu être terminé.")
 }
 function endMessage(m: Mandate) {
   if (m.status === 'pending') return `Annuler l'invitation de ${agentName(m)} ? Il ne pourra plus l'accepter.`
@@ -343,8 +340,7 @@ const mineSorted = computed(() => [...mine.value].sort((a, b) => ORDER.indexOf(a
                   <NuxtLink to="/pro/equipe" class="font-bold text-green-700">Voir vos accès</NuxtLink>
                 </p>
                 <p v-else class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
-                  Ce mandat ne vous donne pas accès à ses biens : pour agir dessus, {{ mandatorName(m) }} doit aussi vous inviter dans son équipe. Vous recevrez un lien d'invitation ; une fois accepté, l'équipe apparaît dans
-                  <NuxtLink to="/pro/equipe" class="font-bold text-green-700">Équipe</NuxtLink>.
+                  Vous gérez les biens où {{ mandatorName(m) }} vous désigne : ils apparaissent dans <NuxtLink to="/pro/biens" class="font-bold text-green-700">vos biens</NuxtLink>, avec leurs baux et leurs demandes de logement.
                 </p>
                 <CoreInlineConfirm
                   v-if="confirming?.id === m.id && confirming.kind === 'end'"
