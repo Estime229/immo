@@ -5,31 +5,21 @@ import { notificationTarget } from '~/utils/housingRequest'
 import { frDate } from '~/utils/dates'
 
 const route = useRoute()
-const notificationsApi = useNotificationsApi()
-const block = useFetchBlock(() => notificationsApi.list())
-onMounted(block.load)
+const { items, state, refresh, markRead, markAllRead, startPolling } = useNotifications()
+let stopPolling: (() => void) | null = null
+onMounted(() => { stopPolling = startPolling() })
+onBeforeUnmount(() => stopPolling?.())
 
 const open = ref(false)
-const unreadCount = computed(() => block.items.value.filter(n => !n.isRead).length)
+const unreadCount = computed(() => items.value.filter(n => !n.isRead).length)
 
 function toggle() {
   open.value = !open.value
 }
 
-async function markOne(id: string) {
-  const item = block.items.value.find(n => n.id === id)
-  if (!item || item.isRead) return
-  item.isRead = true // optimiste — la liste ne se recharge pas juste pour un accusé de lecture
-  try {
-    await notificationsApi.markRead(id)
-  } catch {
-    item.isRead = false
-  }
-}
-
 /** Une notification liée à un objet précis (ex. réponse à une demande) y mène directement — avant, un clic ne faisait que la marquer lue. */
 async function openNotification(n: { id: string; metadata?: Record<string, unknown> | null }) {
-  markOne(n.id)
+  void markRead([n.id])
   const target = notificationTarget(n, route.path.startsWith('/pro') ? 'pro' : route.path.startsWith('/artisan') ? 'artisan' : 'locataire')
   if (target) {
     open.value = false
@@ -42,8 +32,9 @@ async function markAll() {
   if (!unreadCount.value) return
   markingAll.value = true
   try {
-    await notificationsApi.markAllRead()
-    block.items.value.forEach(n => { n.isRead = true })
+    await markAllRead()
+  } catch {
+    // Rien n'a changé : elles restent non lues, le bouton aussi.
   } finally {
     markingAll.value = false
   }
@@ -78,11 +69,11 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
       </div>
 
       <div class="max-h-[360px] overflow-y-auto">
-        <p v-if="block.state.value === 'loading'" class="px-4 py-6 text-center text-[14px] text-[var(--text-muted)]">Chargement…</p>
-        <p v-else-if="block.state.value === 'error'" class="px-4 py-6 text-center text-[14px] text-danger-fg">Impossible de charger les notifications.</p>
-        <p v-else-if="!block.items.value.length" class="px-4 py-8 text-center text-[14px] text-[var(--text-muted)]">Aucune notification.</p>
+        <p v-if="state === 'loading' || state === 'idle'" class="px-4 py-6 text-center text-[14px] text-[var(--text-muted)]">Chargement…</p>
+        <p v-else-if="state === 'error'" class="px-4 py-6 text-center text-[14px] text-danger-fg">Impossible de charger les notifications. <button type="button" class="font-bold underline" @click="refresh">Réessayer</button></p>
+        <p v-else-if="!items.length" class="px-4 py-8 text-center text-[14px] text-[var(--text-muted)]">Aucune notification.</p>
         <button
-          v-for="n in block.items.value"
+          v-for="n in items"
           :key="n.id"
           type="button"
           class="flex w-full items-start gap-2.5 border-b border-sand-100 px-4 py-3 text-left last:border-b-0"
