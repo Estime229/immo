@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   FolderOpen,
   Handshake,
+  Landmark,
   LayoutGrid,
   MessageSquare,
   ScrollText,
@@ -75,7 +76,8 @@ export const NAV_GROUPS: ReadonlyArray<{ header: string; items: readonly ProNavE
     header: 'Suivi',
     items: [
       { key: 'wallet', to: '/pro/wallet', icon: Wallet, label: 'Solde et retraits', count: '' },
-      { key: 'comptabilite', to: '/pro/comptabilite', icon: Calculator, label: 'Revenus et comptabilité', count: '' },
+      { key: 'comptabilite', to: '/pro/comptabilite', icon: Calculator, label: 'Comptabilité', count: '' },
+      { key: 'impots', to: '/pro/impots', icon: Landmark, label: 'Impôts', count: '' },
       { key: 'signalements', to: '/pro/signalements', icon: TriangleAlert, label: 'Signalements', count: '' },
       { key: 'messages', to: '/pro/messages', icon: MessageSquare, label: 'Messages', count: '' }
     ]
@@ -97,7 +99,7 @@ export const PAGE_TITLES: Record<string, string> = {
   apercu: 'Accueil', profil: 'Profil', guide: 'Aide', biens: 'Mes biens', tarifs: 'Tarifs et disponibilité',
   documents: 'Documents', locataires: 'Candidats', demandes: 'Demandes', visites: 'Visites', candidatures: 'Candidatures',
   reservations: 'Séjours', baux: 'Baux', edl: 'États des lieux', equipe: 'Équipe', mandats: 'Mandats',
-  artisans: 'Artisans', wallet: 'Solde', comptabilite: 'Revenus et comptabilité', signalements: 'Signalements', messages: 'Messages',
+  artisans: 'Artisans', wallet: 'Solde', comptabilite: 'Comptabilité', impots: 'Impôts', signalements: 'Signalements', messages: 'Messages',
   addBien: 'Ajouter un bien', newBail: 'Créer un bail', bienFiche: 'Fiche du bien'
 }
 

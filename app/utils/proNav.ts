@@ -175,7 +175,8 @@ export const PRO_GROUPS: ProGroup[] = [
     label: 'Argent',
     items: [
       { key: 'wallet', label: 'Solde' },
-      { key: 'comptabilite', label: 'Revenus' }
+      { key: 'comptabilite', label: 'Comptabilité' },
+      { key: 'impots', label: 'Impôts' }
     ]
   },
   { key: 'messages', label: 'Messages', items: [{ key: 'messages', label: 'Messages' }] },

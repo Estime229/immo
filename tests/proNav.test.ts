@@ -54,14 +54,14 @@ describe('NAV_GROUPS — menu réel de l\'espace pro', () => {
     expect(keys).not.toContain('artisans')
     expect(keys).toContain('locataires')
     for (const t of TENANT_TABS) expect(keys).not.toContain(t.key)
-    // 18 entrées avant l'audit UX ; 13 ensuite, 14 avec Comptabilité (export comptable, 11/12/2026), 15 avec Équipe (23/12/2026).
-    expect(keys).toHaveLength(15)
+    // 18 entrées avant l'audit UX ; 13 ensuite, 14 avec Comptabilité (export comptable, 11/12/2026), 15 avec Équipe et 16 avec Impôts (23/12/2026).
+    expect(keys).toHaveLength(16)
   })
 
   it('avec le drapeau : Artisans revient, toujours sans doublon des pages Locataires', () => {
     const keys = keysOf(visibleNavGroups(NAV_GROUPS, true))
     expect(keys).toEqual(expect.arrayContaining(['equipe', 'artisans', 'locataires']))
-    expect(keys).toHaveLength(16)
+    expect(keys).toHaveLength(17)
     expect(new Set(keys).size).toBe(keys.length)
   })
 
@@ -150,6 +150,7 @@ describe('PRO_GROUPS', () => {
     expect(proGroupOf('baux', false)?.key).toBe('locations')
     expect(proGroupOf('wallet', false)?.key).toBe('argent')
     expect(proGroupOf('comptabilite', false)?.key).toBe('argent')
+    expect(proGroupOf('impots', false)?.key).toBe('argent')
     expect(proGroupOf('equipe', false)?.key).toBe('reseau')
     expect(proGroupOf('artisans', false)).toBeUndefined()
     expect(proGroupOf('artisans', true)?.key).toBe('reseau')

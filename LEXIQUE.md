@@ -57,6 +57,9 @@ ne changent pas non plus : des notifications et des e-mails déjà envoyés poin
 | Loyers versés à l'avance, utilisés en premier sur les prochaines échéances | **loyers payés d'avance** | loyers prépayés, tampon |
 | Une date de loyer | **échéance** | facture (sauf dans le code) |
 | Ce qu'Ekaaro garde d'un séjour jusqu'au départ | **retenu par Ekaaro jusqu'au départ** | séquestre |
+| Impôt du propriétaire sur les loyers reçus | **impôt sur les loyers (IRF)** à la première mention, puis « impôt sur les loyers » | impôt sur les revenus fonciers |
+| Impôt annuel sur un bien, même vide | **taxe foncière (TFU)** à la première mention, puis « taxe foncière » | taxe foncière unique |
+| Bien pris en compte dans l'estimation des impôts | **bien compté** (« Compter ce bien ») | bien inclus, dossier fiscal |
 
 - Montants : « 90 000 FCFA » dans les phrases et les récapitulatifs de paiement ; « 90 000 F » sur les
   cartes, pastilles et graphiques, où la place manque. Jamais « XOF ».
