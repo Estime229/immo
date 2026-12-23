@@ -13,7 +13,7 @@ import {
   ScrollText,
   TriangleAlert,
   UserRound,
-  Users,
+  UserCog,
   UsersRound,
   Wallet,
   Wrench
@@ -32,8 +32,8 @@ export interface ProNavEntry extends ProNavItem {
  * Audit UX : 18 entrées, c'était trop pour un propriétaire qui débute.
  * - Demandes, Visites et Candidatures, trois étapes d'un même parcours, sont
  *   réunies sous « Candidats » ; ses trois vues sont des onglets du menu (layouts/pro.vue, `subTabs`).
- * - Équipe et Artisans (`advanced`) sont masqués en V1, décision
- *   produit : voir `useProAdvanced()`. Le menu se lit via `visibleNavGroups()`.
+ * - Artisans (`advanced`) est masquée en V1, décision
+ *   produit (Équipe est revenue au menu le 23/12/2026) : voir `useProAdvanced()`. Le menu se lit via `visibleNavGroups()`.
  * - Mandats (`hidden`) est retirée dans tous les cas : voir `ProNavItem.hidden` (utils/proNav.ts).
  */
 export const NAV_GROUPS: ReadonlyArray<{ header: string; items: readonly ProNavEntry[] }> = [
@@ -64,10 +64,10 @@ export const NAV_GROUPS: ReadonlyArray<{ header: string; items: readonly ProNavE
   {
     header: 'Équipe et partenaires',
     items: [
-      { key: 'equipe', to: '/pro/equipe', icon: Users, label: 'Équipe', count: '', advanced: true },
+      { key: 'equipe', to: '/pro/equipe', icon: UserCog, label: 'Équipe', count: '' },
       // Retirée du menu même avec le drapeau (version limitée aux propriétaires) : voir `ProNavItem.hidden`, utils/proNav.ts.
       // L'entrée reste ici pour que /pro/mandats, ouverte par son URL, garde son titre.
-      { key: 'mandats', to: '/pro/mandats', icon: Handshake, label: 'Mandats', count: '', advanced: true, hidden: true },
+      { key: 'mandats', to: '/pro/mandats', icon: Handshake, label: 'Mandats', count: '', hidden: true },
       { key: 'artisans', to: '/pro/artisans', icon: Wrench, label: 'Artisans', count: '', advanced: true }
     ]
   },
@@ -102,9 +102,9 @@ export const PAGE_TITLES: Record<string, string> = {
 }
 
 /**
- * Interrupteur V1 (décision produit) : Équipe et Artisans sortent du
+ * Interrupteur V1 (décision produit) : Artisans sort du
  * menu tant que `NUXT_PUBLIC_PRO_ADVANCED` ne vaut pas `true` (Mandats en sort toujours : `hidden`). Les pages restent
- * accessibles par leur URL — les notifications, alertes et invitations y mènent.
+ * accessibles par leur URL — les notifications et alertes y mènent.
  */
 export function useProAdvanced() {
   const config = useRuntimeConfig()

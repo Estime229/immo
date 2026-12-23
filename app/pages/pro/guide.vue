@@ -14,10 +14,9 @@ const proAdvanced = useProAdvanced()
 const ALL_GUIDE_CARDS = [
   {
     icon: Users,
-    title: 'Mandats et équipe',
-    text: "Chaque membre de l'équipe n'agit que sur les biens que vous lui confiez. Un agent sous mandat gère seulement les biens où vous l'avez désigné.",
-    link: { to: '/pro/equipe', label: 'Gérer mon équipe' },
-    advanced: true
+    title: 'Votre équipe',
+    text: "Invitez un gestionnaire, un comptable… Chacun n'agit que sur les biens que vous lui confiez, selon les permissions que vous cochez.",
+    link: { to: '/pro/equipe', label: 'Gérer mon équipe' }
   },
   {
     icon: Landmark,
@@ -52,15 +51,12 @@ const ALL_GUIDE_CARDS = [
 ]
 
 /**
- * Cartes affichées. Sans le drapeau, la carte « Mandats et équipe » disparaît, et la carte de la
- * retenue des artisans reste (une intervention se lance toujours depuis Signalements) mais
- * renvoie vers Signalements plutôt que vers la page Artisans, absente du menu.
+ * Cartes affichées. Sans le drapeau, la carte de la retenue des artisans reste (une intervention
+ * se lance toujours depuis Signalements) mais renvoie vers Signalements plutôt que vers la page Artisans, absente du menu.
  */
-const GUIDE_CARDS = computed(() => ALL_GUIDE_CARDS
-  .filter(c => proAdvanced.value || !c.advanced)
-  .map(c => (!proAdvanced.value && c.link.to === '/pro/artisans')
-    ? { ...c, link: { to: '/pro/signalements', label: 'Voir les signalements' } }
-    : c))
+const GUIDE_CARDS = computed(() => ALL_GUIDE_CARDS.map(c => (!proAdvanced.value && c.link.to === '/pro/artisans')
+  ? { ...c, link: { to: '/pro/signalements', label: 'Voir les signalements' } }
+  : c))
 </script>
 
 <template>

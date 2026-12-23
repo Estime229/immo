@@ -194,3 +194,16 @@ export function mandatorTeam<T extends { team: { owner: { id: string } } }>(memb
 export function propertiesOfAgent<T extends { id: string; name: string; agent_id?: string | null }>(properties: T[], agentId: string): T[] {
   return properties.filter(p => p.agent_id === agentId)
 }
+
+/** Biens dont l'agent change quand on enregistre la sélection `picked` : confiés à `agentId`, ou retirés (`null`). */
+export function agentChanges<T extends { id: string; name: string; agent_id?: string | null }>(properties: T[], agentId: string, picked: string[]): { id: string; name: string; agentId: string | null }[] {
+  return properties
+    .filter(p => picked.includes(p.id) !== (p.agent_id === agentId))
+    .map(p => ({ id: p.id, name: p.name, agentId: picked.includes(p.id) ? agentId : null }))
+}
+
+/** Mandats à traiter d'abord, puis actifs, puis clos ; l'ordre de l'API est gardé dans chaque état. */
+export function sortMandates(list: Mandate[]): Mandate[] {
+  const order: MandateStatus[] = ['pending', 'active', 'revoked', 'rejected']
+  return [...list].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
+}

@@ -85,6 +85,10 @@ export interface PropertySearchResult {
   city?: { id: string; name: string }
   neighborhood?: { id: string; name: string }
   owner?: { id: string; first_name: string | null; last_name: string | null; avatar_url: string | null }
+  /** Agent mandaté désigné sur ce bien. */
+  agent_id?: string | null
+  /** `GET /property/owner/me` : bien d'un mandant, que l'on gère comme agent. */
+  access_via?: 'mandate'
 }
 
 export interface PropertySearchPage {

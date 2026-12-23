@@ -5,6 +5,7 @@
  * La disposition suit la largeur de la ligne, pas celle de l'écran : elle tient aussi dans une colonne.
  * Slot `action` : le seul bouton d'une ligne « à faire » (à droite, dessous sur téléphone).
  * Sans `to`, rien à ouvrir : la ligne porte ses actions (`action`, et `menu` pour « … » au bout).
+ * Laissé vide sur une ligne sans bouton, il garde les colonnes alignées avec les autres lignes.
  * Slot `note` : une remarque sous le titre.
  */
 import { ChevronRight } from '@lucide/vue'
@@ -22,7 +23,7 @@ defineProps<{ to?: string; title: string; subtitle?: string }>()
         <slot name="note" />
       </div>
       <div class="min-w-0"><slot /></div>
-      <div v-if="$slots.action" class="relative z-[1] mt-2 flex justify-self-start @lg:mt-0 @lg:min-w-[136px] @lg:justify-end @lg:justify-self-end"><slot name="action" /></div>
+      <div v-if="$slots.action" class="relative z-[1] mt-2 flex justify-self-start empty:hidden @lg:mt-0 @lg:min-w-[144px] @lg:empty:flex @lg:justify-end @lg:justify-self-end"><slot name="action" /></div>
     </div>
     <div v-if="$slots.menu" class="-mr-2 flex-none self-start sm:self-center"><slot name="menu" /></div>
     <ChevronRight v-else-if="to && !$slots.action" class="h-[18px] w-[18px] flex-none text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />

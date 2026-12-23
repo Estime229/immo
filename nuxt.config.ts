@@ -28,9 +28,9 @@ export default defineNuxtConfig({
       // Surchargeables via NUXT_PUBLIC_APP_STORE_URL / NUXT_PUBLIC_PLAY_STORE_URL.
       appStoreUrl: '',
       playStoreUrl: '',
-      // Interrupteur V1 de l'espace pro (décision produit) : Équipe, Mandats et
-      // Artisans sont masqués du menu tant qu'il vaut false. Les pages restent
-      // joignables par leur URL. Réaffichage : NUXT_PUBLIC_PRO_ADVANCED=true.
+      // Interrupteur V1 de l'espace pro (décision produit) : Artisans est masquée
+      // du menu tant qu'il vaut false. La page reste joignable par son URL.
+      // (Mandats est masquée dans tous les cas : utils/proNav.ts.) Réaffichage : NUXT_PUBLIC_PRO_ADVANCED=true.
       proAdvanced: false,
       // Connexion avec Google (utils/googleSignIn.ts) : configuration web du projet Firebase de
       // l'API, publique par nature. Tant qu'elle est vide, le bouton « Continuer avec Google »

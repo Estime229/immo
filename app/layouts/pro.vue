@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { Building2, CircleUserRound, Handshake, House, KeyRound, MessageSquare, UsersRound, Wallet } from '@lucide/vue'
+import { Building2, CircleUserRound, House, KeyRound, MessageSquare, UserCog, UsersRound, Wallet } from '@lucide/vue'
 import { visitBucket } from '~/utils/visits'
 import type { MobileTab } from '~/utils/mobileNav'
 import { navBadgeLabel, navKeyForPath, proGroupOf, TENANT_TABS, tenantsBadgeCount, visibleProGroups, type ProGroup } from '~/utils/proNav'
@@ -40,7 +40,7 @@ const spaceLabel = computed(() => {
 const accountRoles = useAccountRoles()
 onMounted(() => { void accountRoles.load() })
 
-/** Drapeau V1 : sans `proAdvanced`, Équipe et Artisans sortent du menu (barre latérale et tiroir mobile) ; Mandats n'y est jamais (`hidden`, utils/proNav.ts). */
+/** Drapeau V1 : sans `proAdvanced`, Artisans sort du menu (barre latérale et tiroir mobile) ; Mandats n'y est jamais (`hidden`, utils/proNav.ts). */
 const proAdvanced = useProAdvanced()
 /** Menu : voir PRO_GROUPS. Chaque page ouvre sa première rubrique, les autres sont en sous-menu (onglets sur téléphone). */
 const navGroups = computed(() => visibleProGroups(proAdvanced.value))
@@ -48,7 +48,7 @@ const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => [...g.items])
 
 /**
  * Sous-pages (`/pro/biens/ajouter`, `/pro/biens/fiche`…) rattachées à leur rubrique — avant, tout s'affichait « Accueil ».
- * Calculé sur toutes les entrées, masquées comprises : `/pro/equipe` ouverte par son URL garde le titre « Équipe ».
+ * Calculé sur toutes les entrées, masquées comprises : `/pro/mandats` ouverte par son URL garde le titre « Mandats ».
  */
 const currentKey = computed(() => navKeyForPath(ALL_NAV_ITEMS, route.path))
 /** Sous-pages qui ont leur propre titre (avant : « Créer un bail » s'affichait « Baux »). */
@@ -157,7 +157,7 @@ const GROUP_ICON: Record<ProGroup['key'], Component> = {
   biens: Building2,
   candidats: UsersRound,
   locations: KeyRound,
-  reseau: Handshake,
+  reseau: UserCog,
   argent: Wallet,
   messages: MessageSquare,
   compte: CircleUserRound
@@ -236,7 +236,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
           :key="i.key"
           :to="itemByKey(i.key).to"
           class="flex w-full items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-[15px] font-semibold transition-all"
-          :class="currentKey === i.key ? 'bg-green-50 text-green-800' : 'bg-transparent text-[var(--text-secondary)] hover:bg-sand-50'"
+          :class="[currentKey === i.key ? 'bg-green-50 text-green-800' : 'bg-transparent text-[var(--text-secondary)] hover:bg-sand-50', g.items.length === 1 && g.key !== 'accueil' ? 'mt-3' : '']"
         >
           <component :is="itemByKey(i.key).icon" class="h-[17px] w-[17px] flex-none" :stroke-width="1.9" aria-hidden="true" />
           <span class="flex-1">{{ g.items.length > 1 ? itemByKey(i.key).label : g.label }}</span>

@@ -47,18 +47,18 @@ describe('visibleNavGroups — filtrage du menu selon le drapeau', () => {
 })
 
 describe('NAV_GROUPS — menu réel de l\'espace pro', () => {
-  it('sans le drapeau : Équipe, Mandats et Artisans disparaissent, Locataires remplace Demandes/Visites/Candidatures', () => {
+  it('sans le drapeau : Mandats et Artisans disparaissent, Équipe reste, Locataires remplace Demandes/Visites/Candidatures', () => {
     const keys = keysOf(visibleNavGroups(NAV_GROUPS, false))
-    expect(keys).not.toContain('equipe')
+    expect(keys).toContain('equipe')
     expect(keys).not.toContain('mandats')
     expect(keys).not.toContain('artisans')
     expect(keys).toContain('locataires')
     for (const t of TENANT_TABS) expect(keys).not.toContain(t.key)
-    // 18 entrées avant l'audit UX ; 13 ensuite, 14 avec Comptabilité (export comptable, 11/12/2026).
-    expect(keys).toHaveLength(14)
+    // 18 entrées avant l'audit UX ; 13 ensuite, 14 avec Comptabilité (export comptable, 11/12/2026), 15 avec Équipe (23/12/2026).
+    expect(keys).toHaveLength(15)
   })
 
-  it('avec le drapeau : Équipe et Artisans reviennent, toujours sans doublon des pages Locataires', () => {
+  it('avec le drapeau : Artisans revient, toujours sans doublon des pages Locataires', () => {
     const keys = keysOf(visibleNavGroups(NAV_GROUPS, true))
     expect(keys).toEqual(expect.arrayContaining(['equipe', 'artisans', 'locataires']))
     expect(keys).toHaveLength(16)
@@ -135,9 +135,10 @@ describe('tenantsBadgeCount / navBadgeLabel — badge «\u00a0Locataires\u00a0»
 })
 
 describe('PRO_GROUPS', () => {
-  it('7 pages en V1, 8 avec le drapeau avancé', () => {
-    expect(visibleProGroups(false).map(g => g.key)).toEqual(['accueil', 'biens', 'candidats', 'locations', 'argent', 'messages', 'compte'])
-    expect(visibleProGroups(true).map(g => g.key)).toEqual(['accueil', 'biens', 'candidats', 'locations', 'reseau', 'argent', 'messages', 'compte'])
+  it('8 pages, avec ou sans le drapeau avancé', () => {
+    const pages = ['accueil', 'biens', 'candidats', 'locations', 'reseau', 'argent', 'messages', 'compte']
+    expect(visibleProGroups(false).map(g => g.key)).toEqual(pages)
+    expect(visibleProGroups(true).map(g => g.key)).toEqual(pages)
   })
   it('chaque rubrique du menu est dans un seul groupe', () => {
     const keys = PRO_GROUPS.flatMap(g => g.items.map(i => i.key))
@@ -149,12 +150,17 @@ describe('PRO_GROUPS', () => {
     expect(proGroupOf('baux', false)?.key).toBe('locations')
     expect(proGroupOf('wallet', false)?.key).toBe('argent')
     expect(proGroupOf('comptabilite', false)?.key).toBe('argent')
-    expect(proGroupOf('equipe', false)).toBeUndefined()
-    expect(proGroupOf('equipe', true)?.key).toBe('reseau')
+    expect(proGroupOf('equipe', false)?.key).toBe('reseau')
+    expect(proGroupOf('artisans', false)).toBeUndefined()
+    expect(proGroupOf('artisans', true)?.key).toBe('reseau')
     // /pro/mandats ouverte par son URL : aucun groupe allumé, comme une rubrique masquée.
     expect(proGroupOf('mandats', true)).toBeUndefined()
   })
   it('le groupe «\u00a0Équipe et partenaires\u00a0» n\'a plus que Équipe et Artisans', () => {
     expect(visibleProGroups(true).find(g => g.key === 'reseau')?.items.map(i => i.key)).toEqual(['equipe', 'artisans'])
+  })
+  it('réduit à une page, le groupe prend le nom de cette page', () => {
+    expect(visibleProGroups(false).find(g => g.key === 'reseau')?.label).toBe('Équipe')
+    expect(visibleProGroups(true).find(g => g.key === 'reseau')?.label).toBe('Équipe et partenaires')
   })
 })
