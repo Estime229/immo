@@ -25,7 +25,7 @@ const pdfFilename = computed(() => accountingFilename('pdf', month.value))
   <div>
     <h2 class="mb-1.5 mt-0 text-[18px] font-bold">Rapport pour votre comptable</h2>
     <p class="mb-4.5 mt-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
-      Un mois à la fois : loyers payés et impayés, avec les totaux et le taux d'encaissement.
+      Un mois à la fois : loyers payés et impayés, avec les totaux et le taux d'encaissement. Les séjours n'y sont pas.
     </p>
 
     <div class="grid grid-cols-1 gap-4.5 lg:grid-cols-[minmax(0,1fr)_300px]">

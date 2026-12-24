@@ -29,6 +29,11 @@ export interface LandlordBookingSummary {
   retained_amount?: string | null
   retention_released_at?: string | null
   promo_code_id?: string | null
+  /** Réservation créée : le paiement suit dans les 15 minutes, sinon elle est annulée. */
+  created_at?: string
+  /** Séjour payé puis annulé ; absent si rien n'avait été payé. */
+  cancelled_at?: string | null
+  refunded_amount?: string | null
   /** `avatar_url` : joint par l'API (`publicUserPreviewColumns`, get-bookings-for-landlord). */
   tenant?: { id: string; first_name?: string | null; last_name?: string | null; avatar_url?: string | null }
   unit?: { id: string; name: string; property_id?: string | null; requires_booking_inventory?: boolean } | null
