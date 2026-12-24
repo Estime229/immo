@@ -52,7 +52,7 @@ describe('« Ma location » : une phrase, une action', () => {
     expect(v.action).toBe('pay-rent')
   })
   it('terminé → support ; annulé avant signature ou impayé → chercher un logement', () => {
-    expect(tenantLeaseView(lease({ status: 'terminated', end_date: '2026-11-30' }), O, NOW).action).toBe('support')
+    expect(tenantLeaseView(lease({ status: 'terminated', end_date: '2026-11-30' }), { ...O, deposit: null }, NOW).action).toBe('support')
     expect(tenantLeaseView(lease({ status: 'terminated', entry_paid_at: null, signed_at_tenant: null }), O, NOW).action).toBe('search')
     expect(tenantLeaseView(lease({ status: 'terminated', entry_paid_at: null }), O, NOW).action).toBe('search')
   })

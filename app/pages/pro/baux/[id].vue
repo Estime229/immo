@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ArrowLeft, ClipboardCheck, DoorOpen, ExternalLink, FileText, LifeBuoy, MessageCircle, Pencil, Send, Trash, Undo2, X } from '@lucide/vue'
+import { ArrowLeft, ClipboardCheck, DoorOpen, ExternalLink, FileText, HandCoins, LifeBuoy, MessageCircle, Pencil, Send, Trash, Undo2, X } from '@lucide/vue'
 import type { InventoryDetail, InventoryType, LeaseSummary, UpdateLeaseDraftPayload } from '~/types/tenant'
+import type { Deposit } from '~/types/deposit'
 import type { ActionMenuItem } from '~/components/core/ActionMenu.vue'
 import type { LeaseActionKind } from '~/components/pro/LeaseActionModal.vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
@@ -11,7 +12,8 @@ import {
 } from '~/utils/leases'
 import { overdueSummary } from '~/utils/leaseOverdue'
 import { contractTypeLabel } from '~/utils/leaseDraft'
-import { awaitingMySignature, INVENTORY_STATUS_LABEL, pickInventory } from '~/utils/inventories'
+import { awaitingMySignature, exitDegradations, INVENTORY_STATUS_LABEL, pickInventory } from '~/utils/inventories'
+import { canRelease, depositPersonName, ownerDepositSituation } from '~/utils/deposit'
 import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
@@ -23,7 +25,7 @@ const inventoriesApi = useInventoriesApi()
 const messagingApi = useMessagingApi()
 const doc = useOpenDocument()
 
-/** Restitution de la caution : pas encore gérée dans l'application, le support s'en charge. */
+/** Anciens baux dont Ekaaro n'a pas encaissé la caution, ou bail incohérent : le support s'en charge. */
 const SUPPORT_LINK = { path: '/contact', query: { sujet: 'Caution ou état des lieux' } }
 
 /** Pas de `GET /leases/:id` côté API : la fiche relit `GET /leases/my`. */
@@ -162,6 +164,36 @@ function edlLabel(inv: InventoryDetail | null) {
   return INVENTORY_STATUS_LABEL[inv.status] ?? 'Statut inconnu'
 }
 
+/* ---- Caution, une fois le bail terminé ---- */
+const depositsApi = useDepositsApi()
+const { deposit, state: depositState, load: loadDeposit } = useLeaseDeposit(() => lease.value?.id, () => phase.value === 'terminated')
+const depositTenant = computed(() => depositPersonName(lease.value?.tenant, 'votre locataire'))
+const depositView = computed(() => {
+  if (!deposit.value) return null
+  const v = ownerDepositSituation(deposit.value, depositTenant.value)
+  const waiting = deposit.value.status === 'awaiting_inventory' && exitInv.value?.status === 'pending_signature' && !awaitingMySignature(exitInv.value, false)
+  return waiting ? { ...v, text: `L'état des lieux de sortie attend la signature de ${depositTenant.value}.` } : v
+})
+/** Rien à détailler tant qu'il n'y a que la caution : la phrase du haut donne déjà son montant. */
+const showDeposit = computed(() => !!deposit.value && (!!deposit.value.claim || deposit.value.status === 'settled' || deposit.value.unused_rent_amount > 0))
+const degradations = computed(() => (exitInv.value && entryInv.value ? exitDegradations(exitInv.value.rooms, entryInv.value.rooms) : []))
+const depositModal = ref<'claim' | 'release' | ''>('')
+function onClaimed(d: Deposit) {
+  deposit.value = d
+  depositModal.value = ''
+  flash.value = `Demande envoyée : ${depositTenant.value} a 7 jours pour répondre.`
+}
+async function releaseDeposit() {
+  const id = deposit.value?.id
+  if (!id) return
+  if (await run(async () => { deposit.value = await depositsApi.release(id) }, "La caution n'a pas pu être rendue.", `Caution rendue : ${depositTenant.value} reçoit une notification.`)) depositModal.value = ''
+}
+/** L'état des lieux de sortie signé fait partir le délai de retenue. */
+function onInventorySaved() {
+  loadInventories()
+  loadDeposit()
+}
+
 /* ---- Contact et documents ---- */
 const contacting = ref(false)
 async function contactTenant() {
@@ -207,7 +239,11 @@ const situation = computed<{ text: string; hint: string }>(() => {
         hint: l.auto_debit_enabled ? 'Le loyer est payé automatiquement à chaque échéance.' : 'Le paiement automatique n\'est pas activé.'
       }
     }
-    case 'terminated': return { text: l.end_date ? `Terminé le ${formatDate(l.end_date)}.` : 'Terminé.', hint: `La caution (${formatFcfa(Number(l.deposit_amount))}) est gardée par Ekaaro. Le support la restitue avec vous, d'après l'état des lieux de sortie.` }
+    case 'terminated': {
+      if (depositView.value) return depositView.value
+      const text = l.end_date ? `Terminé le ${formatDate(l.end_date)}.` : 'Terminé.'
+      return { text, hint: depositState.value === 'ready' ? `Pour la caution (${formatFcfa(Number(l.deposit_amount))}), écrivez au support : il la règle avec vous et ${who}.` : '' }
+    }
     case 'cancelled_unpaid': return { text: 'La caution et l\'avance n\'ont pas été payées dans les 72 heures suivant la signature.', hint: '' }
     case 'withdrawn': return { text: 'Annulé avant la signature du locataire.', hint: 'Rien n\'a été payé. Pour louer ce logement, préparez un nouveau bail.' }
     default: return { text: 'La caution et l\'avance sont payées, mais le bail n\'est plus actif.', hint: 'Aucune action n\'est possible depuis l\'application : contactez le support.' }
@@ -216,8 +252,9 @@ const situation = computed<{ text: string; hint: string }>(() => {
 const preparing = computed(() => ['draft', 'awaiting_tenant', 'awaiting_entry'].includes(phase.value ?? ''))
 /** « Fin de bail » n'aide pas à préparer un bail : l'avancement s'arrête à « Bail actif ». */
 const PREPARATION_STEPS = LEASE_STEPS.slice(0, 4)
-const needsExitInventory = computed(() => phase.value === 'notice' && inventoriesLoaded.value && exitInv.value?.status !== 'signed')
-const needsSupport = computed(() => phase.value === 'terminated' || phase.value === 'inconsistent')
+const needsExitInventory = computed(() => (phase.value === 'notice' || deposit.value?.status === 'awaiting_inventory') && inventoriesLoaded.value && exitInv.value?.status !== 'signed')
+const needsSupport = computed(() => phase.value === 'inconsistent' || (phase.value === 'terminated' && depositState.value === 'ready' && !deposit.value))
+const canAskClaim = computed(() => depositView.value?.action === 'claim')
 
 const menu = computed<ActionMenuItem[]>(() => {
   switch (phase.value) {
@@ -229,12 +266,17 @@ const menu = computed<ActionMenuItem[]>(() => {
     case 'awaiting_tenant': return [{ key: 'withdraw', label: 'Retirer le bail', icon: Undo2, danger: true }]
     case 'awaiting_entry': return unpaid.value?.allowed ? [{ key: 'cancel', label: 'Annuler le bail', icon: X, danger: true }] : []
     case 'active': case 'notice': return [{ key: 'terminate', label: 'Résilier le bail', icon: X, danger: true }]
+    case 'terminated': return [
+      ...(deposit.value && canRelease(deposit.value) ? [{ key: 'release', label: 'Rendre toute la caution', icon: HandCoins }] : []),
+      ...(canAskClaim.value && lease.value?.unit ? [{ key: 'write', label: 'Écrire au locataire', icon: MessageCircle }] : [])
+    ]
     default: return []
   }
 })
 function onMenu(key: string) {
   if (key === 'contract') openContract()
   else if (key === 'write') contactTenant()
+  else if (key === 'release') { actionError.value = ''; depositModal.value = 'release' }
   else ask(key as LeaseActionKind)
 }
 </script>
@@ -289,13 +331,17 @@ function onMenu(key: string) {
             </template>
             <template v-else>
               <CoreButton v-if="needsExitInventory && !late.count" class="inline-flex items-center justify-center gap-1.5 max-sm:flex-1" @click="edlOpen = 'exit'"><DoorOpen class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />État des lieux<span class="-ml-0.5 max-sm:hidden">de sortie</span></CoreButton>
+              <CoreButton v-else-if="canAskClaim" class="max-sm:flex-1" @click="depositModal = 'claim'">Demander une retenue</CoreButton>
               <CoreButton v-else-if="needsSupport" class="inline-flex items-center justify-center gap-1.5 max-sm:flex-1" @click="navigateTo(SUPPORT_LINK)"><LifeBuoy class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />Contacter le support</CoreButton>
-              <CoreButton v-if="lease.unit" :tone="late.count ? 'primary' : 'secondary'" class="inline-flex items-center gap-1.5" :disabled="contacting" aria-label="Écrire au locataire" @click="contactTenant"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /><span>Écrire<span :class="needsExitInventory || needsSupport ? 'max-sm:hidden' : ''"> au locataire</span></span></CoreButton>
+              <CoreButton v-if="lease.unit && !canAskClaim" :tone="late.count ? 'primary' : 'secondary'" class="inline-flex items-center gap-1.5" :disabled="contacting" aria-label="Écrire au locataire" @click="contactTenant"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /><span :class="(needsExitInventory && !late.count) || needsSupport ? 'max-sm:hidden' : ''">Écrire au locataire</span></CoreButton>
             </template>
             <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="onMenu" />
           </div>
-          <p v-if="(actionError && !asking && !editing) || docError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ actionError || docError }}</p>
+          <p v-if="depositState === 'error'" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">La caution ne peut pas s'afficher pour le moment. <button type="button" class="font-bold underline" @click="loadDeposit">Réessayer</button></p>
+          <p v-if="(actionError && !asking && !editing && !depositModal) || docError" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg" role="alert">{{ actionError || docError }}</p>
         </section>
+
+        <DepositDetails v-if="deposit && showDeposit" :deposit="deposit" side="landlord" />
 
         <!-- 2. Les échéances : ce qui reste dû en tête. -->
         <section v-if="invoices.length" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
@@ -321,7 +367,7 @@ function onMenu(key: string) {
           <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
             <h2 class="m-0 mb-2.5 text-[18px] font-bold">Conditions</h2>
             <DataMoneyLine :label="RENT_LABEL[lease.billing_frequency ?? 'monthly']" :value="formatFcfa(Number(lease.signed_rent))" />
-            <DataMoneyLine label="Caution, gardée par Ekaaro" :value="formatFcfa(entry?.deposit ?? 0)" />
+            <DataMoneyLine :label="phase === 'terminated' ? 'Caution' : 'Caution, gardée par Ekaaro'" :value="formatFcfa(entry?.deposit ?? 0)" />
             <DataMoneyLine v-if="entry?.advance" label="Avance" :value="formatFcfa(entry.advance)" />
             <DataMoneyLine v-if="entry?.prepaid" label="Loyers payés d'avance" :value="formatFcfa(entry.prepaid)" />
             <DataMoneyLine :label="lease.entry_paid_at ? `Payé à l'entrée, le ${formatDate(lease.entry_paid_at)}` : 'À payer à l\'entrée'" :value="formatFcfa(entry?.total ?? 0)" total />
@@ -363,7 +409,7 @@ function onMenu(key: string) {
         <button v-if="asking === 'send'" type="button" class="inline-flex min-h-11 items-center gap-1 text-[15px] font-bold text-green-700" @click="openContract">Relire le contrat <ExternalLink class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /></button>
         <template v-else-if="asking === 'terminate'">
           <p v-if="exitInv?.status !== 'signed'" class="mb-2.5 mt-0 rounded-md bg-warn-bg px-3.5 py-2.5 text-[14px] font-semibold text-warn-fg-deep">L'état des lieux de sortie n'est pas signé : sans lui, rien ne documente l'état du logement au départ.</p>
-          <p class="m-0 text-[14px] text-[var(--text-muted)]">La caution reste gardée par Ekaaro ; sa restitution passe par le <NuxtLink :to="SUPPORT_LINK" class="font-bold text-green-700 underline">support</NuxtLink>.</p>
+          <p class="m-0 text-[14px] text-[var(--text-muted)]">Ekaaro garde la caution. Une fois l'état des lieux de sortie signé, vous aurez 7 jours pour demander une retenue ; sinon, elle est rendue en entier.</p>
         </template>
       </ProLeaseActionModal>
       <ProEdlEditorModal
@@ -374,7 +420,20 @@ function onMenu(key: string) {
         :title="`${edlOpen === 'entry' ? 'Entrée' : 'Sortie'} — ${lease.unit?.name ?? 'logement'}`"
         :tenant-name="tenantName"
         @close="edlOpen = null"
-        @saved="loadInventories"
+        @saved="onInventorySaved"
+      />
+      <ProDepositClaimModal v-if="depositModal === 'claim' && deposit" :deposit="deposit" :tenant-name="depositTenant" :degradations="degradations" @close="depositModal = ''" @sent="onClaimed" />
+      <CoreConfirmModal
+        v-if="depositModal === 'release' && deposit"
+        title="Rendre toute la caution ?"
+        :text="`${formatFcfa(deposit.deposit_amount)} arrivent tout de suite sur le solde de ${depositTenant}. Vous ne pourrez plus demander de retenue.`"
+        confirm="Rendre la caution"
+        keep="Annuler"
+        tone="primary"
+        :busy="busy"
+        :error="actionError"
+        @close="depositModal = ''; actionError = ''"
+        @confirm="releaseDeposit"
       />
     </div>
   </div>

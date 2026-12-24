@@ -244,7 +244,8 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   mtn_momo: 'MTN MoMo',
   moov_money: 'Moov Money',
   bank_transfer: 'Virement bancaire',
-  card: 'Carte bancaire'
+  card: 'Carte bancaire',
+  deposit: 'Caution'
 }
 
 export function paymentMethodLabel(method: string | null | undefined): string {

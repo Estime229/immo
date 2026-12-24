@@ -8,6 +8,7 @@ import { bookingPhase, PHASE_LABEL, PHASE_TONE } from '~/utils/bookings'
 import { leasePhase, LEASE_PHASE_TONE, TENANT_LEASE_PHASE_LABEL } from '~/utils/leases'
 import { housingPlaceLine } from '~/utils/housingCover'
 import { displayName } from '~/utils/displayName'
+import { tenantDepositTodos } from '~/utils/deposit'
 import { buildHomeTodos, currentLeases, inventorySignSteps } from '~/utils/tenantDashboard'
 import { buildJourneys, splitJourneys } from '~/utils/tenantJourneys'
 import { frDate } from '~/utils/dates'
@@ -32,6 +33,7 @@ const visitsApi = useVisitsApi()
 const rentalApi = useRentalRequestsApi()
 const inventoriesApi = useInventoriesApi()
 const messagingApi = useMessagingApi()
+const depositsApi = useDepositsApi()
 
 // Baux et wallet : état partagé avec l'en-tête, l'écran du bail et la modale de paiement.
 const leasesBlock = useTenantLeases()
@@ -40,7 +42,8 @@ const housingRequestsBlock = useFetchBlock(() => housingRequestsApi.fetchMine())
 const waitlistBlock = useFetchBlock(() => waitlistApi.fetchMine())
 const visitsBlock = useFetchBlock(() => visitsApi.fetchMine('tenant'))
 const requestsBlock = useFetchBlock(() => rentalApi.fetchMine('tenant'))
-const localBlocks = [bookingsBlock, housingRequestsBlock, waitlistBlock, visitsBlock, requestsBlock]
+const depositsBlock = useFetchBlock(() => depositsApi.fetchMine())
+const localBlocks = [bookingsBlock, housingRequestsBlock, waitlistBlock, visitsBlock, requestsBlock, depositsBlock]
 
 /** Premier chargement seulement : une relecture après un paiement ne remplace pas la page par des squelettes. */
 const ready = ref(false)
@@ -161,11 +164,16 @@ const steps = computed(() => buildHomeTodos({
   inventorySteps: inventorySteps.value,
   journeys: journeys.value
 }))
-/** L'identité passe devant seulement si la pièce est refusée ; sinon, d'abord les démarches en cours. */
+/** Les retards, puis la caution à défendre (7 jours). L'identité passe devant seulement si la pièce est refusée. */
 const todos = computed<HomeTodo[]>(() => {
   const kyc = verificationTodo(stage.value, 'locataire')
-  if (!kyc) return steps.value
-  return kyc.late ? [...steps.value.filter(t => t.late), kyc, ...steps.value.filter(t => !t.late)] : [...steps.value, kyc]
+  return [
+    ...steps.value.filter(t => t.late),
+    ...tenantDepositTodos(depositsBlock.items.value),
+    ...(kyc?.late ? [kyc] : []),
+    ...steps.value.filter(t => !t.late),
+    ...(kyc && !kyc.late ? [kyc] : [])
+  ]
 })
 
 /* ---- Démarches en cours : un séjour payé est déjà dans « Mon logement » ---- */

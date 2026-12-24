@@ -27,7 +27,7 @@ export interface AdminNavItem {
   /** Une seule suffit pour voir l'entrée. */
   permission?: Permission | Permission[]
   /** Pastille du menu : nombre d'éléments qui attendent une action. */
-  count?: keyof AdminCounts
+  count?: keyof AdminCounts | Array<keyof AdminCounts>
   /** Titre de l'en-tête, s'il diffère du libellé du menu. */
   title?: string
 }
@@ -43,7 +43,7 @@ export const ADMIN_NAV: Array<{ header: string; items: AdminNavItem[] }> = [
     items: [
       { key: 'kyc', label: "Vérifications d'identité", to: '/admin/kyc', icon: ShieldCheck, permission: 'manage:kyc', count: 'kyc' },
       { key: 'biens', label: 'Biens & annonces', to: '/admin/biens', icon: Building2, permission: ['manage:properties', 'view:properties'] },
-      { key: 'litiges', label: 'Litiges', to: '/admin/litiges', icon: Gavel, permission: 'manage:leases', count: 'disputes' },
+      { key: 'litiges', label: 'Litiges', to: '/admin/litiges', icon: Gavel, permission: 'manage:leases', count: ['disputes', 'deposits'] },
       { key: 'maintenance', label: 'Maintenance', to: '/admin/maintenance', icon: Wrench, permission: 'manage:leases', count: 'maintenance' }
     ]
   },
@@ -83,6 +83,12 @@ export function adminNavItemFor(path: string): AdminNavItem | undefined {
   return ALL_ITEMS
     .filter(n => n.to !== '/admin' && path.startsWith(`${n.to}/`))
     .sort((a, b) => b.to.length - a.to.length)[0]
+}
+
+/** Total des compteurs d'une entrée du menu ; `null` si aucun n'est connu. */
+export function adminNavCount(item: Pick<AdminNavItem, 'count'>, counts: AdminCounts): number | null {
+  const known = [item.count ?? []].flat().map(k => counts[k]).filter((n): n is number => typeof n === 'number')
+  return known.length ? known.reduce((sum, n) => sum + n, 0) : null
 }
 
 /** Libellé de pastille : vide si rien n'attend (ou si le nombre est inconnu). */

@@ -49,7 +49,7 @@ const groups = computed(() =>
       >
         <component :is="n.icon" class="h-[17px] w-[17px] flex-none" :stroke-width="1.9" />
         <span class="min-w-0 flex-1 truncate">{{ n.label }}</span>
-        <span v-if="n.count && adminCountLabel(counts[n.count])" class="rounded-pill bg-clay-500 px-[7px] py-0.5 text-[10px] font-black text-white">{{ adminCountLabel(counts[n.count]) }}</span>
+        <span v-if="adminCountLabel(adminNavCount(n, counts))" class="rounded-pill bg-clay-500 px-[7px] py-0.5 text-[10px] font-black text-white">{{ adminCountLabel(adminNavCount(n, counts)) }}</span>
       </NuxtLink>
     </template>
 

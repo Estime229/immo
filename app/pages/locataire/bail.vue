@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ClipboardCheck, DoorOpen, FileText, KeyRound, LogOut, MessageCircle, Undo2, X } from '@lucide/vue'
 import type { AdvanceBufferStatus, InventoryDetail, PrepaidBufferStatus } from '~/types/tenant'
+import type { Deposit } from '~/types/deposit'
 import type { ActionMenuItem } from '~/components/core/ActionMenu.vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
@@ -168,11 +169,28 @@ async function loadInventories() {
 }
 watch(() => activeLease.value?.id, loadInventories, { immediate: true })
 
+/* ---- Caution, une fois le bail terminé ---- */
+const { deposit, state: depositState, load: loadDeposit } = useLeaseDeposit(() => activeLease.value?.id, () => phase.value === 'terminated')
+const wallet = useTenantWallet()
+const answering = ref(false)
+function onAnswered(d: Deposit) {
+  deposit.value = d
+  answering.value = false
+  if (!activeLease.value) return
+  const accepted = d.outcome === 'accepted'
+  leaseFlash.value = { leaseId: activeLease.value.id, text: accepted ? 'Retenue acceptée.' : "Refus envoyé : l'équipe Ekaaro étudie la demande." }
+  // Le reste de la caution vient d'arriver sur le solde.
+  if (accepted) void wallet.reload()
+}
+/** Rien à détailler tant qu'il n'y a que la caution : la phrase du haut donne déjà son montant. */
+const showDeposit = computed(() => !!deposit.value && (!!deposit.value.claim || deposit.value.status === 'settled' || deposit.value.unused_rent_amount > 0))
+
 /* Blocs secondaires du bail : un seul bandeau d'erreur pour eux (audit D7), un seul « Réessayer ». */
-const secondaryFailed = computed(() => buffersState.value === 'error' || inventoriesState.value === 'error')
+const secondaryFailed = computed(() => buffersState.value === 'error' || inventoriesState.value === 'error' || depositState.value === 'error')
 function retrySecondary() {
   if (buffersState.value === 'error') loadBuffers()
   if (inventoriesState.value === 'error') loadInventories()
+  if (depositState.value === 'error') loadDeposit()
 }
 const entryInventory = computed(() => pickInventory(inventories.value, 'entry'))
 const exitInventory = computed(() => pickInventory(inventories.value, 'exit'))
@@ -196,7 +214,7 @@ const edlRows = computed(() => {
 
 /* ---- Où en est le bail, et la suite ---- */
 const inventoryToSign = computed(() => (awaitingMySignature(exitInventory.value, true) ? 'exit' as const : awaitingMySignature(entryInventory.value, true) ? 'entry' as const : null))
-const view = computed(() => (activeLease.value ? tenantLeaseView(activeLease.value, { landlord: landlordName(), inventoryToSign: inventoryToSign.value }) : null))
+const view = computed(() => (activeLease.value ? tenantLeaseView(activeLease.value, { landlord: landlordName(), inventoryToSign: inventoryToSign.value, deposit: depositState.value === 'ready' ? deposit.value : undefined }) : null))
 const edlLink = computed(() => `/locataire/edl?lease=${activeLease.value?.id}`)
 const inventoryLink = computed(() => {
   const inv = inventoryToSign.value === 'exit' ? exitInventory.value : entryInventory.value
@@ -262,7 +280,7 @@ async function declineLease() {
     declineLoading.value = false
   }
 }
-watch(() => activeLease.value?.id, () => { asking.value = ''; allInvoices.value = false; docError.value = ''; writeError.value = ''; autoDebitError.value = '' })
+watch(() => activeLease.value?.id, () => { asking.value = ''; answering.value = false; allInvoices.value = false; docError.value = ''; writeError.value = ''; autoDebitError.value = '' })
 
 /* ---- Écrire au propriétaire ---- */
 const writing = ref(false)
@@ -332,12 +350,15 @@ async function writeLandlord() {
             <CoreButton v-else-if="view.action === 'pay-entry'" class="max-sm:flex-1" @click="leaseModal = 'payer-entree'">Payer {{ formatFcfaShort(entry?.total ?? 0) }}</CoreButton>
             <CoreButton v-else-if="view.action === 'pay-rent' && nextDue" class="max-sm:flex-1" @click="openPay('loyer', nextDue.id)">Payer {{ formatFcfaShort(Number(nextDue.amount)) }}</CoreButton>
             <CoreButton v-else-if="view.action === 'sign-inventory'" class="max-sm:flex-1" @click="navigateTo(inventoryLink)">Lire et signer</CoreButton>
+            <CoreButton v-else-if="view.action === 'answer-deposit'" class="max-sm:flex-1" @click="answering = true">Répondre</CoreButton>
             <CoreButton v-else-if="view.action === 'support'" class="max-sm:flex-1" @click="navigateTo(SUPPORT_LINK)">Contacter le support</CoreButton>
             <CoreButton v-else-if="view.action === 'search'" class="max-sm:flex-1" @click="navigateTo('/recherche')">Chercher un logement</CoreButton>
             <CoreButton v-if="canWrite" tone="secondary" class="inline-flex items-center gap-1.5" :disabled="writing" aria-label="Écrire au propriétaire" @click="writeLandlord"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" /><span :class="view.action ? 'max-sm:hidden' : ''">Écrire</span></CoreButton>
             <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="onMenu" />
           </template>
         </DataItemHead>
+
+        <DepositDetails v-if="deposit && showDeposit" :deposit="deposit" side="tenant" />
 
         <!-- 2. Les échéances : ce qui reste à payer en tête, les quittances ensuite. -->
         <section v-if="invoices.length" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
@@ -383,7 +404,7 @@ async function writeLandlord() {
           <section class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
             <h2 class="m-0 mb-2.5 text-[18px] font-bold">Conditions</h2>
             <DataMoneyLine :label="RENT_LABEL[activeLease.billing_frequency ?? 'monthly']" :value="formatFcfa(Number(activeLease.signed_rent))" />
-            <DataMoneyLine label="Caution, gardée par Ekaaro" :value="formatFcfa(entry?.deposit ?? 0)" />
+            <DataMoneyLine :label="phase === 'terminated' ? 'Caution' : 'Caution, gardée par Ekaaro'" :value="formatFcfa(entry?.deposit ?? 0)" />
             <DataMoneyLine v-if="entry?.advance" label="Avance sur loyer" :value="formatFcfa(entry.advance)" />
             <DataMoneyLine v-if="entry?.prepaid" label="Loyers payés d'avance" :value="formatFcfa(entry.prepaid)" />
             <DataMoneyLine v-if="activeLease.entry_paid_at || preparing" :label="activeLease.entry_paid_at ? `Payé à l'entrée, le ${formatDate(activeLease.entry_paid_at)}` : 'À payer à l\'entrée'" :value="formatFcfa(entry?.total ?? 0)" total />
@@ -421,6 +442,7 @@ async function writeLandlord() {
       </DataColumns>
     </div>
 
+    <TenantDepositAnswerModal v-if="answering && deposit" :deposit="deposit" @close="answering = false" @sent="onAnswered" />
     <TenantEntryPayModal v-if="leaseModal === 'payer-entree' && activeLease" :lease="activeLease" @close="leaseModal = ''" />
     <CoreConfirmModal
       v-if="asking === 'decline'"

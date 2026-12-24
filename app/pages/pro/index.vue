@@ -2,6 +2,7 @@
 import { ChevronRight } from '@lucide/vue'
 import type { LandlordStats } from '~/types/landlord'
 import { buildOwnerTodos, verificationTodo, type HomeTodo } from '~/utils/homeTodos'
+import { ownerDepositTodos } from '~/utils/deposit'
 import { REVIEW_DELAY } from '~/utils/kycStatus'
 import { frDate } from '~/utils/dates'
 
@@ -16,6 +17,7 @@ const statsApi = useLandlordStatsApi()
 const rentalApi = useRentalRequestsApi()
 const visitsApi = useVisitsApi()
 const signalsApi = useSignalsApi()
+const depositsApi = useDepositsApi()
 const { stage } = useVerification()
 
 const stats = ref<LandlordStats | null>(null)
@@ -23,7 +25,8 @@ const state = ref<'loading' | 'success' | 'error'>('loading')
 const requestsBlock = useFetchBlock(() => rentalApi.fetchMine('landlord'))
 const visitsBlock = useFetchBlock(() => visitsApi.fetchMine('landlord'))
 const signalsBlock = useFetchBlock(() => signalsApi.list({ status: 'open', as: 'landlord' }))
-const blocks = [requestsBlock, visitsBlock, signalsBlock]
+const depositsBlock = useFetchBlock(() => depositsApi.fetchMine())
+const blocks = [requestsBlock, visitsBlock, signalsBlock, depositsBlock]
 
 async function loadStats() {
   try {
@@ -53,7 +56,7 @@ const todos = computed<HomeTodo[]>(() => {
   return [
     ...(kyc ? [kyc] : []),
     ...(isNewAccount.value ? [publish] : []),
-    ...buildOwnerTodos({ alerts: stats.value?.alerts ?? [], requests: requestsBlock.items.value, visits: visitsBlock.items.value, signals: signalsBlock.items.value })
+    ...buildOwnerTodos({ alerts: stats.value?.alerts ?? [], requests: requestsBlock.items.value, visits: visitsBlock.items.value, signals: signalsBlock.items.value, deposits: ownerDepositTodos(depositsBlock.items.value) })
   ]
 })
 

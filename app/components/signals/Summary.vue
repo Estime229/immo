@@ -9,6 +9,7 @@ import { frDate } from '~/utils/dates'
  * Slots : `steps` (suivi du locataire), `photos` (ajout d'une photo), `actions` (les boutons).
  */
 const props = defineProps<{ signal: SignalSummary; side: SignalSide }>()
+const signalsApi = useSignalsApi()
 const status = computed(() => signalState(props.signal, props.side))
 const urgent = computed(() => isUrgentSignal(props.signal))
 const author = computed(() => (props.side === 'landlord' ? signalAuthor(props.signal) : ''))
@@ -34,7 +35,7 @@ const hasPhotos = computed(() => props.signal.attachment_count > 0 || !!slots.ph
 
     <p class="mb-0 mt-5 whitespace-pre-line text-[16px] leading-[1.6] text-[var(--text-primary)] [overflow-wrap:anywhere]">{{ signal.description }}</p>
     <div v-if="hasPhotos" class="mt-4 flex flex-wrap gap-2.5">
-      <SignalsPhotos v-if="signal.attachment_count > 0" :signal-id="signal.id" :count="signal.attachment_count" />
+      <DataProtectedPhotos v-if="signal.attachment_count > 0" :key="signal.id" :count="signal.attachment_count" :url-at="i => signalsApi.attachmentDownloadUrl(signal.id, i)" />
       <slot name="photos" />
     </div>
     <p class="mb-0 mt-4 text-[14px] text-[var(--text-muted)]">Signalé le {{ frDate(signal.created_at, { day: 'numeric', month: 'long', year: 'numeric' }) }}<template v-if="author"> par {{ author }}</template></p>

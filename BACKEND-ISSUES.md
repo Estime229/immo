@@ -70,7 +70,7 @@ Les statuts marqués « d'après la doc API » viennent de la doc Swagger de l'A
 | 54 | 🔴 | Un locataire peut signer un bail brouillon jamais envoyé | `PATCH /leases/:id/sign` | 50 |
 | 55 | 🔴 | Re-signer un bail actif le fait repasser « signé » : plus facturé, plus résiliable | `PATCH /leases/:id/sign` | 50 |
 | 56 | ✅ | ~~État des lieux réécrit après la signature de l'autre partie~~ — corrigé (06/10/2026, correctifs backend groupés) | `PATCH /inventories/:id` | 50 |
-| 57 | 🟠 | Aucune restitution de la caution (ni de l'avance, ni du prépayé) — décision produit : non traité dans ce lot (06/10/2026) | `terminate`, `cancel-unpaid` | 50 |
+| 57 | 🟠 | Aucune restitution de la caution (ni de l'avance, ni du prépayé) — **corrigé dans l'API** (24/12/2026, branche `feat/restitution-caution`, pas encore déployée) et branché côté site | `terminate`, `cancel-unpaid` | 50 |
 | 58 | ✅ | ~~Un brouillon de bail bloque le calendrier et ne peut être ni supprimé ni annulé~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /leases`, `PATCH /leases/:id`, `cancel-unpaid` | 50 |
 | 59 | 🟠 | La fin de bail n'est jamais automatique ; la date de départ du préavis n'est pas renvoyée — **en partie corrigé** (11/12/2026, d'après la doc API) : après un préavis, plus aucune échéance n'est facturée à partir du départ, le bail est clôturé automatiquement une fois la date passée, et `planned_departure_date` est renvoyée ; la doc ne dit rien d'un bail qui atteint `end_date` sans préavis | facturation, `give-notice` | 50 |
 | 60 | 🟠 | Le locataire ne peut pas résilier (garde de rôle), contrairement à la documentation — **en partie corrigé** (06/10/2026) : doc Swagger corrigée (résiliation réservée au propriétaire, confirmé conforme au code) | `PATCH /leases/:id/terminate` | 50 |
@@ -554,6 +554,8 @@ La place de marché repose entièrement sur des propriétaires qui viennent cons
 - L'avance et le prépayé non consommés restent également bloqués.
 - **Attendu** : un circuit de restitution (retenues justifiées par l'état des lieux de sortie, délai, accord des deux parties ou arbitrage).
 - Le frontend promettait « restitués sous 7 jours » : il dit désormais que la restitution n'est pas encore gérée dans l'application.
+- **Corrigé dans l'API** (24/12/2026, module `deposit/`, branche `feat/restitution-caution`, pas encore déployée) : état des lieux de sortie signé, puis 7 jours pour demander une retenue ; sans demande, tout est rendu. Le locataire a 7 jours pour répondre ; en cas de refus ou de silence, l'équipe Ekaaro décide (`/admin/litiges`).
+- **Ordre de publication** : l'API d'abord. Avec l'ancienne API, `/deposits` répond 404 : un bail terminé renvoie vers le support, comme avant, mais les textes (FAQ, guides, annonce) promettent déjà la restitution.
 
 ### 58. 🟠 Un brouillon de bail bloque le calendrier et ne peut être ni supprimé ni annulé
 

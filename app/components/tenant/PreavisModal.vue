@@ -94,7 +94,7 @@ async function submit() {
         </div>
       </div>
       <p class="mb-0 mt-3 text-[14px] leading-[1.55] text-[var(--text-faint)]">
-        Votre propriétaire est prévenu et pourra relouer le logement après votre départ. Vous pourrez annuler ce préavis tant que le bail est en cours. La restitution de la caution ne se fait pas encore dans l'application.
+        Votre propriétaire est prévenu et pourra relouer le logement après votre départ. Vous pourrez annuler ce préavis tant que le bail est en cours. Après l'état des lieux de sortie, votre caution est rendue sur votre solde, moins une éventuelle retenue.
       </p>
       <p v-if="errorMessage" class="mb-0 mt-3 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
     </template>

@@ -11,7 +11,7 @@ export interface GuideHint {
 }
 
 export const PAGE_HINTS: Record<string, GuideHint> = {
-  '/locataire/bail': { text: 'La caution est gardée par Ekaaro pendant tout le bail : ni vous ni le propriétaire n’y touchez. Après un préavis, le loyer reste dû jusqu’à sa fin.' },
+  '/locataire/bail': { text: 'La caution est gardée par Ekaaro pendant tout le bail : ni vous ni le propriétaire n’y touchez. Elle vous est rendue après l’état des lieux de sortie.' },
   '/locataire/edl': { text: 'Lisez chaque pièce avant de signer. Ne signez pas si ce qui est écrit ne correspond pas à ce que vous voyez.' },
   '/locataire/wallet': { text: 'Inutile de recharger avant de payer : le bouton «\u00a0Payer\u00a0» demande lui-même le paiement par Mobile Money.' },
   '/locataire/reservations': { text: 'Un séjour réservé se paie dans les 15 minutes. Passé ce délai, les dates sont libérées et rien n’est débité.' },

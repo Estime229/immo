@@ -21,7 +21,7 @@ const ALL_GUIDE_CARDS = [
   {
     icon: Landmark,
     title: 'La caution gardée par Ekaaro',
-    text: "Le bail devient actif quand le locataire paie la caution et l'avance. La caution ne vient pas sur votre solde : Ekaaro la garde pendant tout le bail.",
+    text: "Le bail devient actif quand le locataire paie la caution et l'avance. Ekaaro garde la caution ; après l'état des lieux de sortie, vous avez 7 jours pour demander une retenue.",
     link: { to: '/pro/baux', label: 'Voir mes locations' }
   },
   {

@@ -73,8 +73,9 @@ function alertTodo(a: LandlordAlert, i: number): HomeTodo {
  * Ce qui attend le propriétaire : retards, candidatures, visites, signalements, puis le reste des
  * alertes. L'API n'alerte que sur trois cas (retard de plus de 5 jours, bail qui finit, visite sans
  * réponse depuis 48 h) : les listes complètent, et remplacent les alertes sur le même sujet.
+ * `deposits` : cautions à vérifier (`ownerDepositTodos`), juste après les retards, car leur délai court.
  */
-export function buildOwnerTodos(src: { alerts: LandlordAlert[]; requests: RentalRequestSummary[]; visits: VisitSummary[]; signals: SignalSummary[] }, now: Date = new Date()): HomeTodo[] {
+export function buildOwnerTodos(src: { alerts: LandlordAlert[]; requests: RentalRequestSummary[]; visits: VisitSummary[]; signals: SignalSummary[]; deposits?: HomeTodo[] }, now: Date = new Date()): HomeTodo[] {
   const alerts = src.alerts
     .filter(a => !/visit|rental_request|candida/.test(a.type))
     .map(alertTodo)
@@ -99,6 +100,7 @@ export function buildOwnerTodos(src: { alerts: LandlordAlert[]; requests: Rental
   const strip = ({ urgent: _urgent, ...t }: typeof signals[number]): HomeTodo => t
   return [
     ...alerts.filter(a => a.late),
+    ...(src.deposits ?? []),
     ...signals.filter(s => s.urgent).map(strip),
     ...requests,
     ...visits,

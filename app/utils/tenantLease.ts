@@ -1,13 +1,15 @@
 import type { LeaseSummary } from '../types/tenant'
+import type { Deposit } from '../types/deposit'
 import { formatFcfa } from '../composables/useProperties'
 import { frDate, frDayTime } from './dates'
+import { tenantDepositSituation } from './deposit'
 import { CANCEL_UNPAID_GRACE_HOURS, cancelUnpaidState, canTenantSign, entryBreakdown, invoiceView, leasePhase, nextPayableInvoice, noticeDepartureDate, sortInvoices } from './leases'
 
 /**
  * « Ma location » : où en est le bail en une phrase, la suite, et la seule action mise en avant.
  * Un loyer en retard passe avant tout, puis un état des lieux à signer, puis la prochaine échéance.
  */
-export type TenantLeaseAction = 'sign' | 'pay-entry' | 'pay-rent' | 'sign-inventory' | 'support' | 'search'
+export type TenantLeaseAction = 'sign' | 'pay-entry' | 'pay-rent' | 'sign-inventory' | 'answer-deposit' | 'support' | 'search'
 export interface TenantLeaseView { text: string; hint: string; action: TenantLeaseAction | null }
 
 type Lease = Pick<LeaseSummary, 'status' | 'signed_at_tenant' | 'entry_paid_at' | 'renewal_intent' | 'renewal_intent_date' | 'notice_period' | 'planned_departure_date'
@@ -28,7 +30,8 @@ export function tenantInvoices(invoices: LeaseSummary['invoices'], now: Date = n
   return [...due, ...all.filter(i => !due.includes(i)).reverse()]
 }
 
-export function tenantLeaseView(l: Lease, o: { landlord: string; inventoryToSign?: 'entry' | 'exit' | null }, now: Date = new Date()): TenantLeaseView {
+/** `deposit` : `undefined` tant qu'on ne sait pas, `null` si Ekaaro n'a pas de caution à rendre (ancien bail). */
+export function tenantLeaseView(l: Lease, o: { landlord: string; inventoryToSign?: 'entry' | 'exit' | null; deposit?: Deposit | null }, now: Date = new Date()): TenantLeaseView {
   const phase = leasePhase(l)
   const Landlord = o.landlord.charAt(0).toUpperCase() + o.landlord.slice(1)
   switch (phase) {
@@ -63,7 +66,13 @@ export function tenantLeaseView(l: Lease, o: { landlord: string; inventoryToSign
       if (next) return { text: nextText, hint: l.auto_debit_enabled ? 'Elle sera prise sur votre solde ce jour-là. Vous pouvez aussi la payer maintenant.' : 'Vous pouvez la payer dès maintenant.', action: 'pay-rent' }
       return { text: "Rien à payer pour l'instant.", hint: l.next_billing_date ? `Prochaine échéance le ${longDate(l.next_billing_date)}.` : '', action: null }
     }
-    case 'terminated': return { text: l.end_date ? `Bail terminé le ${longDate(l.end_date)}.` : 'Bail terminé.', hint: `Votre caution (${formatFcfa(Number(l.deposit_amount))}) est gardée par Ekaaro. Le support organise sa restitution, d'après l'état des lieux de sortie.`, action: 'support' }
+    case 'terminated': {
+      const text = l.end_date ? `Bail terminé le ${longDate(l.end_date)}.` : 'Bail terminé.'
+      if (o.deposit === undefined) return { text, hint: '', action: null }
+      if (!o.deposit) return { text, hint: `Pour votre caution (${formatFcfa(Number(l.deposit_amount))}), écrivez au support : il organise sa restitution.`, action: 'support' }
+      const d = tenantDepositSituation(o.deposit, { inventoryReady: o.inventoryToSign === 'exit' }, now)
+      return { text: d.text, hint: d.hint, action: d.action === 'answer' ? 'answer-deposit' : d.action === 'inventory' ? 'sign-inventory' : null }
+    }
     case 'cancelled_unpaid': return { text: 'Ce bail a été annulé.', hint: "La caution et l'avance n'ont pas été payées dans les 72 heures suivant votre signature.", action: 'search' }
     case 'withdrawn': return { text: 'Ce bail a été annulé avant votre signature.', hint: "Vous n'avez rien à payer.", action: 'search' }
     default: return { text: "La caution et l'avance sont payées, mais le bail n'est plus actif.", hint: 'Écrivez au support pour le rétablir.', action: 'support' }

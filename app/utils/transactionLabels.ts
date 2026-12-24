@@ -14,7 +14,10 @@ export const TRANSACTION_TYPE_LABELS: Record<string, string> = {
   lease_entry_payment: 'Caution et avance',
   short_stay_booking_payment: 'Séjour',
   short_stay_booking_refund: 'Remboursement de séjour',
-  artisan_intervention_payment: "Intervention d'artisan"
+  artisan_intervention_payment: "Intervention d'artisan",
+  deposit_refund: 'Caution rendue',
+  deposit_retention: 'Retenue sur la caution',
+  unused_rent_refund: "Loyers payés d'avance rendus"
 }
 
 function humanizeSnakeCase(value: string): string {

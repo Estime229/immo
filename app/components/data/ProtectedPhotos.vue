@@ -2,9 +2,11 @@
 import { ImageOff } from '@lucide/vue'
 import { fetchProtectedBlob } from '~/utils/protectedFile'
 
-/** Photos d'un signalement en vignettes (fichiers protégés, lus un par un) ; un clic les agrandit. */
-const props = defineProps<{ signalId: string; count: number }>()
-const signalsApi = useSignalsApi()
+/**
+ * Photos protégées en vignettes (signalement, retenue sur une caution), lues une par une ; un clic
+ * les agrandit. L'API n'en donne que le nombre : `urlAt` donne l'adresse de chacune.
+ */
+const props = defineProps<{ count: number; urlAt: (index: number) => string }>()
 const { accessToken } = useApiAuth()
 
 type Photo = { url: string; failed: boolean }
@@ -15,7 +17,7 @@ let gone = false
 async function loadOne(i: number) {
   photos.value[i] = { url: '', failed: false }
   try {
-    const { blob } = await fetchProtectedBlob(signalsApi.attachmentDownloadUrl(props.signalId, i), accessToken.value)
+    const { blob } = await fetchProtectedBlob(props.urlAt(i), accessToken.value)
     if (gone) return
     photos.value[i] = { url: URL.createObjectURL(blob), failed: false }
   } catch {
@@ -57,7 +59,7 @@ function move(step: number) {
       <span v-else class="h-full w-full animate-pulse bg-sand-200" />
     </button>
     <CoreModal :open="zoomed !== null" :title="`Photo ${(zoomed ?? 0) + 1} sur ${count}`" width="820px" @close="zoomed = null">
-      <img v-if="zoomed !== null" :src="photos[zoomed]?.url" :alt="`Photo ${zoomed + 1} du signalement`" class="mx-auto block max-h-[65vh] max-w-full rounded-md object-contain">
+      <img v-if="zoomed !== null" :src="photos[zoomed]?.url" :alt="`Photo ${zoomed + 1}`" class="mx-auto block max-h-[65vh] max-w-full rounded-md object-contain">
       <template v-if="count > 1" #footer>
         <div class="flex justify-between gap-2.5">
           <CoreButton size="sm" tone="secondary" :disabled="zoomed === 0" @click="move(-1)">Précédente</CoreButton>

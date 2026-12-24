@@ -1054,7 +1054,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
                     <DataMoneyLine v-for="l in entryLines" :key="l.label" :label="l.label" :value="l.value" />
                     <DataMoneyLine label="Total à payer" :value="entryTotal" total />
                     <FeedbackEscrowNotice v-if="cautionLabel" :amount="`Dont ${cautionLabel} de caution gardée par Ekaaro`" class="mt-3.5">
-                      Versée à Ekaaro, pas au propriétaire : personne n'y touche pendant le bail. Sa restitution en fin de bail n'est pas encore gérée dans l'application.
+                      Versée à Ekaaro, pas au propriétaire : personne n'y touche pendant le bail. Elle vous est rendue après l'état des lieux de sortie, moins une éventuelle retenue.
                     </FeedbackEscrowNotice>
                   </template>
                   <p v-else class="m-0 text-[14px] text-[var(--text-muted)]">Montant de la caution et de l'avance communiqué par le propriétaire.</p>
