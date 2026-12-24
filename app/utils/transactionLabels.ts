@@ -11,6 +11,7 @@ export const TRANSACTION_TYPE_LABELS: Record<string, string> = {
   commission: 'Commission',
   withdrawal: 'Retrait',
   service_fee: 'Frais de service',
+  service_fee_refund: 'Frais de service remboursés',
   lease_entry_payment: 'Caution et avance',
   short_stay_booking_payment: 'Séjour',
   short_stay_booking_refund: 'Remboursement de séjour',

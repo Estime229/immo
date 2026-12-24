@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ArrowLeft, ClipboardCheck, DoorOpen, ExternalLink, FileText, HandCoins, LifeBuoy, MessageCircle, Pencil, Send, Trash, Undo2, X } from '@lucide/vue'
+import { ArrowLeft, ClipboardCheck, DoorOpen, ExternalLink, FileText, HandCoins, LifeBuoy, MessageCircle, Pencil, Scale, Send, Trash, Undo2, X } from '@lucide/vue'
 import type { InventoryDetail, InventoryType, LeaseSummary, UpdateLeaseDraftPayload } from '~/types/tenant'
 import type { Deposit } from '~/types/deposit'
+import type { RecoveryDossier, RecoveryRequest } from '~/types/recovery'
 import type { ActionMenuItem } from '~/components/core/ActionMenu.vue'
 import type { LeaseActionKind } from '~/components/pro/LeaseActionModal.vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
@@ -14,6 +15,7 @@ import { overdueSummary } from '~/utils/leaseOverdue'
 import { contractTypeLabel } from '~/utils/leaseDraft'
 import { awaitingMySignature, exitDegradations, INVENTORY_STATUS_LABEL, pickInventory } from '~/utils/inventories'
 import { canRelease, depositPersonName, ownerDepositSituation } from '~/utils/deposit'
+import { canRequestDossier } from '~/utils/recovery'
 import { frDate } from '~/utils/dates'
 
 definePageMeta({ layout: 'pro' })
@@ -194,6 +196,31 @@ function onInventorySaved() {
   loadDeposit()
 }
 
+/* ---- Dossier de recouvrement : loyers impayés, pendant le bail ou après ---- */
+const me = useAuthUser()
+const overdueInvoices = computed(() => sortInvoices(lease.value?.invoices).filter(i => i.status === 'overdue'))
+/** Réservé au propriétaire du bail : l'API le refuse à l'agent d'un mandat. */
+const recoverable = computed(() => ['active', 'notice', 'terminated'].includes(phase.value ?? '') && (lease.value?.landlord_id ?? lease.value?.landlord?.id) === me.value?.id)
+const { list: recovery, failed: recoveryFailed, load: loadRecovery } = useLeaseRecovery(() => lease.value?.id, () => recoverable.value)
+const canAskRecovery = computed(() => !!recovery.value && canRequestDossier(recovery.value.dossiers, lease.value?.invoices))
+const recoveryModal = ref<'ask' | 'recharge' | ''>('')
+const missingForRecovery = ref(0)
+function onRecoveryRecharge(missing: number) {
+  missingForRecovery.value = missing
+  recoveryModal.value = 'recharge'
+}
+function onRecoveryRequested(res: RecoveryRequest) {
+  recoveryModal.value = ''
+  flash.value = res.charged || res.dossier.status === 'pending'
+    ? 'Dossier demandé : il est prêt en une ou deux minutes. Vous recevrez une notification.'
+    : 'Ce dossier est déjà payé : rien n\'a été débité.'
+  loadRecovery()
+}
+const recoveryError = ref('')
+async function openRecovery(d: RecoveryDossier) {
+  if (d.download_url) recoveryError.value = (await doc.openReady(d.id, d.download_url)) ?? ''
+}
+
 /* ---- Contact et documents ---- */
 const contacting = ref(false)
 async function contactTenant() {
@@ -257,6 +284,7 @@ const needsSupport = computed(() => phase.value === 'inconsistent' || (phase.val
 const canAskClaim = computed(() => depositView.value?.action === 'claim')
 
 const menu = computed<ActionMenuItem[]>(() => {
+  const recover: ActionMenuItem[] = canAskRecovery.value ? [{ key: 'recovery', label: 'Dossier de recouvrement', icon: Scale }] : []
   switch (phase.value) {
     case 'draft': return [
       { key: 'contract', label: 'Relire le contrat', icon: FileText },
@@ -265,10 +293,11 @@ const menu = computed<ActionMenuItem[]>(() => {
     ]
     case 'awaiting_tenant': return [{ key: 'withdraw', label: 'Retirer le bail', icon: Undo2, danger: true }]
     case 'awaiting_entry': return unpaid.value?.allowed ? [{ key: 'cancel', label: 'Annuler le bail', icon: X, danger: true }] : []
-    case 'active': case 'notice': return [{ key: 'terminate', label: 'Résilier le bail', icon: X, danger: true }]
+    case 'active': case 'notice': return [...recover, { key: 'terminate', label: 'Résilier le bail', icon: X, danger: true }]
     case 'terminated': return [
       ...(deposit.value && canRelease(deposit.value) ? [{ key: 'release', label: 'Rendre toute la caution', icon: HandCoins }] : []),
-      ...(canAskClaim.value && lease.value?.unit ? [{ key: 'write', label: 'Écrire au locataire', icon: MessageCircle }] : [])
+      ...(canAskClaim.value && lease.value?.unit ? [{ key: 'write', label: 'Écrire au locataire', icon: MessageCircle }] : []),
+      ...recover
     ]
     default: return []
   }
@@ -276,6 +305,7 @@ const menu = computed<ActionMenuItem[]>(() => {
 function onMenu(key: string) {
   if (key === 'contract') openContract()
   else if (key === 'write') contactTenant()
+  else if (key === 'recovery') recoveryModal.value = 'ask'
   else if (key === 'release') { actionError.value = ''; depositModal.value = 'release' }
   else ask(key as LeaseActionKind)
 }
@@ -401,6 +431,10 @@ function onMenu(key: string) {
               <CoreBadge :tone="exitInv?.status === 'signed' ? 'ok' : exitInv ? 'warn' : 'neutral'">{{ edlLabel(exitInv) }}</CoreBadge>
             </button>
           </section>
+
+          <!-- 5. Loyers impayés : les dossiers déjà demandés. -->
+          <ProRecoveryList v-if="recovery?.dossiers.length" :dossiers="recovery.dossiers" :opening-id="doc.loadingKey.value" :error="recoveryError" @open="openRecovery" />
+          <p v-else-if="recoveryFailed && overdueInvoices.length" class="m-0 text-[14px] text-[var(--text-muted)]">Les dossiers de recouvrement ne s'affichent pas pour le moment. <button type="button" class="font-bold text-green-700" @click="loadRecovery">Réessayer</button></p>
         </template>
       </DataColumns>
 
@@ -423,6 +457,24 @@ function onMenu(key: string) {
         @saved="onInventorySaved"
       />
       <ProDepositClaimModal v-if="depositModal === 'claim' && deposit" :deposit="deposit" :tenant-name="depositTenant" :degradations="degradations" @close="depositModal = ''" @sent="onClaimed" />
+      <ProRecoveryModal
+        v-if="recoveryModal === 'ask' && recovery"
+        :lease-id="lease.id"
+        :tenant-name="tenantName"
+        :invoices="overdueInvoices"
+        :fee="recovery.fee"
+        :previous-date="recovery.dossiers.find(d => d.status !== 'failed')?.created_at"
+        @close="recoveryModal = ''"
+        @requested="onRecoveryRequested"
+        @recharge="onRecoveryRecharge"
+      />
+      <WalletRechargeModal
+        :open="recoveryModal === 'recharge'"
+        :initial-amount="missingForRecovery"
+        done-label="Reprendre la demande"
+        purpose="Crédité sur votre solde dès la confirmation, pour payer le dossier de recouvrement."
+        @close="recharged => (recoveryModal = recharged ? 'ask' : '')"
+      />
       <CoreConfirmModal
         v-if="depositModal === 'release' && deposit"
         title="Rendre toute la caution ?"

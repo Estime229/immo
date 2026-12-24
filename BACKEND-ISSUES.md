@@ -1216,7 +1216,7 @@ Les routes déclarées dans le code de `back-end-api-immo-app` (branche `dev`, d
 - 🟡 **Historique des signalements d'un logement** : `GET /signals/units/:unitId/history` (historique public, voir #87).
 - 🟡 **Moyens de paiement enregistrés** : `GET` et `POST /profile/payment-methods` (numéros masqués).
 - 🟡 **Notifications push** : `POST /notifications/subscribe` (abonnement Web Push).
-- 🟡 **Dossier de recouvrement pour huissier** : `POST /bailiff/generate-dossier/:leaseId` (PDF, service payant).
+- ✅ **Dossier de recouvrement pour huissier** : branché le 24/12/2026 sur la page du bail (loyers impayés) et dans Documents (`GET /bailiff/dossiers`, `POST /bailiff/generate-dossier/:leaseId`). Corrigé dans l'API en même temps (branche `feat/dossier-recouvrement`, pas encore déployée) : un deuxième dossier sur le même bail échouait toujours, un double-clic pouvait débiter deux fois, rien n'était rendu si le PDF échouait, un dossier payé était introuvable. Tant que l'API n'est pas à jour, le site cache la fonction.
 - 🟡 **QR codes** d'un bien ou d'un logement : `GET /public/qr/property/:id` et `GET /public/qr/unit/:id`.
 - 🟡 **Référentiels** : `GET /ref/enums`, `GET /ref/characteristics` et `GET /ref/:id`. Le site a ces listes en dur (types de contrat, fréquences, statuts…).
 - 🟡 **Médias d'un bien** : `GET /property/:id/media` (la suppression est déjà listée plus haut).

@@ -18,6 +18,7 @@ export const FAQ: Record<string, FaqItem[]> = {
     { question: "Combien coûte la publication d'une annonce ?", answer: "Les tarifs pour les propriétaires ne sont pas encore publiés. Écrivez-nous pour les connaître avant de publier." },
     { question: 'Comment suis-je payé ?', answer: "Le loyer payé par le locataire arrive sur votre solde Ekaaro. Vous le retirez ensuite vers votre numéro Mobile Money." },
     { question: "Que se passe-t-il en cas d'impayé ?", answer: "Si le locataire a versé une avance, elle paie automatiquement l'échéance manquée. Sinon, l'échéance passe en impayé après un délai de grâce et vous la voyez dans vos locations." },
+    { question: 'Comment préparer un recouvrement ?', answer: "Sur la page du bail, ouvrez le menu et demandez un dossier de recouvrement : un PDF payant avec le bail, les loyers impayés et les avis de retard, à remettre à un huissier avec le contrat. Il ne remplace pas une mise en demeure." },
     { question: 'Puis-je confier mes biens à une agence ?', answer: "Oui, avec un mandat : l'agent ne gère que les biens que vous choisissez. Vous gardez la vue sur vos loyers et pouvez arrêter le mandat à tout moment." }
   ],
   'Paiements et caution': [

@@ -8,6 +8,7 @@ describe('transactionTypeLabel', () => {
     expect(transactionTypeLabel('commission')).toBe('Commission')
     expect(transactionTypeLabel('withdrawal')).toBe('Retrait')
     expect(transactionTypeLabel('service_fee')).toBe('Frais de service')
+    expect(transactionTypeLabel('service_fee_refund')).toBe('Frais de service remboursés')
   })
 
   it('couvre les trois types réels absents du schéma (IL4 point 4)', () => {
