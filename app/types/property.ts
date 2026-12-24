@@ -126,6 +126,15 @@ export interface ReviewItem {
   reviewer: { id: string; first_name: string | null; last_name: string | null; avatar_url: string | null }
 }
 
+/** Un avis que j'ai laissé (`GET /reviews/my`, `POST /reviews`). */
+export interface MyReview {
+  id: string
+  visit_id: string
+  rating: number
+  comment: string | null
+  created_at: string
+}
+
 /** `average` à 0 si aucun avis — jamais null. */
 export interface ReviewStats {
   average: number

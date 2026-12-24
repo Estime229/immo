@@ -323,12 +323,7 @@ function toggleInvite() {
           </div>
 
           <div v-if="reviewingId === r.id" class="mt-3.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] p-4">
-            <p class="mb-2 mt-0 text-[14px] font-bold">Note</p>
-            <div class="mb-3 flex gap-1" role="radiogroup" aria-label="Note sur 5">
-              <button v-for="n in 5" :key="n" type="button" :aria-label="`${n} sur 5`" :aria-checked="n === reviewRating" role="radio" class="p-0.5" @click="reviewRating = n">
-                <Star class="h-6 w-6" :class="n <= reviewRating ? 'text-warn-fg' : 'text-sand-300'" :fill="n <= reviewRating ? 'currentColor' : 'none'" :stroke-width="1.6" />
-              </button>
-            </div>
+            <FormsStarRating v-model="reviewRating" label="Votre note" class="mb-3" />
             <textarea v-model="reviewComment" maxlength="1000" placeholder="Votre commentaire (facultatif), visible sur le profil de l'artisan" class="min-h-[64px] w-full resize-y rounded-md border border-[var(--border-default)] bg-white p-3 text-[16px] outline-none" />
             <div class="mt-3 flex flex-wrap gap-2">
               <CoreButton size="sm" :disabled="busyId === r.id" @click="submitReview(r)">{{ busyId === r.id ? 'Envoi…' : "Publier l'avis" }}</CoreButton>

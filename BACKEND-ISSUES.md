@@ -1203,11 +1203,11 @@ Les routes déclarées dans le code de `back-end-api-immo-app` (branche `dev`, d
 
 ### Fonctions de l'API que le site n'utilise pas encore
 
-- 🟠 **Avis** : le site affiche les avis d'un bien (`GET /reviews/property/:id` et `/stats`), mais personne ne peut en laisser.
-  - Pas branchés : `POST /reviews`, `GET /reviews/can/:visitId` (peut-on noter une visite ?) et `GET /reviews/my`.
+- ✅ **Avis** : branché le 24/12/2026 (`POST /reviews` et `GET /reviews/my`) sur la page d'une visite réalisée. À améliorer côté API : le propriétaire n'est pas prévenu d'un nouvel avis, un avis ne peut être ni corrigé ni signalé, et un séjour ne peut pas être noté.
+  - Inutile : `GET /reviews/can/:visitId` (peut-on noter une visite ?), déjà déduit de la visite et de `GET /reviews/my`.
   - Les avis par logement non plus : `GET /reviews/unit/:id` et `/stats`.
 - 🟠 **Consentements** : `POST /compliance/consent` et `GET /compliance/consent/:type` (CGU, marketing, partage des données de paiement). Le choix du bandeau cookies n'est gardé que dans un cookie du navigateur, et l'acceptation des conditions à l'inscription n'est enregistrée nulle part.
-- 🟠 **Liste d'attente, côté locataire** : `POST /units/:unitId/waitlist` (rejoindre la liste) n'est jamais appelé. Le site montre pourtant « mes listes d'attente » (`GET /units/waitlist/mine`) et la liste du propriétaire.
+- ✅ **Liste d'attente, côté locataire** : branchée le 24/12/2026 (`POST` et `DELETE /units/:unitId/waitlist`) sur l'annonce d'un logement pas libre et dans « Mes démarches ». L'API ne prévient qu'une fois par inscription (`notified_at` n'est jamais remis à zéro) : si le logement est repris, le site propose de se réinscrire.
 - 🟠 **Litige d'artisan tranché par l'admin** : `POST /artisan-requests/:id/dispute/admin-resolve` (dernier recours). La page admin des litiges (`/admin/litiges`) s'appuie sur les signalements.
 - 🟡 **Réglages publics** : `GET /settings/public`. Le mode maintenance réglable dans l'admin n'est pas lu par le site.
 - 🟡 **Brouillon d'inscription** : `GET /onboarding/draft`. Le site écrit le brouillon (`POST /onboarding/draft`) mais ne le relit jamais.

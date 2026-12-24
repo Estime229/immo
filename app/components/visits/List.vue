@@ -11,10 +11,16 @@ const route = useRoute()
 const router = useRouter()
 const visitsApi = useVisitsApi()
 const tenantCounts = useProTenantCounts()
+const reviewsApi = useReviewsApi()
+/** Visites déjà notées ; `null` tant qu'on ne sait pas (on n'invite alors personne à noter). */
+const reviewedVisits = ref<Set<string> | null>(null)
 const block = useFetchBlock(() => visitsApi.fetchMine(props.side))
 
 async function load() {
   await block.load()
+  if (props.side === 'tenant' && block.items.value.some(v => v.status === 'completed')) {
+    reviewsApi.fetchMine().then(list => { reviewedVisits.value = new Set(list.map(r => r.visit_id)) }).catch(() => {})
+  }
   if (props.side === 'landlord' && block.state.value !== 'error') tenantCounts.set('visites', block.items.value.filter(v => visitBucket(v) === 'todo').length)
 }
 onMounted(() => {
@@ -44,6 +50,7 @@ const rows = computed(() => sortVisits(inTab(tab.value), props.side).map((v: Vis
     title: props.side === 'landlord' ? guest : unit,
     subtitle: [props.side === 'landlord' ? unit : '', v.unit?.property?.name].filter(Boolean).join(' — ') || undefined,
     state: visitState(v, props.side),
+    toReview: props.side === 'tenant' && v.status === 'completed' && !!reviewedVisits.value && !reviewedVisits.value.has(v.id),
     when: frDayTime(visitDate(v), true)
   }
 }))
@@ -54,6 +61,7 @@ const rows = computed(() => sortVisits(inTab(tab.value), props.side).map((v: Vis
     <template #empty><slot name="empty" /></template>
     <DataListRow v-for="r in rows" :key="r.id" :to="`${base}/${r.id}`" :title="r.title" :subtitle="r.subtitle">
       <template #lead><DataDateTile :date="r.date" :muted="tab === 'past'" /></template>
+      <template v-if="r.toReview" #note><p class="mb-0 mt-1 text-[14px] font-bold text-green-700">Donnez votre avis</p></template>
       <DataRowState :text="r.state.text" :tone="r.state.tone" :detail="r.when" />
     </DataListRow>
   </DataItemList>

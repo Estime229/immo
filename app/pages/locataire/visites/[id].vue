@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { CalendarClock, ExternalLink, MessageCircle, X } from '@lucide/vue'
+import { CalendarClock, ExternalLink, MessageCircle, Star, X } from '@lucide/vue'
 import type { ActionMenuItem } from '~/components/core/ActionMenu.vue'
+import type { MyReview } from '~/types/property'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { frDayTime } from '~/utils/dates'
 import { visitBucket, visitDate, visitExpired, visitMoved, visitState } from '~/utils/visits'
@@ -36,6 +37,26 @@ const hint = computed(() => {
 const menu = computed<ActionMenuItem[]>(() => (pending.value
   ? [...(listing.value ? [{ key: 'listing', label: 'Voir l\'annonce', icon: ExternalLink, to: listing.value }] : []), { key: 'cancel', label: 'Annuler la visite', icon: X, danger: true }]
   : []))
+
+/* ---- Avis : une fois la visite notée « réalisée » par le propriétaire, un seul par visite ---- */
+const reviewsApi = useReviewsApi()
+const reviewing = ref(false)
+/** `undefined` : pas encore lu, ou illisible. Le bouton attend de savoir. */
+const review = ref<MyReview | null | undefined>(undefined)
+const canReview = computed(() => visit.value?.status === 'completed' && review.value === null)
+watch(() => visit.value?.status, async s => {
+  if (s !== 'completed' || review.value !== undefined) return
+  try {
+    review.value = (await reviewsApi.fetchMine()).find(r => r.visit_id === id) ?? null
+  } catch {
+    review.value = undefined
+  }
+}, { immediate: true })
+function onReviewed(r: MyReview) {
+  review.value = r
+  reviewing.value = false
+  flash.value = 'Merci, votre avis est publié sur l\'annonce.'
+}
 
 const flash = ref('')
 const cancelling = ref(false)
@@ -79,18 +100,24 @@ async function write() {
 
 <template>
   <DataItemPage back-to="/locataire/visites" back-label="Mes visites" :state="state" :icon="CalendarClock" what="cette visite" missing-title="Cette visite est introuvable" missing-text="Le lien est incomplet, ou la visite a été faite avec un autre compte." :flash="flash" @retry="load">
-    <DataItemHead v-if="visit" :title="unitLabel" :subtitle="visit.unit?.property?.name" :text="frDayTime(visitDate(visit))" :hint="hint" :error="cancelling ? '' : error">
+    <DataItemHead v-if="visit" :title="unitLabel" :subtitle="visit.unit?.property?.name" :subtitle-to="canReview ? listing : null" :text="frDayTime(visitDate(visit))" :hint="hint" :error="cancelling ? '' : error">
       <template #lead><DataDateTile :date="visitDate(visit)" :muted="!pending" /></template>
       <template #badges><CoreBadge :tone="status.tone">{{ status.text }}</CoreBadge></template>
       <p v-if="visitMoved(visit)" class="mb-0 mt-3 text-[15px] text-[var(--text-muted)]">Le propriétaire a changé l'horaire. Vous aviez demandé : {{ frDayTime(visit.requested_at) }}.</p>
       <p v-if="visit.note" class="mb-0 mt-4 whitespace-pre-line rounded-md bg-[var(--surface-page)] p-3.5 text-[15px] leading-[1.55] text-[var(--text-secondary)] [overflow-wrap:anywhere]">Votre message : «&nbsp;{{ visit.note }}&nbsp;»</p>
-      <template v-if="pending || listing" #actions>
+      <template v-if="pending || listing || canReview" #actions>
         <CoreButton v-if="visited && listing" class="max-sm:flex-1" @click="navigateTo(`${listing}&candidature=1`)">Candidater</CoreButton>
         <CoreButton v-if="pending && visit.landlord_id" tone="secondary" class="inline-flex items-center gap-1.5" :disabled="contacting" @click="write"><MessageCircle class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Écrire au propriétaire</CoreButton>
-        <CoreButton v-if="!pending && listing" tone="secondary" @click="navigateTo(listing)">Voir l'annonce</CoreButton>
+        <CoreButton v-if="canReview" tone="secondary" class="max-sm:flex-1" @click="reviewing = true; flash = ''">Donner mon avis</CoreButton>
+        <CoreButton v-else-if="!pending && listing" tone="secondary" @click="navigateTo(listing)">Voir l'annonce</CoreButton>
         <CoreActionMenu v-if="menu.length" class="ml-auto" :items="menu" label="Autres actions" @select="cancelling = true; error = ''; flash = ''" />
       </template>
     </DataItemHead>
+    <section v-if="visit && review" class="rounded-card bg-white p-4.5 shadow-soft sm:p-5.5">
+      <h2 class="m-0 flex items-center gap-2 text-[18px] font-bold">Votre avis<span class="inline-flex items-center gap-1 rounded-pill bg-sand-100 px-2.5 py-1 font-mono text-[14px]" :aria-label="`${review.rating} sur 5`"><Star class="h-3.5 w-3.5 fill-current text-clay-500" :stroke-width="1.6" aria-hidden="true" />{{ review.rating }}</span></h2>
+      <p class="mb-0 mt-2 whitespace-pre-line text-[15px] leading-[1.6] text-[var(--text-secondary)] [overflow-wrap:anywhere]">{{ review.comment || 'Sans commentaire.' }}</p>
+    </section>
+    <TenantReviewModal v-if="reviewing && visit" :visit-id="visit.id" :unit-name="unitLabel" @close="reviewing = false" @sent="onReviewed" />
     <CoreConfirmModal v-if="cancelling" title="Annuler la visite" text="Le propriétaire en est prévenu. Vous pourrez en redemander une depuis l'annonce." confirm="Annuler la visite" :busy="busy" :error="error" @close="cancelling = false; error = ''" @confirm="cancel" />
   </DataItemPage>
 </template>

@@ -435,11 +435,11 @@ function askUnblock(b: AvailabilityBlock) {
           <p v-else-if="waitlistState === 'error'" class="mb-4 mt-1 text-[15px] text-[var(--text-muted)]">Liste d'attente pas disponible pour le moment.</p>
           <p v-else-if="!waitlist.length" class="mb-4 mt-1 text-[15px] text-[var(--text-muted)]">Personne pour l'instant. Les locataires s'inscrivent depuis l'annonce quand le logement est occupé.</p>
           <template v-else>
-            <p class="mb-1 mt-1 text-[15px] text-[var(--text-muted)]">Écrivez-leur quand le logement se libère : ils ne sont pas prévenus automatiquement.</p>
+            <p class="mb-1 mt-1 text-[15px] text-[var(--text-muted)]">Ils sont prévenus automatiquement quand le logement redevient libre.</p>
             <ul class="m-0 list-none p-0">
               <DataListRow v-for="w in waitlist" :key="w.id" :title="waitlistName(w)" :subtitle="w.message ? `« ${w.message} »` : undefined">
                 <template #lead><CoreAvatar :name="waitlistName(w)" :size="46" /></template>
-                <p class="m-0 text-[14px] text-[var(--text-muted)]">Inscrit le {{ fmtDay(w.created_at) }}</p>
+                <p class="m-0 text-[14px] text-[var(--text-muted)]">{{ w.notified_at ? `Prévenu le ${fmtDay(w.notified_at)}` : `Inscrit le ${fmtDay(w.created_at)}` }}</p>
                 <template #action><CoreButton size="sm" tone="secondary" @click="contactWaitlistTenant(w)"><span class="inline-flex items-center gap-1.5"><MessageSquare class="h-4 w-4" :stroke-width="1.9" />Écrire</span></CoreButton></template>
                 <template #menu><CoreActionMenu :label="`Actions pour ${waitlistName(w)}`" :items="[{ key: 'remove', label: 'Retirer de la liste', icon: UserMinus, danger: true }]" @select="askRemoveWaiting(w)" /></template>
               </DataListRow>

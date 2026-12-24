@@ -1,4 +1,5 @@
 import type { BookingSummary, HousingRequestSummary, LeaseSummary, RentalRequestSummary, VisitSummary, WaitlistEntry } from '../types/tenant'
+import { waitlistFreed } from './waitlist'
 import { bookingPhase } from './bookings'
 import { leasePhase } from './leases'
 import { requestBudgetLabel, requestTitle } from './housingRequest'
@@ -218,13 +219,16 @@ function demandeJourney(r: HousingRequestSummary): Journey {
 
 /**
  * Liste d'attente : une ligne par logement suivi. Prévenu (`notified_at`) : le logement s'est libéré,
- * c'est à faire tout de suite ; sinon, on attend qu'il se libère.
+ * c'est à faire tout de suite, sauf s'il a été repris depuis ; sinon, on attend qu'il se libère.
  */
 function attenteJourney(w: WaitlistEntry): Journey {
   // `GET /units/waitlist/mine` joint l'unité complète, `property_id` compris (colonne de l'entité) — absent du type.
   const listing = listingLink((w.unit as { property_id?: string | null }).property_id, w.unit_id)
   const to = listing ?? '/recherche'
   const base = { key: `attente-${w.id}`, kind: 'attente' as const, title: w.unit?.name ?? 'Logement retiré de la plateforme', subtitle: `Inscrit le ${dayLabel(w.created_at)}`, to }
+  if (w.notified_at && !waitlistFreed(w)) {
+    return { ...base, status: 'Repris entre-temps', detail: 'Réinscrivez-vous depuis l’annonce pour être prévenu', tone: 'neutral', urgency: 'waiting', action: null, sortDate: w.notified_at }
+  }
   if (w.notified_at) {
     return { ...base, status: 'De nouveau libre', detail: 'La place peut repartir vite', tone: 'warn', urgency: 'action', action: listing ? { label: "Voir l'annonce", to: listing } : null, sortDate: w.notified_at }
   }

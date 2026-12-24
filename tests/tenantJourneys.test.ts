@@ -125,8 +125,12 @@ describe('liste d\'attente', () => {
     expect(j!.subtitle).toBe('Inscrit le 28 novembre')
   })
   it('prévenu que le logement s\'est libéré → à faire, avec l\'annonce', () => {
-    const [j] = buildJourneys({ waitlist: [waitEntry({ notified_at: '2026-12-08T09:00:00' })] }, NOW)
+    const [j] = buildJourneys({ waitlist: [waitEntry({ notified_at: '2026-12-08T09:00:00', unit: { ...waitEntry().unit, unit_status: 'available' } })] }, NOW)
     expect(j).toMatchObject({ urgency: 'action', action: { label: "Voir l'annonce", to: '/biens/p9?unit=u9' } })
+  })
+  it('prévenu, mais repris par quelqu\'un d\'autre → plus rien à faire tout de suite', () => {
+    const [j] = buildJourneys({ waitlist: [waitEntry({ notified_at: '2026-12-08T09:00:00' })] }, NOW)
+    expect(j).toMatchObject({ status: 'Repris entre-temps', urgency: 'waiting', action: null })
   })
   it('sans bien connu, renvoie vers la recherche et ne propose pas d\'annonce', () => {
     const [j] = buildJourneys({ waitlist: [waitEntry({ notified_at: '2026-12-08T09:00:00', unit: { id: 'u9', name: 'Villa', price: '1', unit_status: 'available' } })] }, NOW)

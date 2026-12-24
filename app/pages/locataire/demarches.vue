@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { BedDouble, BellRing, ChevronDown, House, Megaphone, Search } from '@lucide/vue'
+import { BedDouble, BellOff, BellRing, ChevronDown, ChevronRight, House, Megaphone, Search } from '@lucide/vue'
+import type { WaitlistEntry } from '~/types/tenant'
+import { ApiRequestError } from '~/utils/authenticatedFetcher'
+import { errorText } from '~/utils/apiErrors'
 import { buildJourneys, splitJourneys } from '~/utils/tenantJourneys'
 
 definePageMeta({ layout: 'locataire' })
@@ -54,8 +57,32 @@ const groups = computed(() => splitJourneys(journeys.value))
 const sections = computed(() => [
   { key: 'todo', title: 'À faire', rows: groups.value.todo },
   { key: 'ongoing', title: 'En cours', rows: groups.value.ongoing }
-].filter(s => s.rows.length))
+].filter(s => s.rows.length).map(s => ({ ...s, hasMenu: s.rows.some(j => j.kind === 'attente') })))
 const showFinished = ref(false)
+
+/* ---- Quitter une liste d'attente ---- */
+const user = useAuthUser()
+const leaving = ref<WaitlistEntry | null>(null)
+const leaveBusy = ref(false)
+const leaveError = ref('')
+function askLeave(key: string) {
+  leaveError.value = ''
+  leaving.value = waitlistBlock.items.value.find(w => `attente-${w.id}` === key) ?? null
+}
+async function leave() {
+  if (!leaving.value || !user.value) return
+  leaveBusy.value = true
+  leaveError.value = ''
+  try {
+    await waitlistApi.removeEntry(leaving.value.unit_id, user.value.id)
+    leaving.value = null
+    await waitlistBlock.load()
+  } catch (e) {
+    leaveError.value = e instanceof ApiRequestError ? errorText(e.mapped, 'Vous êtes toujours sur la liste : réessayez.') : 'Vous êtes toujours sur la liste : réessayez.'
+  } finally {
+    leaveBusy.value = false
+  }
+}
 const ICON = { location: House, sejour: BedDouble, demande: Megaphone, attente: BellRing } as const
 </script>
 
@@ -93,6 +120,11 @@ const ICON = { location: House, sejour: BedDouble, demande: Megaphone, attente: 
             <template v-if="j.action" #action>
               <NuxtLink :to="j.action.to" class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-pill bg-[image:var(--action-primary)] px-5 text-[14px] font-bold text-white shadow-action">{{ j.action.label }}</NuxtLink>
             </template>
+            <!-- Une ligne du bloc a un menu : les autres gardent sa place, pour des colonnes alignées. -->
+            <template v-if="s.hasMenu" #menu>
+              <CoreActionMenu v-if="j.kind === 'attente'" class="z-[1]" :label="`Actions pour ${j.title}`" :items="[{ key: 'leave', label: 'Quitter la liste d\'attente', icon: BellOff, danger: true }]" @select="askLeave(j.key)" />
+              <span v-else class="grid place-items-center text-[var(--text-faint)] sm:w-11" aria-hidden="true"><ChevronRight v-if="!j.action" class="h-[18px] w-[18px]" :stroke-width="1.9" /></span>
+            </template>
           </DataListRow>
         </ul>
       </section>
@@ -112,6 +144,8 @@ const ICON = { location: House, sejour: BedDouble, demande: Megaphone, attente: 
         </ul>
       </section>
     </template>
+
+    <CoreConfirmModal v-if="leaving" title="Quitter la liste d'attente ?" :text="`Vous ne serez pas prévenu quand ${leaving.unit?.name ?? 'ce logement'} se libérera.`" confirm="Quitter la liste" keep="Rester inscrit" :busy="leaveBusy" :error="leaveError" @close="leaving = null" @confirm="leave" />
 
     <p v-if="!loading" class="mb-0 mt-6 text-[15px] text-[var(--text-muted)]">
       Vous ne trouvez pas ?

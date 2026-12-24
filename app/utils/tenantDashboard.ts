@@ -1,6 +1,7 @@
 import { invoiceView, leasePhase, sortInvoices } from './leases'
 import { bookingPhase } from './bookings'
 import type { BookingSummary, HousingRequestSummary, LeaseInvoice, LeaseSummary, WaitlistEntry } from '../types/tenant'
+import { waitlistFreed } from './waitlist'
 import type { Journey } from './tenantJourneys'
 import { bookingPayLink, leaseEntryLink, leaseSignLink } from './tenantLinks'
 import { frDate } from '~/utils/dates'
@@ -184,7 +185,7 @@ export function buildNextSteps(input: {
   }
 
   for (const entry of input.waitlist) {
-    if (entry.notified_at) {
+    if (waitlistFreed(entry)) {
       // `GET /units/waitlist/mine` joint l'unité complète, `property_id` compris (colonne de l'entité) — absent du type.
       const propertyId = (entry.unit as { property_id?: string | null }).property_id
       steps.push({
