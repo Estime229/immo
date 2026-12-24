@@ -4,6 +4,7 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import type { WithdrawalMethod } from '~/types/wallet'
 import { displayBeninPhone, normalizeBeninPhone, validateWithdrawal, withdrawalMethodLabel, WITHDRAW_MIN } from '~/utils/wallet'
+import { verificationGateCopy, verificationLink } from '~/utils/kycStatus'
 import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
 import { frDate } from '~/utils/dates'
 
@@ -24,6 +25,10 @@ const wallet = useTenantWallet()
 const walletApi = useWalletApi()
 const withdrawals = useWithdrawals()
 const currentUser = useAuthUser()
+const route = useRoute()
+/** `POST /wallet/withdraw` exige une identité validée (403 `error.KYC_REQUIRED`) : dit avant de remplir. */
+const { stage, canAct } = useVerification()
+const verification = computed(() => (canAct.value ? null : verificationGateCopy(stage.value, 'retirer de l\'argent')))
 
 const step = ref<'form' | 'review' | 'done'>('form')
 const amount = ref('')
@@ -66,7 +71,7 @@ function close() {
   emit('close')
 }
 async function submit() {
-  if (validation.value || withdrawals.pending.value) return
+  if (verification.value || validation.value || withdrawals.pending.value) return
   const normalized = normalizedPhone.value
   if (!normalized) return
   loading.value = true
@@ -88,7 +93,8 @@ async function submit() {
 
 <template>
   <CoreModal help="paiement" :open="open" :title="step === 'done' ? 'Demande enregistrée' : step === 'review' ? 'Vérifier le retrait' : 'Retirer des fonds'" width="460px" :dirty="!!amount && step !== 'done'" @close="close">
-    <template v-if="step !== 'done'">
+    <LayoutVerificationRequired v-if="verification && step !== 'done'" :stage="stage" :title="verification.title" :text="verification.text" />
+    <template v-else-if="step !== 'done'">
       <DataSkeletonCard v-if="!ready && wallet.state.value !== 'error'" :height="120" :lines="1" />
       <p v-else-if="wallet.state.value === 'error'" class="m-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">
         Votre solde n'a pas pu être chargé.
@@ -168,7 +174,11 @@ async function submit() {
     </div>
 
     <template #footer>
-      <div v-if="step === 'form' && ready && !withdrawals.pending.value" class="flex gap-2.5">
+      <div v-if="verification && step !== 'done'" class="flex gap-2.5">
+        <CoreButton tone="secondary" full-width @click="close">Plus tard</CoreButton>
+        <NuxtLink :to="verificationLink(route.fullPath)" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-center text-[15px] font-bold text-white shadow-action" @click="close">{{ verification.cta }}</NuxtLink>
+      </div>
+      <div v-else-if="step === 'form' && ready && !withdrawals.pending.value" class="flex gap-2.5">
         <CoreButton tone="secondary" full-width @click="close">Annuler</CoreButton>
         <CoreButton full-width :disabled="!!validation" @click="step = 'review'">Vérifier</CoreButton>
       </div>

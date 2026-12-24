@@ -1098,6 +1098,8 @@ Le front suit ces règles dès que l'API le permet. Il peut **ajouter** un contr
 
 Côté site, déjà fait : `GET /property/:id` part avec le jeton quand l'utilisateur est connecté, pour qu'un propriétaire non vérifié voie son propre bien, et `error.ID_CARD_REQUIRED` comme `error.OWNER_KYC_REQUIRED` ont leur message. **Une fois la PR déployée**, le site retire le contrôle avant une visite, une candidature et la préparation d'un bien, ajoute le téléphone au formulaire de vérification et affiche le motif de refus.
 
+**Site aligné le 24/12/2026** : la doc de l'API en ligne montre la PR #15 déployée. Visite, candidature et préparation des biens ne demandent plus de pièce ; le site dit avant de remplir qu'une identité validée est exigée pour créer, modifier ou envoyer un bail, proposer un logement à une demande et pour retirer de l'argent. Le téléphone se renseigne dans le formulaire de vérification et dans le profil (#107), et le motif d'un refus s'affiche (#108). Pas encore rejoué avec un vrai compte.
+
 ### 105. 🟠 Contrôle d'identité du locataire : à déplacer
 
 - **Aujourd'hui** : `VerifiedUserGuard` est posé sur `POST /visits` et `POST /rental/requests`, mais pas sur `PATCH /leases/:id/sign` ni sur les réservations (#47). Un locataire invité directement par un propriétaire peut donc signer un bail sans être vérifié.

@@ -3,18 +3,12 @@ import { CalendarCheck, Check } from '@lucide/vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { validateVisitSlot, visitTimeSlots } from '~/utils/visits'
-import { verificationLink } from '~/utils/kycStatus'
 import { frDate } from '~/utils/dates'
 
 const props = defineProps<{ unitId: string; unitName: string }>()
-const route = useRoute()
 const emit = defineEmits<{ close: []; requested: [] }>()
 
 const visitsApi = useVisitsApi()
-const currentUser = useAuthUser()
-
-/** `POST /visits` exige une identité vérifiée (403 `error.KYC_REQUIRED`) : dit avant de remplir, pas après. */
-const notVerified = computed(() => currentUser.value?.is_verified === false)
 
 const step = ref<'form' | 'done'>('form')
 function localIso(d: Date) {
@@ -79,16 +73,12 @@ function close() {
 }
 
 const dirty = computed(() => step.value === 'form' && (!!date.value || !!note.value.trim()))
-const title = computed(() => (notVerified.value ? "Vérifiez votre identité d'abord" : step.value === 'done' ? 'Demande envoyée' : 'Demander une visite'))
+const title = computed(() => (step.value === 'done' ? 'Demande envoyée' : 'Demander une visite'))
 </script>
 
 <template>
   <CoreModal :open="true" :title="title" width="460px" :dirty="dirty" @close="close">
-    <template v-if="notVerified">
-      <p class="m-0 text-[15px] leading-[1.6] text-[var(--text-muted)]">Pour protéger les propriétaires, seules les personnes dont l'identité a été vérifiée par Ekaaro peuvent demander une visite.</p>
-    </template>
-
-    <template v-else-if="step === 'form'">
+    <template v-if="step === 'form'">
       <p class="m-0 text-[15px] font-bold">{{ unitName }}</p>
       <p class="mb-0 mt-1 text-[15px] leading-[1.55] text-[var(--text-muted)]">
         Le propriétaire reçoit une notification de votre demande. Il la confirme, propose un autre horaire ou la refuse : chaque réponse vous est notifiée.
@@ -127,11 +117,7 @@ const title = computed(() => (notVerified.value ? "Vérifiez votre identité d'a
 
     <template #footer>
       <div class="flex gap-2.5">
-        <template v-if="notVerified">
-          <CoreButton tone="secondary" full-width @click="close">Plus tard</CoreButton>
-          <NuxtLink :to="verificationLink(route.fullPath)" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-[15px] font-bold text-white shadow-action">Vérifier mon compte</NuxtLink>
-        </template>
-        <template v-else-if="step === 'form'">
+        <template v-if="step === 'form'">
           <CoreButton tone="secondary" full-width @click="close">Annuler</CoreButton>
           <CoreButton full-width :disabled="loading" @click="submit">{{ loading ? 'Envoi…' : uncertain ? 'Réessayer quand même' : 'Demander' }}</CoreButton>
         </template>

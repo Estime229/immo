@@ -21,6 +21,8 @@ export interface AuthUserProfile {
   user_id: string
   /** Pas d'énumération formelle publiée pour l'instant — traité en chaîne libre jusqu'à I3 (KYC). */
   kyc_status?: string
+  /** Motif saisi par l'équipe Ekaaro, seulement pour un dossier refusé (#108). */
+  kyc_rejection_reason?: string | null
 }
 
 export interface AuthUser {

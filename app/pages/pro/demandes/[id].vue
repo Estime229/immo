@@ -72,6 +72,15 @@ async function propose({ unitId, message }: { unitId: string; message: string })
     busy.value = false
   }
 }
+
+/** `POST /housing-requests/:id/respond` exige une identité validée (403 `error.KYC_REQUIRED`) : proposer un logement le montre au locataire. */
+const { requireVerified } = useVerification()
+function startProposing() {
+  if (!requireVerified('proposer un logement')) return
+  proposing.value = true
+  error.value = ''
+  flash.value = ''
+}
 </script>
 
 <template>
@@ -88,7 +97,7 @@ async function propose({ unitId, message }: { unitId: string; message: string })
         <p v-else-if="unitsState === 'error'" class="mb-0 mt-4 text-[15px] text-danger-fg">Vos logements n'ont pas pu être chargés. <button type="button" class="font-bold underline" @click="loadUnits">Réessayer</button></p>
         <template v-if="proposable.length || answered" #actions>
           <CoreButton v-if="answered" class="inline-flex items-center justify-center gap-1.5 max-sm:flex-1" @click="navigateTo(answered.conversationId ? `/pro/messages?conversation=${answered.conversationId}` : '/pro/messages')"><MessageCircle class="h-4 w-4 max-sm:hidden" :stroke-width="1.9" aria-hidden="true" />Conversation</CoreButton>
-          <CoreButton v-if="proposable.length" :tone="answered ? 'secondary' : 'primary'" :class="answered ? '' : 'max-sm:flex-1'" @click="proposing = true; error = ''; flash = ''">{{ answered ? 'En proposer un autre' : 'Proposer un logement' }}</CoreButton>
+          <CoreButton v-if="proposable.length" :tone="answered ? 'secondary' : 'primary'" :class="answered ? '' : 'max-sm:flex-1'" @click="startProposing">{{ answered ? 'En proposer un autre' : 'Proposer un logement' }}</CoreButton>
         </template>
       </DataItemHead>
 

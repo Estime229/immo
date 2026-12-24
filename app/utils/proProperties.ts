@@ -2,43 +2,47 @@
  * Vocabulaire commun à la liste « Mes biens » et à la fiche d'un bien.
  *
  * Deux notions distinctes, à ne pas mélanger :
- * - la **visibilité** dans la recherche, qui dépend uniquement des logements
- *   (un logement non occupé suffit) — c'est ce qui intéresse le propriétaire ;
+ * - la **visibilité** dans la recherche, qui dépend des logements (un logement non occupé
+ *   suffit) et de l'identité du propriétaire, que l'API veut validée — c'est ce qui l'intéresse ;
  * - l'**état du bâtiment** (`property.status`), purement informatif.
  */
 
-export type ListingState = 'incomplete' | 'online' | 'full'
+export type ListingState = 'incomplete' | 'online' | 'full' | 'pending'
 
 interface UnitLike { unit_status: string }
 
-/** `incomplete` : aucun logement (rien à publier) · `online` : au moins un logement non occupé · `full` : tout est occupé. */
-export function listingState(units: UnitLike[]): ListingState {
+/** `incomplete` : aucun logement (rien à publier) · `online` : au moins un logement non occupé · `full` : tout est occupé · `pending` : prêt, mais l'identité du propriétaire n'est pas encore validée. */
+export function listingState(units: UnitLike[], ownerVerified = true): ListingState {
   if (!units.length) return 'incomplete'
-  return units.some(u => u.unit_status !== 'occupied') ? 'online' : 'full'
+  return units.some(u => u.unit_status !== 'occupied') ? (ownerVerified ? 'online' : 'pending') : 'full'
 }
 
 export const LISTING_LABEL: Record<ListingState, string> = {
   incomplete: 'Publication incomplète',
   online: 'Visible dans la recherche',
-  full: 'Hors recherche'
+  full: 'Hors recherche',
+  pending: 'Pas encore visible'
 }
 
 /** Explication courte, affichée sous le libellé. */
 export const LISTING_HINT: Record<ListingState, string> = {
   incomplete: "aucun logement : ajoutez-en un pour apparaître dans la recherche",
   online: 'au moins un logement est libre',
-  full: 'tous les logements sont occupés'
+  full: 'tous les logements sont occupés',
+  pending: 'visible des locataires dès que votre identité sera validée'
 }
 
 export const LISTING_TONE: Record<ListingState, 'ok' | 'warn' | 'neutral'> = {
   incomplete: 'warn',
   online: 'ok',
-  full: 'neutral'
+  full: 'neutral',
+  pending: 'warn'
 }
 
 /** Filtre de la liste, tel qu'il apparaît dans l'URL (`?statut=`). */
 export const LISTING_FILTER: Record<string, ListingState> = {
   'en-ligne': 'online',
+  'pas-encore-visible': 'pending',
   'hors-recherche': 'full',
   incomplet: 'incomplete'
 }

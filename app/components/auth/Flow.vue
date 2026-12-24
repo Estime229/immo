@@ -408,7 +408,7 @@ async function createAccount() {
       await auth.fetchMe()
     }
     // Vérification d'identité au moment du besoin (audit « utilisateur le moins instruit », #5) : elle n'est plus
-    // imposée à l'inscription. Candidater, demander une visite ou publier la demandent d'eux-mêmes, avec
+    // imposée à l'inscription. Signer un bail, payer un séjour ou retirer de l'argent la demandent d'eux-mêmes, avec
     // retour à la page d'origine ; l'accueil de chaque espace la propose aussi en première étape.
     await props.finish({ kind: 'created', role: SIGNUP_ROLE_TO_API[role.value] })
   } catch (e) {

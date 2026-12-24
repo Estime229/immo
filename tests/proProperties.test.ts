@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { monthlyRevenue, sortMedia, unitPriceLabel, unitsSummary } from '../app/utils/proProperties'
+import { listingState, monthlyRevenue, sortMedia, unitPriceLabel, unitsSummary } from '../app/utils/proProperties'
 
 const u = (unit_status: string, over: object = {}) => ({ unit_status, price: '90000.00', ...over })
 const clean = (s: string) => s.replace(/\s/g, ' ')
+
+describe('listingState — propriétaire pas encore vérifié', () => {
+  it('prêt mais pas encore visible ; sans logement ou tout occupé, rien ne change', () => {
+    expect(listingState([{ unit_status: 'available' }], false)).toBe('pending')
+    expect(listingState([{ unit_status: 'available' }])).toBe('online')
+    expect(listingState([], false)).toBe('incomplete')
+    expect(listingState([{ unit_status: 'occupied' }], false)).toBe('full')
+  })
+})
 
 describe('unitsSummary', () => {
   it('résume les logements en une ligne', () => {

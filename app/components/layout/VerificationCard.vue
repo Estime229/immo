@@ -12,6 +12,11 @@ onMounted(refreshSubmitted)
 /** L'accueil de chaque espace a déjà la vérification dans « À faire » : pas de doublon. */
 const onDashboard = computed(() => ['/locataire', '/pro', '/artisan'].includes(route.path))
 
+const TODO_TEXT: Record<VerificationSpace, string> = {
+  locataire: 'Votre identité est demandée pour signer un bail et retirer de l\'argent.',
+  pro: 'Vos annonces seront visibles une fois votre identité validée.',
+  artisan: 'Votre identité est demandée pour retirer votre argent.'
+}
 const card = computed(() => {
   switch (stage.value) {
     case 'verified': return null
@@ -19,9 +24,7 @@ const card = computed(() => {
     case 'rejected': return { title: 'Vérification refusée', text: 'Des documents ont été refusés : redéposez-les.', cta: 'Reprendre', box: 'border-danger-border bg-danger-bg', ink: 'text-danger-fg' }
     default: return {
       title: 'Compte non vérifié',
-      text: props.space === 'artisan'
-        ? 'Faites vérifier votre identité pour afficher le badge «\u00a0Vérifié\u00a0».'
-        : 'Les actions marquées d\'un cadenas s\'ouvrent une fois votre identité vérifiée.',
+      text: TODO_TEXT[props.space],
       cta: 'Vérifier mon compte',
       box: 'border-warn-border bg-warn-bg',
       ink: 'text-warn-fg'

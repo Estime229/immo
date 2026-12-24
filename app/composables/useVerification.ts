@@ -7,8 +7,8 @@ import { protectedFileExists } from '~/utils/protectedFile'
  * Droits liés à la vérification d'identité, partagés par tous les espaces.
  *
  * - `canAct` : l'API acceptera les actions gardées par `VerifiedUserGuard`
- *   (publier/modifier un bien, demander une visite, candidater…).
- * - `requireVerified('publier un bien')` : à appeler au clic sur une action
+ *   (créer, envoyer ou signer un bail, retirer de l'argent, demander un artisan).
+ * - `requireVerified('demander une intervention')` : à appeler au clic sur une action
  *   verrouillée. Renvoie `true` si on peut continuer ; sinon ouvre la fenêtre
  *   explicative (`<LayoutVerificationGate>`, montée une fois dans app.vue) et
  *   renvoie `false`. Utilisation : `@click="requireVerified('…') && open()"`.

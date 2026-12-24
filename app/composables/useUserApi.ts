@@ -18,6 +18,11 @@ export function useUserApi() {
     return api.post<{ first_name: string; last_name: string }>('/user/update', payload)
   }
 
+  /** Téléphone du compte (#107), déjà normalisé (« +229… ») : 409 si un autre compte l'utilise. */
+  async function updatePhone(phone: string) {
+    return api.post<{ phone_number: string }>('/user/update', { phone_number: phone })
+  }
+
   /**
    * Photo de profil — `POST /user/avatar`, champ multipart `avatar`. Réponse non
    * typée par le Swagger (schéma `unknown`) : on rafraîchit `useAuthUser()` via
@@ -29,5 +34,5 @@ export function useUserApi() {
     return api.post('/user/avatar', formData)
   }
 
-  return { deleteAccount, updateIdentity, uploadAvatar }
+  return { deleteAccount, updateIdentity, updatePhone, uploadAvatar }
 }

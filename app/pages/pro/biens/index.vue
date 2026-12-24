@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building, ChevronRight, ImageOff, Lock, Plus, Search, X } from '@lucide/vue'
+import { Building, ChevronRight, ImageOff, Plus, Search, X } from '@lucide/vue'
 import type { PropertySearchResult } from '~/types/property'
 import {
   LISTING_FILTER, LISTING_LABEL, PROPERTY_STATUS_LABEL, listingState, matchesPropertyQuery, monthlyRevenue, sortMedia, unitsSummary
@@ -8,11 +8,12 @@ import {
 definePageMeta({ layout: 'pro' })
 
 const propertiesApi = useLandlordPropertiesApi()
-/** `POST /property` exige un compte vérifié (403 `KYC_REQUIRED`) : on l'explique au clic plutôt que d'ouvrir un formulaire voué à l'échec. */
-const { canAct, requireVerified } = useVerification()
-function addProperty() {
-  if (requireVerified('publier un bien')) navigateTo('/pro/biens/ajouter')
-}
+const { canAct } = useVerification()
+const authUser = useAuthUser()
+/** L'API cache aux locataires les biens d'un propriétaire pas encore vérifié. Pour le bien d'un autre (équipe), on ne le sait pas. */
+const ownerVerified = (p: { owner_id: string }) => canAct.value || p.owner_id !== authUser.value?.id
+const listingOf = (p: Row) => listingState(p.units, ownerVerified(p))
+const hasPending = computed(() => !canAct.value && (!items.value.length || items.value.some(p => !ownerVerified(p))))
 
 type Row = PropertySearchResult & { is_suspended?: boolean; suspended_reason?: string | null }
 const items = ref<Row[]>([])
@@ -50,14 +51,14 @@ function clearFilters() {
 
 const filtered = computed(() => items.value.filter(p =>
   matchesPropertyQuery(p, query.value) &&
-  (!statusFilter.value || listingState(p.units) === LISTING_FILTER[statusFilter.value])
+  (!statusFilter.value || listingOf(p) === LISTING_FILTER[statusFilter.value])
 ))
 
 /** Avec quelques biens, tout tient à l'écran : la recherche et le filtre n'aident qu'à partir de là. */
 const SEARCH_FROM = 6
 const showSearch = computed(() => items.value.length >= SEARCH_FROM || hasFilters.value)
 
-const VISIBILITY_TONE = { online: 'text-ok-fg', full: 'text-[var(--text-muted)]', incomplete: 'text-warn-fg' } as const
+const VISIBILITY_TONE = { online: 'text-ok-fg', full: 'text-[var(--text-muted)]', incomplete: 'text-warn-fg', pending: 'text-warn-fg' } as const
 const rows = computed(() => filtered.value.map(p => ({
   id: p.id,
   name: p.name,
@@ -65,7 +66,7 @@ const rows = computed(() => filtered.value.map(p => ({
   photo: sortMedia(p.media)[0]?.url ?? null,
   units: unitsSummary(p.units),
   revenue: monthlyRevenue(p.units),
-  listing: listingState(p.units),
+  listing: listingOf(p),
   works: p.status === 'maintenance',
   suspended: p.is_suspended ? (p.suspended_reason || 'Contactez-nous pour en savoir plus.') : null
 })))
@@ -80,6 +81,7 @@ const rows = computed(() => filtered.value.map(p => ({
       </div>
       <select v-if="showSearch" v-model="statusFilter" aria-label="Visibilité" class="h-11 cursor-pointer rounded-pill border border-[var(--border-default)] bg-white px-3.5 text-[16px] font-semibold text-sand-900 outline-none">
         <option value="">Toutes les annonces</option>
+        <option v-if="hasPending" value="pas-encore-visible">{{ LISTING_LABEL.pending }}</option>
         <option value="en-ligne">{{ LISTING_LABEL.online }}</option>
         <option value="hors-recherche">{{ LISTING_LABEL.full }}</option>
         <option value="incomplet">{{ LISTING_LABEL.incomplete }}</option>
@@ -87,10 +89,12 @@ const rows = computed(() => filtered.value.map(p => ({
       <button v-if="hasFilters" type="button" class="flex h-[42px] items-center gap-1.5 rounded-pill px-3 text-[14px] font-bold text-[var(--text-muted)] hover:text-danger-fg" @click="clearFilters">
         <X class="h-3.5 w-3.5" :stroke-width="1.9" /> Effacer
       </button>
-      <CoreButton size="sm" class="ml-auto inline-flex items-center gap-1.5" @click="addProperty">
-        <Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" /><Plus v-else class="h-4 w-4" :stroke-width="1.9" />Ajouter un bien
+      <CoreButton size="sm" class="ml-auto inline-flex items-center gap-1.5" @click="navigateTo('/pro/biens/ajouter')">
+        <Plus class="h-4 w-4" :stroke-width="1.9" />Ajouter un bien
       </CoreButton>
     </div>
+
+    <ProVisibilityNotice v-if="state === 'success' && hasPending" class="mb-4.5" />
 
     <div v-if="state === 'loading'" class="flex flex-col gap-3">
       <DataSkeletonCard v-for="i in 3" :key="i" :height="72" :lines="1" />
@@ -101,8 +105,8 @@ const rows = computed(() => filtered.value.map(p => ({
       <button type="button" class="ml-2 font-bold underline" @click="load">Réessayer</button>
     </FeedbackAlertBanner>
 
-    <ProEmptyPanel v-else-if="!items.length" :icon="Building" title="Vous n'avez pas encore de bien" text="Publiez votre premier bien : le bâtiment, quelques photos et un logement avec son prix. L'annonce est en ligne dès la fin du formulaire.">
-      <CoreButton class="inline-flex items-center gap-1.5" @click="addProperty"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" />Ajouter un bien</CoreButton>
+    <ProEmptyPanel v-else-if="!items.length" :icon="Building" title="Vous n'avez pas encore de bien" :text="`Ajoutez votre premier bien : le bâtiment, quelques photos et un logement avec son prix. ${canAct ? 'L\'annonce est en ligne dès la fin du formulaire.' : 'L\'annonce sera en ligne une fois votre identité validée.'}`">
+      <CoreButton class="inline-flex items-center gap-1.5" @click="navigateTo('/pro/biens/ajouter')">Ajouter un bien</CoreButton>
     </ProEmptyPanel>
 
     <div v-else-if="!filtered.length" class="rounded-md border border-dashed border-[var(--border-default)] bg-white px-4 py-10 text-center text-[15px] text-[var(--text-muted)]">

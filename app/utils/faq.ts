@@ -12,7 +12,7 @@ export const FAQ: Record<string, FaqItem[]> = {
     { question: "Puis-je visiter avant de m'engager ?", answer: "Oui, pour une location : sur l'annonce, touchez «\u00a0Demander une visite\u00a0» et proposez une date. Le propriétaire confirme, propose un autre horaire ou refuse." },
     { question: 'Comment candidater pour une location ?', answer: "Sur l'annonce, envoyez une candidature avec votre date d'arrivée : rien n'est payé à ce moment-là. Si le propriétaire vous retient, il prépare le bail." },
     { question: 'Le propriétaire ne répond pas, que faire ?', answer: "Votre demande reste en attente tant qu'il n'a pas répondu. Vous pouvez l'annuler depuis «\u00a0Mes visites\u00a0» ou «\u00a0Mes candidatures\u00a0» et chercher un autre logement." },
-    { question: 'Comment sont vérifiés les propriétaires ?', answer: "Chaque propriétaire envoie sa pièce d'identité, examinée par l'équipe Ekaaro sous 24\u00a0h. Tant que son compte n'est pas validé, il ne peut pas publier." }
+    { question: 'Comment sont vérifiés les propriétaires ?', answer: "Chaque propriétaire envoie sa pièce d'identité, examinée par l'équipe Ekaaro sous 24\u00a0h. Tant qu'elle n'est pas validée, ses annonces restent invisibles." }
   ],
   'Propriétaires': [
     { question: "Combien coûte la publication d'une annonce ?", answer: "Les tarifs pour les propriétaires ne sont pas encore publiés. Écrivez-nous pour les connaître avant de publier." },

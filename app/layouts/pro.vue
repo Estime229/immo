@@ -16,11 +16,11 @@ const displayName = computed(() => {
 })
 /**
  * Rubriques dont l'action principale est refusée par l'API sans vérification
- * (publier/modifier un bien, demander un artisan) : un cadenas discret, la page
+ * (demander un artisan) : un cadenas discret, la page
  * reste consultable — les boutons concernés ouvrent la fenêtre explicative.
  */
 const { canAct: identityVerified } = useVerification()
-const LOCKED_NAV = new Set(['biens', 'artisans'])
+const LOCKED_NAV = new Set(['artisans'])
 const roleLabel = computed(() => {
   const r = currentUser.value?.role
   const labels: Record<string, string> = { landlord: 'Propriétaire', agent: 'Agent', agency: 'Agence', admin: 'Admin' }

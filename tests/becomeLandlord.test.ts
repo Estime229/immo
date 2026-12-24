@@ -3,7 +3,7 @@ import { becomeLandlordDestination, becomeLandlordSteps } from '../app/utils/bec
 
 describe('becomeLandlordSteps — fenêtre «\u00a0Mettre un bien en location\u00a0»', () => {
   it('annonce trois étapes, dans l\'ordre du parcours', () => {
-    expect(becomeLandlordSteps(false).map(s => s.title)).toEqual(['Vérifier votre identité', 'Publier votre bien', 'Recevoir des candidatures'])
+    expect(becomeLandlordSteps(false).map(s => s.title)).toEqual(['Vérifier votre identité', 'Préparer votre bien', 'Recevoir des candidatures'])
   })
 
   it('identité à vérifier : ce qu\'on demande et le délai, rien de coché', () => {
@@ -21,8 +21,8 @@ describe('becomeLandlordSteps — fenêtre «\u00a0Mettre un bien en location\u0
     expect(publish!.done).toBe(false)
   })
 
-  it('suit la règle actuelle de l\'API : la publication attend la validation (#106)', () => {
-    expect(becomeLandlordSteps(false)[1]!.text).toBe('Dès la validation : le logement, le prix et des photos.')
+  it('suit la règle de l\'API : on prépare pendant l\'examen, l\'annonce est visible dès la validation (#106)', () => {
+    expect(becomeLandlordSteps(false)[1]!.text).toBe('Pendant l\'examen : le logement, le prix et des photos. L\'annonce est visible dès la validation.')
     expect(becomeLandlordSteps(false)[2]!.text).toBe('Choisissez votre locataire et signez le bail en ligne.')
   })
 })

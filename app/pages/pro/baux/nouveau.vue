@@ -19,6 +19,8 @@ const messagingApi = useMessagingApi()
 const visitsApi = useVisitsApi()
 const rentalApi = useRentalRequestsApi()
 const authUser = useAuthUser()
+/** `POST /leases` exige une identité validée (403 `error.KYC_REQUIRED`). */
+const { canAct } = useVerification()
 
 const tenantId = ref('')
 const unitId = ref('')
@@ -217,7 +219,9 @@ function fmtDate(iso: string) {
       <ArrowLeft class="h-4 w-4" :stroke-width="1.9" /> Toutes les locations
     </NuxtLink>
 
-    <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <LayoutVerificationPanel v-if="!canAct" action="créer un bail" back-to="/pro/baux" back-label="Retour aux locations" />
+
+    <div v-else class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div class="flex min-w-0 flex-col gap-4.5">
         <!-- Parties -->
         <section class="rounded-card bg-white shadow-soft p-5.5">

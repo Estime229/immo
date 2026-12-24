@@ -11,6 +11,7 @@ import { UPLOAD_ACCEPT_ATTR, UPLOAD_HINT, checkUploadFile, prepareUpload } from 
 import { mergeIdSides } from '~/utils/idCardImage'
 import { REVIEW_DELAY, verificationStage } from '~/utils/kycStatus'
 import { asStep, blockReason, cardUsable, checklist, coordErrors, docsOptionalFor, ID_TYPES, idTypeOf, isDossierSubmitted, missingSides, nextStep, prevStep, progressIndex, PROGRESS_SEGMENTS, ROLE_DOCS, SIDE_LABEL, type IdSide, type IdTypeKey, type KycStep, type LandlordIdentity } from '~/utils/kycWizard'
+import { displayBeninPhone, normalizeBeninPhone } from '~/utils/wallet'
 import { frDate } from '~/utils/dates'
 
 /**
@@ -29,6 +30,7 @@ const localRole = useAuthRole()
 const auth = useAuthApi()
 const kyc = useKycApi()
 const profileApi = useProfileApi()
+const userApi = useUserApi()
 
 /** Rôle réel (/auth/me) d'abord : `useAuthRole()` repart à « locataire » à chaque rechargement (Lot 44). */
 const role = computed<UserRole>(() => apiRoleToSignupRole(auth.user.value?.role) ?? localRole.value)
@@ -101,7 +103,7 @@ const cardResent = ref(false)
 const cardKept = computed(() => cardUsable({ onFile: idCardOnFile.value, rejected: isRejected.value, resent: cardResent.value, role: role.value }))
 const inReview = computed(() => pageStage.value === 'review')
 const docsOptional = computed(() => docsOptionalFor(role.value))
-const progressItems = computed(() => checklist({ idCardOnFile: cardKept.value, docCount: docs.value.length, nameSaved: !!savedProfile.value?.full_name_masked, docsOptional: docsOptional.value }))
+const progressItems = computed(() => checklist({ idCardOnFile: cardKept.value, docCount: docs.value.length, nameSaved: !!savedProfile.value?.full_name_masked && !!auth.user.value?.phone_number, docsOptional: docsOptional.value }))
 
 /* ---- Étape « pièce » : le type de pièce (gardé pour la session) ---- */
 const idType = ref<IdTypeKey | null>(null)
@@ -251,13 +253,15 @@ function formatDate(iso: string) {
 }
 
 /* ---- Étape « coordonnées » ---- */
-const form = reactive({ fullName: '', company: '', ifu: '', rccm: '' })
+const form = reactive({ fullName: '', phone: '', company: '', ifu: '', rccm: '' })
 const triedCoord = ref(false)
 const coordSaving = ref(false)
 const coordError = ref('')
 const fieldErrors = computed(() => coordErrors(form, {
   business: isBusiness.value,
   nameSaved: !!savedProfile.value?.full_name_masked,
+  // Compte déjà vérifié : il complète son dossier, on ne l'arrête pas pour un numéro.
+  phoneSaved: !!auth.user.value?.phone_number || isVerified.value,
   saved: { company: !!savedProfile.value?.company_masked, ifu: !!savedProfile.value?.ifu_masked, rccm: !!savedProfile.value?.rccm_masked }
 }))
 /** Le nom vient de l'inscription : on demande seulement de le confirmer, pas de le ressaisir. */
@@ -279,12 +283,18 @@ async function saveCoord(): Promise<boolean> {
     if (form.ifu.trim()) payload.ifu = form.ifu.trim()
     if (form.rccm.trim()) payload.rccm = form.rccm.trim()
   }
-  if (!Object.keys(payload).length) return true
+  const phone = normalizeBeninPhone(form.phone)
+  const newPhone = phone && phone !== auth.user.value?.phone_number ? phone : null
+  if (!Object.keys(payload).length && !newPhone) return true
   coordSaving.value = true
   coordError.value = ''
   try {
-    await profileApi.update(payload)
-    Object.assign(form, { fullName: '', company: '', ifu: '', rccm: '' })
+    if (newPhone) {
+      await userApi.updatePhone(newPhone)
+      await auth.fetchMe()
+    }
+    if (Object.keys(payload).length) await profileApi.update(payload)
+    Object.assign(form, { fullName: '', phone: '', company: '', ifu: '', rccm: '' })
     triedCoord.value = false
     await loadSavedProfile()
     return true
@@ -342,17 +352,15 @@ const SPACE_ROUTE: Record<UserRole, string> = { locataire: '/locataire', bailleu
 /** Retour à la page d'origine de l'inscription s'il y en a une (Lot 56), sinon l'espace du rôle. */
 const backTo = safeRedirect(route.query.redirect)
 async function saveAndQuit() {
-  if (step.value === 'coordonnees' && (form.fullName || form.company || form.ifu || form.rccm) && !(await saveCoord())) return
+  if (step.value === 'coordonnees' && (form.fullName || form.phone || form.company || form.ifu || form.rccm) && !(await saveCoord())) return
   navigateTo(backTo ?? SPACE_ROUTE[role.value])
 }
 
 /* ---- Textes par profil ---- */
 const WHY: Record<UserRole, string> = {
-  // Retraits : non bloqués par l'API (retrait d'un compte non vérifié → contrôle du solde, constaté le 2026-09-28).
-  // Visite et candidature : encore exigées par l'API ; elles s'ouvriront sans pièce quand l'API suivra (BACKEND-ISSUES #105).
-  locataire: 'Votre identité est demandée pour demander une visite, candidater à un logement et signer un bail. Pour payer un séjour, il suffit d\'avoir déposé votre pièce.',
-  bailleur: 'Sans vérification, vous ne pouvez ni publier ou modifier un bien, ni demander un artisan. Les locataires voient le badge «\u00a0Vérifié\u00a0» sur vos annonces.',
-  artisan: 'Sans vérification, vous pouvez déjà répondre aux demandes d\'intervention ; un profil vérifié rassure les propriétaires qui vous choisissent.'
+  locataire: 'Votre identité est demandée pour signer un bail et retirer de l\'argent. Pour payer un séjour, il suffit d\'avoir déposé votre pièce.',
+  bailleur: 'Vous pouvez déjà préparer vos biens : vos annonces seront visibles une fois votre identité validée. Elle est aussi demandée pour créer un bail, demander un artisan et retirer de l\'argent. Les locataires voient le badge «\u00a0Vérifié\u00a0» sur vos annonces.',
+  artisan: 'Vous pouvez déjà répondre aux demandes d\'intervention. Votre identité est demandée pour retirer votre argent, et un profil vérifié rassure les propriétaires.'
 }
 const DOCS_SUBTITLE: Record<UserRole, string> = {
   locataire: 'Ils rassurent les propriétaires sur votre capacité à payer le loyer.',
@@ -364,19 +372,22 @@ const DOCS_SUBTITLE: Record<UserRole, string> = {
  * une garantie de l'API. Ce qui s'ouvre à la validation suit les blocages réels (voir utils/kycStatus.ts).
  */
 const DONE_TEXT: Record<UserRole, string> = {
-  locataire: `L'équipe Ekaaro examine votre pièce et vous répond ${REVIEW_DELAY}. Vous pouvez déjà payer un séjour ; la demande de visite, la candidature et la signature d'un bail s'ouvriront dès la validation.`,
-  bailleur: `L'équipe Ekaaro examine votre dossier et vous répond ${REVIEW_DELAY}. Dès sa validation, vous pourrez publier et modifier vos biens, et demander un artisan.`,
+  locataire: `L'équipe Ekaaro examine votre pièce et vous répond ${REVIEW_DELAY}. Vous pouvez déjà demander une visite, candidater et payer un séjour ; la signature d'un bail s'ouvrira dès la validation.`,
+  bailleur: `L'équipe Ekaaro examine votre dossier et vous répond ${REVIEW_DELAY}. Vous pouvez déjà préparer vos biens : ils seront visibles dès la validation. Vous pourrez alors créer un bail, demander un artisan et retirer votre argent.`,
   artisan: `L'équipe Ekaaro examine votre dossier et vous répond ${REVIEW_DELAY}. En attendant, vous pouvez déjà répondre aux demandes d'intervention.`
 }
 const DONE_CTA: Record<UserRole, string> = { locataire: 'Aller à mon espace locataire', bailleur: 'Aller à mon espace propriétaire', artisan: 'Aller à mon espace artisan' }
 const NEXT_STEPS: Record<UserRole, string[]> = {
-  locataire: [`Examen de votre pièce par l'équipe Ekaaro, ${REVIEW_DELAY}`, 'Dès la validation : demandez une visite, candidatez, signez votre bail', 'Pour un séjour, vous pouvez déjà payer'],
-  bailleur: [`Examen de votre dossier par l'équipe Ekaaro, ${REVIEW_DELAY}`, 'Dès la validation : publiez votre premier bien et ses logements', 'Recevez des candidatures et choisissez votre locataire'],
+  locataire: [`Examen de votre pièce par l'équipe Ekaaro, ${REVIEW_DELAY}`, 'Sans attendre : demandez une visite, candidatez, payez un séjour', 'Dès la validation : signez votre bail'],
+  bailleur: [`Examen de votre dossier par l'équipe Ekaaro, ${REVIEW_DELAY}`, 'Sans attendre : préparez votre premier bien et ses logements', 'Dès la validation, vos annonces sont visibles : recevez des candidatures et choisissez votre locataire'],
   artisan: [`Examen de votre dossier par l'équipe Ekaaro, ${REVIEW_DELAY}`, 'Choisissez votre métier dans votre profil', 'Répondez aux demandes et faites vos premières offres']
 }
+/** Motif écrit par l'équipe Ekaaro (#108) : sans lui, on redépose la même photo. */
+const rejectionReason = computed(() => (isRejected.value ? auth.user.value?.profile?.kyc_rejection_reason?.trim() || '' : ''))
 const introTitle = computed(() => (isVerified.value ? 'Votre compte est vérifié' : isRejected.value ? 'Votre vérification doit être reprise' : inReview.value ? 'Vérification en cours' : 'Vérifiez votre compte'))
 const introText = computed(() => {
   if (isVerified.value) return 'L\'équipe Ekaaro a validé votre identité. Vous pouvez mettre à jour vos documents à tout moment, par exemple pour ajouter un titre de propriété.'
+  if (rejectionReason.value) return 'Corrigez le point ci-dessous, puis renvoyez votre dossier.'
   if (isRejected.value) return 'Un ou plusieurs documents ont été refusés, souvent parce qu\'ils étaient illisibles. Reprenez les étapes et déposez des photos nettes.'
   if (inReview.value) return `Votre dossier est en cours d'examen par l'équipe Ekaaro, avec une réponse ${REVIEW_DELAY}. Vous pouvez encore le compléter.`
   return docsOptional.value
@@ -424,6 +435,7 @@ const segment = computed(() => progressIndex(step.value))
           <p class="m-0 text-[14px] font-bold uppercase tracking-[.06em] text-green-700">Vérification du compte</p>
           <h1 class="mb-0 mt-2.5 font-display text-[32px] font-bold leading-[1.1] tracking-[-.03em] sm:text-[38px]">{{ introTitle }}</h1>
           <p class="mb-0 mt-3.5 text-[16px] leading-[1.55] text-[var(--text-secondary)]">{{ introText }}</p>
+          <p v-if="rejectionReason" class="mb-0 mt-4 rounded-md border border-danger-border bg-danger-bg px-4 py-3 text-[15px] leading-[1.55] text-danger-fg [overflow-wrap:anywhere]"><span class="font-bold">Motif du refus :</span> {{ rejectionReason }}</p>
           <p v-if="!isVerified" class="mb-0 mt-2.5 text-[15px] leading-[1.55] text-[var(--text-muted)]">{{ WHY[role] }}</p>
 
           <div class="mt-7 overflow-hidden rounded-2xl border border-[var(--border-subtle)]">
@@ -610,7 +622,7 @@ const segment = computed(() => progressIndex(step.value))
         <!-- ===== Coordonnées ===== -->
         <template v-else-if="step === 'coordonnees'">
           <h1 class="m-0 font-display text-[28px] font-bold leading-[1.15] tracking-[-.03em] sm:text-[32px]">Vos coordonnées</h1>
-          <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">{{ isBusiness ? 'L\'IFU et le RCCM servent à vérifier votre société. Une fois enregistrés, ils ne sont plus jamais réaffichés en clair.' : 'Votre nom, tel qu\'il est écrit sur votre pièce d\'identité.' }}</p>
+          <p class="mb-0 mt-3 text-[16px] text-[var(--text-muted)]">{{ isBusiness ? 'L\'IFU et le RCCM servent à vérifier votre société. Une fois enregistrés, ils ne sont plus jamais réaffichés en clair.' : 'Votre nom, tel qu\'il est écrit sur votre pièce d\'identité, et votre téléphone.' }}</p>
           <div class="mt-6 flex flex-col gap-4">
             <label class="block">
               <span class="mb-[7px] flex items-center justify-between gap-2 text-[14px] font-bold">Votre nom, tel qu'il est écrit sur votre pièce<span v-if="savedProfile?.full_name_masked" class="inline-flex items-center gap-1 text-[13px] font-semibold text-ok-fg"><Check class="h-3.5 w-3.5" :stroke-width="2.4" />Enregistré</span></span>
@@ -618,6 +630,12 @@ const segment = computed(() => progressIndex(step.value))
               <span v-if="shownErrors.fullName" class="mt-[7px] block text-[14px] font-semibold text-danger-fg">{{ shownErrors.fullName }}</span>
               <span v-else-if="namePrefilled" class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Repris de votre inscription. Corrigez-le s'il est écrit autrement sur votre pièce.</span>
               <span v-else class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Prénoms et nom, dans l'ordre de votre pièce.</span>
+            </label>
+            <label class="block">
+              <span class="mb-[7px] flex items-center justify-between gap-2 text-[14px] font-bold">Votre téléphone<span v-if="auth.user.value?.phone_number" class="inline-flex items-center gap-1 text-[13px] font-semibold text-ok-fg"><Check class="h-3.5 w-3.5" :stroke-width="2.4" />Enregistré</span></span>
+              <input v-model="form.phone" type="tel" inputmode="tel" autocomplete="tel" :placeholder="auth.user.value?.phone_number ? displayBeninPhone(auth.user.value.phone_number) : 'Ex. 01 97 00 00 00'" :class="[FIELD_CLASS, shownErrors.phone ? 'border-danger-border' : 'border-[var(--border-default)]']">
+              <span v-if="shownErrors.phone" class="mt-[7px] block text-[14px] font-semibold text-danger-fg">{{ shownErrors.phone }}</span>
+              <span v-else class="mt-[7px] block text-[14px] text-[var(--text-faint)]">Il figure sur vos baux. Le numéro d'un retrait vous est demandé à ce moment-là.</span>
             </label>
             <!-- Propriétaire : en son nom (par défaut, aucun champ en plus) ou au nom d'une société (décision du 21/12/2026). -->
             <div v-if="isLandlordSide">
@@ -662,7 +680,6 @@ const segment = computed(() => progressIndex(step.value))
               </div>
             </template>
           </div>
-          <p class="mb-0 mt-4 text-[14px] text-[var(--text-faint)]">Votre numéro Mobile Money vous sera demandé au moment d'un retrait, pas ici.</p>
           <p v-if="coordError" class="mb-0 mt-3 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">{{ coordError }}</p>
         </template>
 
@@ -693,6 +710,7 @@ const segment = computed(() => progressIndex(step.value))
               <div class="flex-1">
                 <p class="m-0 text-[16px] font-bold">Coordonnées</p>
                 <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ savedProfile?.full_name_masked ? `Nom : ${savedProfile.full_name_masked}` : 'Nom non renseigné' }}</p>
+                <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ auth.user.value?.phone_number ? `Téléphone : ${displayBeninPhone(auth.user.value.phone_number)}` : 'Téléphone non renseigné' }}</p>
                 <p v-if="isBusiness && savedProfile?.company_masked" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">Société : {{ savedProfile.company_masked }}</p>
                 <p v-if="isBusiness && savedProfile?.ifu_masked" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">IFU : {{ savedProfile.ifu_masked }}</p>
                 <p v-if="isBusiness && savedProfile?.rccm_masked" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">RCCM : {{ savedProfile.rccm_masked }}</p>

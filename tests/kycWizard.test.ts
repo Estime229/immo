@@ -67,20 +67,28 @@ describe('justificatifs et coordonnées', () => {
     expect(checklist({ idCardOnFile: true, docCount: 0, nameSaved: true, docsOptional: true })[1]!.detail).toBe('Facultatif')
   })
   it('exige le nom (sauf déjà enregistré) ; « en mon nom » ne demande rien d\'autre', () => {
-    const f = { fullName: '', company: '', ifu: '', rccm: '' }
-    expect(coordErrors(f, { business: false, nameSaved: false }).fullName).toBeTruthy()
-    expect(coordErrors(f, { business: false, nameSaved: true })).toEqual({})
+    const f = { fullName: '', phone: '', company: '', ifu: '', rccm: '' }
+    expect(coordErrors(f, { business: false, nameSaved: false, phoneSaved: true }).fullName).toBeTruthy()
+    expect(coordErrors(f, { business: false, nameSaved: true, phoneSaved: true })).toEqual({})
+  })
+  it('téléphone : demandé une fois, au format béninois', () => {
+    const f = { fullName: 'Koffi Dossou', phone: '', company: '', ifu: '', rccm: '' }
+    const opts = { business: false, nameSaved: false, phoneSaved: false }
+    expect(coordErrors(f, opts).phone).toBe('Indiquez votre numéro de téléphone.')
+    expect(coordErrors({ ...f, phone: '01 97 00 00 00' }, opts)).toEqual({})
+    expect(coordErrors({ ...f, phone: '123' }, { ...opts, phoneSaved: true }).phone).toContain('invalide')
+    expect(coordErrors(f, { ...opts, phoneSaved: true })).toEqual({})
   })
   it('« au nom d\'une société » : nom de la société, IFU et RCCM obligatoires et au bon format', () => {
-    const f = { fullName: 'Koffi Dossou', company: '', ifu: '', rccm: '' }
-    expect(Object.keys(coordErrors(f, { business: true, nameSaved: false })).sort()).toEqual(['company', 'ifu', 'rccm'])
-    expect(coordErrors({ ...f, company: 'SCI Les Palmiers', ifu: '123', rccm: 'RB/COT/25 A 1234' }, { business: true, nameSaved: false }).ifu).toContain('13 chiffres')
-    expect(coordErrors({ ...f, company: 'SCI Les Palmiers', ifu: '1234567890123', rccm: 'RB/COT/25 A 1234' }, { business: true, nameSaved: false })).toEqual({})
+    const f = { fullName: 'Koffi Dossou', phone: '', company: '', ifu: '', rccm: '' }
+    expect(Object.keys(coordErrors(f, { business: true, nameSaved: false, phoneSaved: true })).sort()).toEqual(['company', 'ifu', 'rccm'])
+    expect(coordErrors({ ...f, company: 'SCI Les Palmiers', ifu: '123', rccm: 'RB/COT/25 A 1234' }, { business: true, nameSaved: false, phoneSaved: true }).ifu).toContain('13 chiffres')
+    expect(coordErrors({ ...f, company: 'SCI Les Palmiers', ifu: '1234567890123', rccm: 'RB/COT/25 A 1234' }, { business: true, nameSaved: false, phoneSaved: true })).toEqual({})
   })
   it('« au nom d\'une société » : ce qui est déjà enregistré n\'est pas à ressaisir', () => {
-    const f = { fullName: '', company: '', ifu: '', rccm: '' }
-    expect(coordErrors(f, { business: true, nameSaved: true, saved: { company: true, ifu: true, rccm: true } })).toEqual({})
-    expect(coordErrors({ ...f, ifu: '12' }, { business: true, nameSaved: true, saved: { company: true, ifu: true, rccm: true } }).ifu).toContain('13 chiffres')
+    const f = { fullName: '', phone: '', company: '', ifu: '', rccm: '' }
+    expect(coordErrors(f, { business: true, nameSaved: true, phoneSaved: true, saved: { company: true, ifu: true, rccm: true } })).toEqual({})
+    expect(coordErrors({ ...f, ifu: '12' }, { business: true, nameSaved: true, phoneSaved: true, saved: { company: true, ifu: true, rccm: true } }).ifu).toContain('13 chiffres')
   })
   it('dossier déposé : la pièce seule, sauf pour l\'artisan qui ajoute un justificatif', () => {
     expect(isDossierSubmitted({ idCardOnFile: true, docCount: 0, role: 'locataire' })).toBe(true)

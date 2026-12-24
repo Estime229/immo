@@ -155,7 +155,7 @@ function retryDeletionCheck() {
 
     <template #side>
       <AccountSection name="verification" title="Vérification d'identité">
-        <AccountSettingRow label="Pièce d'identité" reason="Obligatoire pour demander une visite, candidater ou signer un bail." :action="VERIFICATION_ACTION[verification.stage.value]" to="/kyc">
+        <AccountSettingRow label="Pièce d'identité" reason="Demandée pour signer un bail et retirer de l'argent." :action="VERIFICATION_ACTION[verification.stage.value]" to="/kyc">
           <template #value><CoreBadge :tone="kycBadge.tone">{{ kycBadge.label }}</CoreBadge></template>
         </AccountSettingRow>
       </AccountSection>

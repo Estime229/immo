@@ -92,8 +92,11 @@ async function run(action: () => Promise<unknown>, fallback: string, success: st
 }
 
 /* ---- Modifications et décisions, chacune dans sa fenêtre ---- */
+/** Modifier un brouillon et l'envoyer exigent une identité validée (403 `error.KYC_REQUIRED`). */
+const { requireVerified } = useVerification()
 const editing = ref(false)
 function startEdit() {
+  if (!requireVerified('modifier ce bail')) return
   actionError.value = ''
   editing.value = true
 }
@@ -103,6 +106,7 @@ async function saveEdit(payload: UpdateLeaseDraftPayload) {
 
 const asking = ref<LeaseActionKind | ''>('')
 function ask(kind: LeaseActionKind) {
+  if (kind === 'send' && !requireVerified('envoyer ce bail')) return
   actionError.value = ''
   asking.value = kind
 }

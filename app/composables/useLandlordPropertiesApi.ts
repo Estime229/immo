@@ -20,7 +20,7 @@ export function useLandlordPropertiesApi() {
     return api.get<PropertySearchPage>('/property/owner/me', teamId ? { ...filters, team_id: teamId } : filters)
   }
 
-  /** `POST /property` exige un compte vérifié KYC — confirmé en direct (403 `error.KYC_REQUIRED`), voir IP1. */
+  /** Ouvert à un compte pas encore vérifié : l'API cache ses biens aux locataires jusqu'à la validation (#106). */
   async function create(payload: CreatePropertyPayload) {
     return api.post<PropertySearchResult>('/property', payload)
   }

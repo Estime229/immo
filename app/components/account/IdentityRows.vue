@@ -2,8 +2,9 @@
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { validateSignup } from '~/utils/onboarding'
+import { displayBeninPhone, normalizeBeninPhone } from '~/utils/wallet'
 
-/** Nom affiché, e-mail et téléphone : les trois mêmes lignes dans les trois espaces. Le nom se change dans une fenêtre. */
+/** Nom affiché, e-mail et téléphone : les trois mêmes lignes dans les trois espaces. Le nom et le téléphone se changent chacun dans une fenêtre. */
 defineProps<{ nameReason: string; emailReason: string }>()
 
 const auth = useAuthApi()
@@ -40,6 +41,33 @@ async function save() {
   }
 }
 
+/* ---- Téléphone (#107) ---- */
+const editingPhone = ref(false)
+const phone = ref('')
+const { saved: phoneSaved, mark: markPhone } = useSavedMark()
+const phoneDirty = computed(() => !!phone.value.trim() && normalizeBeninPhone(phone.value) !== user.value?.phone_number)
+function openPhone() {
+  phone.value = displayBeninPhone(user.value?.phone_number)
+  error.value = ''
+  editingPhone.value = true
+}
+async function savePhone() {
+  const normalized = normalizeBeninPhone(phone.value)
+  error.value = normalized ? '' : 'Numéro invalide : 8 chiffres, ou 10 chiffres commençant par 01.'
+  if (!normalized) return
+  saving.value = true
+  try {
+    await userApi.updatePhone(normalized)
+    await auth.fetchMe()
+    editingPhone.value = false
+    markPhone()
+  } catch (e) {
+    error.value = e instanceof ApiRequestError && e.status === 409 ? 'Ce numéro est déjà utilisé par un autre compte.' : e instanceof ApiRequestError ? errorText(e.mapped, "L'enregistrement a échoué.") : "L'enregistrement a échoué."
+  } finally {
+    saving.value = false
+  }
+}
+
 const copied = ref(false)
 async function copyEmail() {
   try {
@@ -55,9 +83,7 @@ async function copyEmail() {
 <template>
   <AccountSettingRow label="Nom affiché" :value="name || 'Non renseigné'" :reason="nameReason" :action="name ? 'Modifier' : 'Ajouter'" :saved="saved" @action="open" />
   <AccountSettingRow label="E-mail" :value="user?.email" :reason="emailReason" :action="copied ? 'Copié' : 'Copier'" @action="copyEmail" />
-  <AccountSettingRow v-if="user?.phone_number" label="Téléphone">
-    <template #value><span class="font-mono">{{ user.phone_number }}</span></template>
-  </AccountSettingRow>
+  <AccountSettingRow label="Téléphone" :value="displayBeninPhone(user?.phone_number) || 'Non renseigné'" reason="Il figure sur vos baux." :action="user?.phone_number ? 'Modifier' : 'Ajouter'" :saved="phoneSaved" @action="openPhone" />
 
   <CoreFormModal v-if="editing" title="Nom affiché" :busy="saving" :error="error" :disabled="!dirty" :dirty="dirty" @close="editing = false" @save="save">
     <p class="mb-3.5 mt-0 text-[15px] text-[var(--text-secondary)]">{{ nameReason }}</p>
@@ -65,5 +91,9 @@ async function copyEmail() {
       <FormsInput v-model="firstName" label="Prénom" placeholder="Sèdjro" autocomplete="given-name" />
       <FormsInput v-model="lastName" label="Nom" placeholder="Aholou" autocomplete="family-name" />
     </div>
+  </CoreFormModal>
+
+  <CoreFormModal v-if="editingPhone" title="Téléphone" :busy="saving" :error="error" :disabled="!phoneDirty" :dirty="phoneDirty" @close="editingPhone = false" @save="savePhone">
+    <FormsInput v-model="phone" label="Votre numéro" type="tel" placeholder="01 97 00 00 00" autocomplete="tel" />
   </CoreFormModal>
 </template>

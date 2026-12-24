@@ -16,8 +16,8 @@ const bookingsApi = useBookingsApi()
 
 /**
  * Payer un séjour demande une pièce d'identité déposée, même pas encore validée : l'équipe Ekaaro
- * la vérifie avant l'arrivée (décision produit du 21/12/2026, BACKEND-ISSUES #105 ; l'API ne le
- * contrôle pas encore). Au retour du parcours, la page du séjour rouvre ce paiement (`?pay=1`),
+ * la vérifie avant l'arrivée (décision produit du 21/12/2026, 403 `error.ID_CARD_REQUIRED`
+ * côté API). Au retour du parcours, la page du séjour rouvre ce paiement (`?pay=1`),
  * d'où qu'on soit parti.
  */
 const { stage } = useVerification()

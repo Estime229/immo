@@ -75,7 +75,7 @@ function occupancy(p: { occupiedUnits: number; totalUnits: number }) {
 
     <template v-else>
       <FeedbackPartialError v-if="failed" class="mb-5" @retry="retry" />
-      <p v-if="stage === 'review'" class="mb-5 mt-0 text-[15px] text-[var(--text-muted)]">Votre pièce d'identité est en cours d'examen : réponse {{ REVIEW_DELAY }}.</p>
+      <p v-if="stage === 'review'" class="mb-5 mt-0 text-[15px] text-[var(--text-muted)]">Votre pièce d'identité est en cours d'examen : réponse {{ REVIEW_DELAY }}. En attendant, préparez vos biens : vos annonces seront visibles dès la validation.</p>
 
       <HomeTodoList :items="todos" :quiet="failed" />
 

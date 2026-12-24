@@ -12,12 +12,6 @@ const props = defineProps<{ property: PropertySearchResult }>()
 const emit = defineEmits<{ close: []; changed: [] }>()
 
 const propertiesApi = useLandlordPropertiesApi()
-const { canAct, requireVerified } = useVerification()
-/** Compte non vérifié : cette fenêtre se ferme pour laisser voir celle qui explique la vérification. */
-function verified() {
-  if (!canAct.value) emit('close')
-  return requireVerified('modifier les photos')
-}
 function formatError(e: unknown, fallback: string) {
   return e instanceof ApiRequestError ? errorText(e.mapped, fallback) : fallback
 }
@@ -52,12 +46,10 @@ const confirmPhotoId = ref<string | null>(null)
 const removalWarning = computed(() => photoRemovalWarning(sortedMedia.value.length))
 const confirmingPrimary = computed(() => !!sortedMedia.value.find(m => m.id === confirmPhotoId.value)?.is_primary)
 function askRemovePhoto(id: string) {
-  if (!verified()) return
   confirmPhotoId.value = id
 }
 async function changePhotos(change: { removeId?: string; primaryId?: string }) {
-  // Retirer une photo ou changer la principale passe par `PATCH /property/:id` (vérification exigée) ; en ajouter une, non.
-  if (!verified()) return
+  // Retirer une photo ou changer la principale passe par `PATCH /property/:id`.
   photoBusy.value = true
   uploadError.value = ''
   try {

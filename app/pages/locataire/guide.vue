@@ -19,7 +19,7 @@ const ALL_CARDS = [
   {
     icon: ShieldCheck,
     title: 'Vérifier mon identité',
-    text: "Une pièce d'identité suffit. On vous la demande au moment de visiter, de candidater ou de réserver.",
+    text: "Une pièce d'identité suffit. On vous la demande pour signer un bail, payer un séjour ou retirer de l'argent.",
     link: { label: 'Vérifier', to: verificationLink('/locataire/guide') },
     kyc: true
   },

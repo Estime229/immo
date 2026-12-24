@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { Check, ChevronDown, ImagePlus, Lock, X } from '@lucide/vue'
+import { Check, ChevronDown, ImagePlus, X } from '@lucide/vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { UPLOAD_HINT, prepareUpload } from '~/utils/uploadFile'
 import type { GeoPoint } from '~/utils/geo'
-import { verificationGateCopy, verificationLink } from '~/utils/kycStatus'
 import {
   PROPERTY_CHARACTERISTICS, RENTAL_CHOICES, defaultListingNames, imagesPayload, rentalSetup, validateMonths, validateRentalPrices,
   type RentalChoice
@@ -18,14 +17,8 @@ const pricingApi = useUnitPricingApi()
 const searchApi = usePropertySearchApi()
 const refData = useReferenceData()
 
-/**
- * `POST /property` refuse (403 `error.KYC_REQUIRED`) tant que `users.is_verified`
- * est faux : l'assistant cède alors la place à une explication, plutôt que de
- * laisser remplir cinq étapes pour un refus à la fin.
- */
-const { canAct, stage } = useVerification()
-const notVerified = computed(() => !canAct.value)
-const gateCopy = computed(() => verificationGateCopy(stage.value, 'publier un bien'))
+/** Pas encore vérifié : on prépare quand même son bien, l'API le cache aux locataires jusqu'à la validation. */
+const { canAct } = useVerification()
 
 /**
  * Publication en version courte (audit « utilisateur le moins instruit », #9) : trois étapes au lieu de cinq.
@@ -34,17 +27,17 @@ const gateCopy = computed(() => verificationGateCopy(stage.value, 'publier un bi
  * valeurs par défaut, et se complète aussi plus tard depuis la fiche du bien.
  */
 const STEP_LABELS = ['Le logement', 'Photos', 'Mise en ligne']
-const STEP_HINTS = [
+const STEP_HINTS = computed(() => [
   'Comment il se loue, son prix et où il se trouve. Le reste est facultatif.',
   'Prenez-les avec votre téléphone : 5 photos minimum.',
-  'Les conditions habituelles sont déjà remplies : vérifiez-les, puis mettez en ligne.'
-]
+  'Les conditions habituelles sont déjà remplies : vérifiez-les, puis ' + (canAct.value ? 'mettez en ligne.' : 'enregistrez votre bien.')
+])
 const showPlaceDetails = ref(false)
 const showUnitDetails = ref(false)
 const showConditionDetails = ref(false)
 
 const step = ref(1)
-const hint = computed(() => STEP_HINTS[step.value - 1])
+const hint = computed(() => STEP_HINTS.value[step.value - 1])
 
 function formatError(e: unknown, fallback: string) {
   return e instanceof ApiRequestError ? errorText(e.mapped, fallback) : fallback
@@ -424,7 +417,7 @@ function prev() {
 watch([step, rentalChoice, monthlyPrice, nightlyPrice, unitTypeId, unitName, propertyId], saveUnitDraft)
 const nextLabel = computed(() => {
   if (step.value === 1) return step1Loading.value ? 'Enregistrement…' : 'Continuer'
-  if (step.value === 3) return finalLoading.value ? 'Mise en ligne…' : 'Mettre en ligne'
+  if (step.value === 3) return canAct.value ? (finalLoading.value ? 'Mise en ligne…' : 'Mettre en ligne') : finalLoading.value ? 'Enregistrement…' : 'Enregistrer mon bien'
   return 'Étape suivante'
 })
 const currentStepError = computed(() => {
@@ -453,19 +446,9 @@ const summary = computed(() => {
 
 <template>
   <div class="animate-[im-fade_.3s_ease_backwards]">
-    <section v-if="notVerified" class="mx-auto max-w-[560px] rounded-card bg-white shadow-soft p-5.5 text-center sm:px-8 sm:py-9">
-      <span class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill" :class="stage === 'rejected' ? 'bg-danger-bg text-danger-fg' : stage === 'review' ? 'bg-info-bg text-info-fg' : 'bg-green-50 text-green-700'">
-        <Lock class="h-5 w-5" :stroke-width="1.9" />
-      </span>
-      <h2 class="mb-0 mt-4 text-[17px] font-bold">{{ gateCopy.title }}</h2>
-      <p class="mx-auto mb-0 mt-2 max-w-[440px] text-[15px] leading-[1.6] text-[var(--text-muted)]">{{ gateCopy.text }}</p>
-      <div class="mt-5.5 flex flex-col justify-center gap-2.5 sm:flex-row">
-        <NuxtLink :to="verificationLink('/pro/biens/ajouter')" class="inline-flex items-center justify-center rounded-md bg-[image:var(--action-primary)] px-5 py-3 text-[15px] font-bold text-white shadow-action">{{ gateCopy.cta }}</NuxtLink>
-        <NuxtLink to="/pro/biens" class="inline-flex items-center justify-center rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-sand-900">Retour à mes biens</NuxtLink>
-      </div>
-    </section>
+    <ProVisibilityNotice class="mb-4.5" />
 
-    <div v-else class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[220px_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[220px_minmax(0,1fr)]">
       <!-- Mobile et tablette : barre de progression compacte, le formulaire reste en haut de l'écran -->
       <div class="rounded-card bg-white shadow-soft px-5 py-3.5 lg:hidden">
         <div class="flex items-baseline justify-between gap-3">
@@ -671,7 +654,7 @@ const summary = computed(() => {
           </div>
 
           <FormsInput v-model="availableFrom" label="Disponible à partir du (facultatif)" type="date" class="sm:max-w-[260px]" />
-          <p class="m-0 text-[14px] leading-[1.6] text-[var(--text-muted)]">Dès la mise en ligne, l'annonce apparaît dans la recherche tant que le logement est libre. Vous pourrez tout compléter ou modifier depuis la fiche du bien.</p>
+          <p class="m-0 text-[14px] leading-[1.6] text-[var(--text-muted)]">{{ canAct ? "Dès la mise en ligne, l'annonce apparaît dans la recherche tant que le logement est libre." : "L'annonce apparaîtra dans la recherche dès que votre identité sera validée, sans rien refaire." }} Vous pourrez tout compléter ou modifier depuis la fiche du bien.</p>
           <p v-if="finalError" class="m-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-[14px] font-semibold text-danger-fg">{{ finalError }}</p>
           <div v-if="pricingWarning" class="rounded-md border border-warn-border bg-warn-bg px-3.5 py-3 text-[14px] text-warn-fg">
             <p class="m-0 font-semibold">{{ pricingWarning }}</p>

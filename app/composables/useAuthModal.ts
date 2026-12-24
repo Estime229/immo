@@ -13,11 +13,6 @@ export interface AuthModalOptions {
   reason?: string
   /** Profil proposé si un compte se crée (« Je cherche un logement » par défaut). */
   initialRole?: SignupRole
-  /**
-   * Action réservée aux comptes vérifiés : si un compte vient d'être créé, la fenêtre propose de
-   * vérifier l'identité (retour à `redirect` ensuite) au lieu de lancer l'action, qui serait refusée.
-   */
-  verifyFor?: { action: string; redirect: string }
   /** Suite une fois connecté. Sans elle : on reste sur la page (un nouveau propriétaire ou artisan va dans son espace). */
   onSuccess?: (result: AuthResult) => void | Promise<void>
 }

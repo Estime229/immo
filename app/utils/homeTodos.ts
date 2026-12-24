@@ -23,9 +23,9 @@ export interface HomeTodo {
 }
 
 const VERIFICATION_HINT = {
-  locataire: 'Pour visiter, candidater et signer un bail.',
-  pro: 'Une pièce suffit pour pouvoir publier.',
-  artisan: 'Un profil vérifié rassure les propriétaires.'
+  locataire: 'Demandée pour signer un bail.',
+  pro: 'Vos annonces seront visibles une fois votre identité validée.',
+  artisan: 'Demandée pour retirer votre argent.'
 } as const
 
 /**

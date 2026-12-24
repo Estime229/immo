@@ -14,8 +14,8 @@ const doc = useOpenDocument()
 const open = computed(() => leaseModal.value === 'signer-bail')
 
 /**
- * Signer un bail exige une identité validée (décision produit du 21/12/2026). L'API ne le contrôle
- * pas encore (BACKEND-ISSUES #105) : c'est le site qui bloque, avant de montrer le formulaire.
+ * Signer un bail exige une identité validée (décision produit du 21/12/2026). L'API le
+ * contrôle aussi (403 `error.KYC_REQUIRED`) : le site le dit avant de montrer le formulaire.
  */
 const route = useRoute()
 const { stage, canAct } = useVerification()

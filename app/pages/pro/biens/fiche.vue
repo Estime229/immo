@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  ArrowLeft, Building, CalendarRange, CircleCheck, DoorOpen, ExternalLink, ImageOff, Lock, MapPin, Pencil, Plus, Trash
+  ArrowLeft, Building, CalendarRange, CircleCheck, DoorOpen, ExternalLink, ImageOff, MapPin, Pencil, Plus, Trash
 } from '@lucide/vue'
 import type { PropertySearchResult } from '~/types/property'
 import type { LeaseSummary } from '~/types/tenant'
@@ -54,7 +54,9 @@ async function load() {
   }
 }
 
-const { canAct, requireVerified } = useVerification()
+const { canAct } = useVerification()
+/** Son propre bien, identité pas encore validée : l'API le cache aux locataires. */
+const hidden = computed(() => !canAct.value && !!property.value && property.value.owner_id === authUser.value?.id)
 
 onMounted(async () => {
   await load()
@@ -72,7 +74,7 @@ function unitDetails(u: Unit) {
   if (u.surface_m2) parts.push(`${u.surface_m2} m²`)
   return parts.join(' · ')
 }
-const listing = computed(() => listingState(property.value?.units ?? []))
+const listing = computed(() => listingState(property.value?.units ?? [], !hidden.value))
 
 /* ---- Baux du bien : « Voir le bail » sur un logement loué, « Créer un bail » sur un logement libre ---- */
 const leases = ref<LeaseSummary[]>([])
@@ -102,11 +104,11 @@ const showAddUnit = ref(false)
 const editingUnit = ref<Unit | null>(null)
 const flash = ref('')
 function openAddUnit() {
-  if (requireVerified('ajouter un logement')) showAddUnit.value = true
+  showAddUnit.value = true
 }
 function onUnitCreated() {
   showAddUnit.value = false
-  flash.value = "Logement ajouté. S'il est libre, il apparaît dans la recherche d'ici une minute."
+  flash.value = hidden.value ? 'Logement ajouté. Il sera visible dès que votre identité sera validée.' : "Logement ajouté. S'il est libre, il apparaît dans la recherche d'ici une minute."
   load()
 }
 function onUnitUpdated() {
@@ -138,20 +140,14 @@ async function deleteUnit() {
   }
 }
 
-/*
- * Vérification : `PATCH /property/:id` et la création/modification de logements
- * exigent un compte vérifié (403 `KYC_REQUIRED`, `VerifiedUserGuard`). Les
- * boutons concernés portent un cadenas et ouvrent la fenêtre explicative.
- */
-
 /* ---- Modifier le bien ---- */
 const editingProperty = ref<false | 'form' | 'map'>(false)
 function openEditProperty(target: 'form' | 'map') {
-  if (requireVerified('modifier ce bien')) editingProperty.value = target
+  editingProperty.value = target
 }
 function onPropertySaved() {
   editingProperty.value = false
-  flash.value = "Modifications enregistrées. Elles apparaissent sur l'annonce d'ici une minute."
+  flash.value = hidden.value ? 'Modifications enregistrées.' : "Modifications enregistrées. Elles apparaissent sur l'annonce d'ici une minute."
   load()
 }
 /** `preciseLocation` écarte les points hors du Bénin. */
@@ -225,12 +221,12 @@ const propertyMenu = computed(() => [
 function unitMenu(u: Unit) {
   return [
     { key: 'pricing', label: 'Tarifs et disponibilité', icon: CalendarRange, to: { path: '/pro/tarifs', query: { unit: u.id } } },
-    { key: 'edit', label: 'Modifier', icon: Pencil, locked: !canAct.value },
+    { key: 'edit', label: 'Modifier', icon: Pencil },
     { key: 'delete', label: 'Supprimer', icon: Trash, danger: true }
   ]
 }
 function onUnitAction(key: string, u: Unit) {
-  if (key === 'edit' && requireVerified('modifier ce logement')) editingUnit.value = u
+  if (key === 'edit') editingUnit.value = u
   if (key === 'delete') askDeleteUnit(u)
 }
 /** L'action visible d'un logement : son bail, ou en créer un. */
@@ -265,13 +261,15 @@ const revenue = computed(() => monthlyRevenue(property.value?.units ?? []))
     </ProEmptyPanel>
 
     <template v-else>
+      <ProVisibilityNotice v-if="hidden" class="mb-4.5" />
+
       <div v-if="justCreated" class="mb-4.5 rounded-md border border-ok-border bg-ok-bg px-4 py-3.5 text-green-900">
-        <p class="m-0 flex items-center gap-2 text-[15px] font-bold"><CircleCheck class="h-4.5 w-4.5 flex-none text-ok-fg" :stroke-width="1.9" /> Annonce en ligne.</p>
-        <p class="mb-0 mt-1 text-[14px]">Elle apparaît dans la recherche d'ici une minute. La suite : ajoutez d'autres logements, ajustez les tarifs, ou créez le bail d'un locataire déjà trouvé.</p>
+        <p class="m-0 flex items-center gap-2 text-[15px] font-bold"><CircleCheck class="h-4.5 w-4.5 flex-none text-ok-fg" :stroke-width="1.9" /> {{ hidden ? 'Bien enregistré.' : 'Annonce en ligne.' }}</p>
+        <p class="mb-0 mt-1 text-[14px]">{{ hidden ? "L'annonce sera visible dès que votre identité sera validée, sans rien refaire. En attendant, ajoutez d'autres logements ou ajustez les tarifs." : "Elle apparaît dans la recherche d'ici une minute. La suite : ajoutez d'autres logements, ajustez les tarifs, ou créez le bail d'un locataire déjà trouvé." }}</p>
         <div class="mt-3 flex flex-wrap gap-2">
           <NuxtLink :to="`/biens/${property.id}`" target="_blank" class="inline-flex items-center gap-1.5 rounded-pill border border-ok-border bg-white px-3.5 py-2 text-[14px] font-bold text-green-900">Voir l'annonce <ExternalLink class="h-3.5 w-3.5" :stroke-width="1.9" /></NuxtLink>
           <NuxtLink to="/pro/tarifs" class="inline-flex items-center rounded-pill border border-ok-border bg-white px-3.5 py-2 text-[14px] font-bold text-green-900">Tarifs et disponibilités</NuxtLink>
-          <NuxtLink :to="{ path: '/pro/baux/nouveau', query: property.units[0] ? { unitId: property.units[0].id } : {} }" class="inline-flex items-center rounded-pill border border-ok-border bg-white px-3.5 py-2 text-[14px] font-bold text-green-900">Créer un bail</NuxtLink>
+          <NuxtLink v-if="canAct" :to="{ path: '/pro/baux/nouveau', query: property.units[0] ? { unitId: property.units[0].id } : {} }" class="inline-flex items-center rounded-pill border border-ok-border bg-white px-3.5 py-2 text-[14px] font-bold text-green-900">Créer un bail</NuxtLink>
         </div>
       </div>
 
@@ -290,7 +288,7 @@ const revenue = computed(() => monthlyRevenue(property.value?.units ?? []))
                 <h2 class="m-0 font-display text-[21px] font-bold leading-tight tracking-[-.02em] [overflow-wrap:anywhere] sm:text-[24px]">{{ property.name }}</h2>
                 <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">{{ [property.address, property.neighborhood?.name, property.city?.name].filter(Boolean).join(', ') || 'Adresse non renseignée' }}</p>
                 <p class="mb-0 mt-1 text-[15px]">
-                  <strong :class="listing === 'online' ? 'text-ok-fg' : listing === 'incomplete' ? 'text-warn-fg' : ''">{{ LISTING_LABEL[listing] }}</strong><span class="text-[var(--text-muted)]"> : {{ LISTING_HINT[listing] }}.</span>
+                  <strong :class="listing === 'online' ? 'text-ok-fg' : listing === 'incomplete' || listing === 'pending' ? 'text-warn-fg' : ''">{{ LISTING_LABEL[listing] }}</strong><span class="text-[var(--text-muted)]"> : {{ LISTING_HINT[listing] }}.</span>
                 </p>
                 <p v-if="property.status === 'maintenance' || !property.is_publicly_listed || reviewStats?.count" class="mb-0 mt-1 text-[14px] text-[var(--text-muted)]">
                   {{ [property.status === 'maintenance' ? PROPERTY_STATUS_LABEL.maintenance : '', property.is_publicly_listed ? '' : 'Pas affiché sur votre vitrine', reviewStats?.count ? `Noté ${reviewStats.average.toFixed(1).replace('.', ',')} sur 5 (${reviewStats.count} avis)` : ''].filter(Boolean).join(' · ') }}
@@ -299,7 +297,7 @@ const revenue = computed(() => monthlyRevenue(property.value?.units ?? []))
             </div>
             <div class="flex w-full items-center gap-1.5 sm:w-auto">
               <CoreButton tone="secondary" class="inline-flex flex-1 items-center justify-center gap-1.5 sm:flex-none" @click="openEditProperty('form')">
-                <Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /><Pencil v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Modifier
+                <Pencil class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Modifier
               </CoreButton>
               <CoreActionMenu :items="propertyMenu" :label="`Autres actions pour ${property.name}`" @select="askDeleteProperty" />
             </div>
@@ -319,7 +317,7 @@ const revenue = computed(() => monthlyRevenue(property.value?.units ?? []))
 
           <div v-if="!savedGps" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-sand-200 pt-3">
             <p class="m-0 min-w-0 flex-[1_1_240px] text-[14px] text-warn-fg"><strong>{{ storedGpsInvalid ? 'Position incorrecte.' : 'Pas encore sur la carte.' }}</strong> Les locataires ne voient qu'une zone approximative.</p>
-            <button type="button" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700" @click="openEditProperty('map')"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /><MapPin v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Placer sur la carte</button>
+            <button type="button" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700" @click="openEditProperty('map')"><MapPin class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Placer sur la carte</button>
           </div>
         </section>
 
@@ -330,10 +328,10 @@ const revenue = computed(() => monthlyRevenue(property.value?.units ?? []))
               <h2 class="m-0 text-[18px] font-bold">Logements</h2>
               <p v-if="property.units.length > 1" class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ unitsSummary(property.units) }}<template v-if="revenue"> · {{ formatFcfaShort(revenue) }} / mois</template></p>
             </div>
-            <CoreButton v-if="property.units.length" size="sm" class="inline-flex items-center gap-1.5" @click="openAddUnit"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" aria-hidden="true" /><Plus v-else class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Ajouter un logement</CoreButton>
+            <CoreButton v-if="property.units.length" size="sm" class="inline-flex items-center gap-1.5" @click="openAddUnit"><Plus class="h-4 w-4" :stroke-width="1.9" aria-hidden="true" />Ajouter un logement</CoreButton>
           </div>
           <ProEmptyPanel v-if="!property.units.length" compact :icon="DoorOpen" title="Aucun logement" text="Le bien n'apparaît pas dans la recherche tant qu'il n'a pas au moins un logement avec un prix.">
-            <CoreButton class="inline-flex items-center gap-1.5" @click="openAddUnit"><Lock v-if="!canAct" class="h-3.5 w-3.5" :stroke-width="1.9" />Ajouter un logement</CoreButton>
+            <CoreButton class="inline-flex items-center gap-1.5" @click="openAddUnit">Ajouter un logement</CoreButton>
           </ProEmptyPanel>
           <ul v-else class="m-0 mt-2 list-none p-0">
             <li v-for="u in property.units" :key="u.id" class="border-b border-sand-200 py-3.5 last:border-b-0 last:pb-0">
