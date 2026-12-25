@@ -3,6 +3,7 @@ import { accountingFilename, currentMonth, DEFAULT_REVENUE_ACCOUNT, type Revenue
 import { errorText } from '~/utils/apiErrors'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { frDate } from '~/utils/dates'
+import { downloadText } from '~/utils/download'
 
 /**
  * Export comptable du mois du compte connecté (`GET /pdf/accounting`) — espace pro
@@ -36,15 +37,6 @@ export function useAccountingExport() {
     pdfFile.state.value = 'idle'
   }
   watch([month, format, revenueAccount], reset)
-
-  function downloadText(text: string, filename: string, type: string) {
-    const url = URL.createObjectURL(new Blob([text], { type }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    a.click()
-    URL.revokeObjectURL(url)
-  }
 
   async function run() {
     if (!month.value) return

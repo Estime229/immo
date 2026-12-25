@@ -147,7 +147,7 @@ async function submit() {
     })
     createdId.value = created?.id ?? null
     refresh.value++
-    // Venue d'un signalement : il passe « En examen », l'artisan en assigné (sans bloquer si ça échoue).
+    // Venue d'un signalement : il passe « Pris en charge », avec l'artisan comme intervenant (sans bloquer si ça échoue).
     const origin = prefill.value
     if (origin?.signalId) {
       const chosen = artisans.value.find(a => a.user_id === targetArtisanId.value)
@@ -271,7 +271,7 @@ const chosenName = computed(() => {
       <p class="mx-auto mb-0 mt-3.5 max-w-[360px] text-[15px] leading-[1.6] text-[var(--text-muted)]">
         {{ mode === 'direct' ? `La demande apparaît dans l'espace de ${chosenName}, qui peut y répondre par une offre.` : 'Les artisans du métier peuvent maintenant faire une offre ; vous les comparerez dans Interventions.' }}
       </p>
-      <p v-if="signalUpdated" class="mx-auto mb-0 mt-2 max-w-[360px] text-[14px] font-semibold text-ok-fg">Le signalement est passé «&nbsp;En examen&nbsp;», avec l'artisan en assigné.</p>
+      <p v-if="signalUpdated" class="mx-auto mb-0 mt-2 max-w-[360px] text-[14px] font-semibold text-ok-fg">Le signalement est passé «&nbsp;Pris en charge&nbsp;».</p>
     </div>
 
     <template #footer>

@@ -4,7 +4,7 @@ import { deriveFetchState } from '~/utils/fetchState'
 
 /**
  * Liste des codes promo du propriétaire connecté, partagée entre la page
- * `pro/reservations.vue` et `ProPromoModal.vue` (montée globalement dans
+ * `pro/reservations/codes-promo.vue` et `ProPromoModal.vue` (montée globalement dans
  * `layouts/pro.vue`, hors de l'arbre de la page) — même principe que
  * `useTenantLeases()` : un seul état partagé, un verrou anti-double-fetch.
  *

@@ -2,6 +2,7 @@
 import { ChevronRight } from '@lucide/vue'
 import type { LandlordStats } from '~/types/landlord'
 import { buildOwnerTodos, verificationTodo, type HomeTodo } from '~/utils/homeTodos'
+import { ownerDepositTodos } from '~/utils/deposit'
 import { REVIEW_DELAY } from '~/utils/kycStatus'
 import { frDate } from '~/utils/dates'
 
@@ -16,14 +17,16 @@ const statsApi = useLandlordStatsApi()
 const rentalApi = useRentalRequestsApi()
 const visitsApi = useVisitsApi()
 const signalsApi = useSignalsApi()
+const depositsApi = useDepositsApi()
 const { stage } = useVerification()
 
 const stats = ref<LandlordStats | null>(null)
 const state = ref<'loading' | 'success' | 'error'>('loading')
 const requestsBlock = useFetchBlock(() => rentalApi.fetchMine('landlord'))
 const visitsBlock = useFetchBlock(() => visitsApi.fetchMine('landlord'))
-const signalsBlock = useFetchBlock(() => signalsApi.list({ status: 'open' }))
-const blocks = [requestsBlock, visitsBlock, signalsBlock]
+const signalsBlock = useFetchBlock(() => signalsApi.list({ status: 'open', as: 'landlord' }))
+const depositsBlock = useFetchBlock(() => depositsApi.fetchMine())
+const blocks = [requestsBlock, visitsBlock, signalsBlock, depositsBlock]
 
 async function loadStats() {
   try {
@@ -53,7 +56,7 @@ const todos = computed<HomeTodo[]>(() => {
   return [
     ...(kyc ? [kyc] : []),
     ...(isNewAccount.value ? [publish] : []),
-    ...buildOwnerTodos({ alerts: stats.value?.alerts ?? [], requests: requestsBlock.items.value, visits: visitsBlock.items.value, signals: signalsBlock.items.value })
+    ...buildOwnerTodos({ alerts: stats.value?.alerts ?? [], requests: requestsBlock.items.value, visits: visitsBlock.items.value, signals: signalsBlock.items.value, deposits: ownerDepositTodos(depositsBlock.items.value) })
   ]
 })
 
@@ -67,7 +70,7 @@ function occupancy(p: { occupiedUnits: number; totalUnits: number }) {
 </script>
 
 <template>
-  <div class="max-w-[880px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <div v-if="!ready" class="flex flex-col gap-4.5" aria-busy="true">
       <DataSkeletonCard :height="150" :lines="1" />
       <DataSkeletonCard :height="96" :lines="1" />
@@ -75,7 +78,7 @@ function occupancy(p: { occupiedUnits: number; totalUnits: number }) {
 
     <template v-else>
       <FeedbackPartialError v-if="failed" class="mb-5" @retry="retry" />
-      <p v-if="stage === 'review'" class="mb-5 mt-0 text-[15px] text-[var(--text-muted)]">Votre pièce d'identité est en cours d'examen : réponse {{ REVIEW_DELAY }}.</p>
+      <p v-if="stage === 'review'" class="mb-5 mt-0 text-[15px] text-[var(--text-muted)]">Votre pièce d'identité est en cours d'examen : réponse {{ REVIEW_DELAY }}. En attendant, préparez vos biens : vos annonces seront visibles dès la validation.</p>
 
       <HomeTodoList :items="todos" :quiet="failed" />
 

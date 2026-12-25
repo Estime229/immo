@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expiryLabel, groupPermissions, inviteLink, inviteOutcome, mandatorName, agentName, memberName, propertiesOfAgent, roleLabel, validateInvite } from '../app/utils/team'
+import { agentChanges, expiryLabel, groupPermissions, inviteLink, inviteOutcome, mandatorName, agentName, memberName, memberPayload, propertiesOfAgent, roleLabel, sameKeys, sortMandates, validateInvite } from '../app/utils/team'
 import type { Mandate, MyTeam } from '../app/types/team'
 
 const team: MyTeam = {
@@ -52,6 +52,22 @@ describe('invitation', () => {
   })
 })
 
+describe('accès d\'un membre : seulement ce qui change', () => {
+  const registry = { presets: { gestionnaire: { label: 'Gestionnaire', permissions: ['a', 'b', 'nouvelle'] } } }
+  const form = { preset: 'gestionnaire', permissions: ['a', 'b'], propertyIds: ['p1', 'p2'] }
+  it('changer les biens ne redonne pas les permissions ajoutées depuis au poste', () => {
+    expect(memberPayload(form, registry, { access: false, properties: true })).toEqual({ property_ids: ['p1', 'p2'] })
+  })
+  it('envoie le poste s\'il est tel quel, sinon la liste des permissions', () => {
+    expect(memberPayload({ ...form, permissions: ['nouvelle', 'b', 'a'] }, registry, { access: true, properties: false })).toEqual({ role_preset: 'gestionnaire' })
+    expect(memberPayload(form, registry, { access: true, properties: false })).toEqual({ permissions: ['a', 'b'] })
+  })
+  it('compare deux listes sans tenir compte de l\'ordre', () => {
+    expect(sameKeys(['a', 'b'], ['b', 'a'])).toBe(true)
+    expect(sameKeys(['a'], ['a', 'b'])).toBe(false)
+  })
+})
+
 describe('mandats', () => {
   const base: Mandate = { id: 'm', agent_id: 'a', mandator_type: 'landlord', landlord_id: 'l', agency_id: null, status: 'active', created_at: '', updated_at: '' }
   it('noms avec repli quand l\'API ne renvoie ni nom ni e-mail (constaté en live)', () => {
@@ -62,5 +78,14 @@ describe('mandats', () => {
   })
   it('biens où l\'agent est désigné', () => {
     expect(propertiesOfAgent([{ id: '1', name: 'A', agent_id: 'a' }, { id: '2', name: 'B', agent_id: null }], 'a').map(p => p.id)).toEqual(['1'])
+  })
+  it('ne renvoie que les biens dont l\'agent change', () => {
+    const list = [{ id: '1', name: 'A', agent_id: 'a' }, { id: '2', name: 'B', agent_id: null }, { id: '3', name: 'C', agent_id: 'autre' }, { id: '4', name: 'D', agent_id: 'a' }]
+    expect(agentChanges(list, 'a', ['1', '4'])).toEqual([])
+    expect(agentChanges(list, 'a', ['1', '3'])).toEqual([{ id: '3', name: 'C', agentId: 'a' }, { id: '4', name: 'D', agentId: null }])
+  })
+  it('range les mandats : à traiter, actifs, puis clos', () => {
+    const of = (id: string, status: Mandate['status']): Mandate => ({ ...base, id, status })
+    expect(sortMandates([of('1', 'revoked'), of('2', 'active'), of('3', 'pending'), of('4', 'active')]).map(m => m.id)).toEqual(['3', '2', '4', '1'])
   })
 })

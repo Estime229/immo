@@ -1,4 +1,5 @@
 import type { ConversationSummary, MessageItem, MessageReaction } from '../types/messaging'
+import { frDate, frTime } from './dates'
 
 /**
  * Messagerie (Lot 55). Vérifié en live : la page 1 de
@@ -64,10 +65,36 @@ export function validateAttachment(file: Pick<File, 'size' | 'type'>): string | 
 /** Extrait d'un message cité (réponse). */
 export function quoteExcerpt(m: Pick<MessageItem, 'content' | 'type'> | null | undefined, max = 90): string {
   if (!m) return 'Message supprimé'
-  const text = m.type === 'image' ? `📷 ${m.content || 'Photo'}` : m.type === 'document' ? `📎 ${m.content || 'Document'}` : m.content
+  // Le nom d'une photo (« IMG_2032.jpg ») ne dit rien ; celui d'un document, si.
+  const text = m.type === 'image' ? 'Photo' : m.type === 'document' ? (m.content ? `Document : ${m.content}` : 'Document') : m.content
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
 export function formatUnread(n: number): string {
   return n > 0 ? (n > 99 ? '99+' : String(n)) : ''
+}
+
+function sameDay(a: Date, b: Date) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+}
+
+/** « Aujourd'hui », « Hier », « lundi 21 décembre » (avec l'année si ce n'est pas celle en cours). */
+export function dayLabel(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso)
+  if (sameDay(d, now)) return "Aujourd'hui"
+  if (sameDay(d, new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Hier'
+  return frDate(d, { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })
+}
+
+/** Dans la liste des conversations : l'heure aujourd'hui, « Hier », puis la date. */
+export function threadTime(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso)
+  if (sameDay(d, now)) return frTime(iso)
+  const label = dayLabel(iso, now)
+  return label === 'Hier' ? label : frDate(d, { day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })
+}
+
+/** Identifiants des messages qui ouvrent une nouvelle journée (la date s'affiche au-dessus). */
+export function dayStarts(messages: Pick<MessageItem, 'id' | 'created_at'>[]): Set<string> {
+  return new Set(messages.filter((m, i) => i === 0 || !sameDay(new Date(messages[i - 1]!.created_at), new Date(m.created_at))).map(m => m.id))
 }

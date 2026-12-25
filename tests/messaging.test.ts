@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attachmentKind, findConversation, formatUnread, mergeMessages, myReaction, newIncoming, quoteExcerpt, reactionChips, validateAttachment } from '../app/utils/messaging'
+import { attachmentKind, dayLabel, dayStarts, findConversation, formatUnread, mergeMessages, myReaction, newIncoming, quoteExcerpt, reactionChips, threadTime, validateAttachment } from '../app/utils/messaging'
 import type { ConversationSummary, MessageItem } from '../app/types/messaging'
 
 const msg = (id: string, at: string, sender = 'other', over: Partial<MessageItem> = {}): MessageItem => ({ id, conversation_id: 'c', sender_id: sender, content: id, type: 'text', metadata: null, created_at: at, sender: { id: sender }, ...over })
@@ -48,7 +48,8 @@ describe('pièces jointes et affichage', () => {
     expect(validateAttachment({ size: 1000, type: 'application/pdf' })).toBeNull()
   })
   it('résume un message cité', () => {
-    expect(quoteExcerpt({ content: 'fuite.png', type: 'image' })).toBe('📷 fuite.png')
+    expect(quoteExcerpt({ content: 'fuite.png', type: 'image' })).toBe('Photo')
+    expect(quoteExcerpt({ content: 'bail.pdf', type: 'document' })).toBe('Document : bail.pdf')
     expect(quoteExcerpt({ content: 'x'.repeat(120), type: 'text' }, 20)).toHaveLength(20)
     expect(quoteExcerpt(null)).toBe('Message supprimé')
   })
@@ -56,5 +57,25 @@ describe('pièces jointes et affichage', () => {
     expect(formatUnread(0)).toBe('')
     expect(formatUnread(7)).toBe('7')
     expect(formatUnread(150)).toBe('99+')
+  })
+})
+
+describe('dates des messages', () => {
+  const now = new Date(2026, 11, 23, 15, 0)
+  const at = (y: number, m: number, d: number, h = 9, min = 30) => new Date(y, m, d, h, min).toISOString()
+  it('nomme le jour', () => {
+    expect(dayLabel(at(2026, 11, 23), now)).toBe("Aujourd'hui")
+    expect(dayLabel(at(2026, 11, 22, 23, 59), now)).toBe('Hier')
+    expect(dayLabel(at(2026, 11, 21), now)).toBe('lundi 21 décembre')
+    expect(dayLabel(at(2025, 11, 1), now)).toBe('lundi 1er décembre 2025')
+  })
+  it('dans la liste : heure, « Hier », puis date', () => {
+    expect(threadTime(at(2026, 11, 23), now)).toBe('9 h 30')
+    expect(threadTime(at(2026, 11, 22), now)).toBe('Hier')
+    expect(threadTime(at(2026, 10, 3), now)).toBe('3 nov.')
+  })
+  it('repère le premier message de chaque jour', () => {
+    const list = [{ id: 'a', created_at: at(2026, 11, 21) }, { id: 'b', created_at: at(2026, 11, 21, 18) }, { id: 'c', created_at: at(2026, 11, 22) }]
+    expect([...dayStarts(list)]).toEqual(['a', 'c'])
   })
 })

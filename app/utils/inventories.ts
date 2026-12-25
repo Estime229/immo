@@ -168,6 +168,17 @@ export function exitDegradations(exitRooms: InventoryRoom[], entryRooms: Invento
   return out
 }
 
+export interface ExitDamage { room: string; item: string; from: string; to: string; comment: string; photo_count: number; origin: { ri: number; ii: number } }
+
+/** Les mêmes, avec la remarque et les photos de la sortie : ce que l'équipe Ekaaro regarde pour trancher une caution. */
+export function exitDamages(exitRooms: InventoryRoom[], entryRooms: InventoryRoom[] | undefined): ExitDamage[] {
+  const entry = entryStates(entryRooms)
+  return exitRooms.flatMap((r, ri) => r.items.flatMap((i, ii) => {
+    const c = compareItem(entry, r.name, i.name, i.state)
+    return c.degraded && c.entryState ? [{ room: r.name, item: i.name, from: c.entryState, to: i.state, comment: i.comment ?? '', photo_count: i.photo_count ?? 0, origin: { ri, ii } }] : []
+  }))
+}
+
 /** Point de départ d'une sortie : les pièces et éléments de l'entrée, avec leur état d'alors, sans photos ni remarques. */
 export function roomsFromEntry(entryRooms: InventoryRoom[] | undefined): InventoryRoom[] {
   return (entryRooms ?? []).map(r => ({

@@ -14,15 +14,14 @@ const proAdvanced = useProAdvanced()
 const ALL_GUIDE_CARDS = [
   {
     icon: Users,
-    title: 'Mandats et équipe',
-    text: "Chaque membre de l'équipe n'agit que sur les biens que vous lui confiez. Un agent sous mandat gère seulement les biens où vous l'avez désigné.",
-    link: { to: '/pro/equipe', label: 'Gérer mon équipe' },
-    advanced: true
+    title: 'Votre équipe',
+    text: "Invitez un gestionnaire, un comptable… Chacun n'agit que sur les biens que vous lui confiez, selon les permissions que vous cochez.",
+    link: { to: '/pro/equipe', label: 'Gérer mon équipe' }
   },
   {
     icon: Landmark,
     title: 'La caution gardée par Ekaaro',
-    text: "Le bail devient actif quand le locataire paie la caution et l'avance. La caution ne vient pas sur votre solde : Ekaaro la garde pendant tout le bail.",
+    text: "Le bail devient actif quand le locataire paie la caution et l'avance. Ekaaro garde la caution ; après l'état des lieux de sortie, vous avez 7 jours pour demander une retenue.",
     link: { to: '/pro/baux', label: 'Voir mes locations' }
   },
   {
@@ -52,21 +51,18 @@ const ALL_GUIDE_CARDS = [
 ]
 
 /**
- * Cartes affichées. Sans le drapeau, la carte « Mandats et équipe » disparaît, et la carte de la
- * retenue des artisans reste (une intervention se lance toujours depuis Signalements) mais
- * renvoie vers Signalements plutôt que vers la page Artisans, absente du menu.
+ * Cartes affichées. Sans le drapeau, la carte de la retenue des artisans reste (une intervention
+ * se lance toujours depuis Signalements) mais renvoie vers Signalements plutôt que vers la page Artisans, absente du menu.
  */
-const GUIDE_CARDS = computed(() => ALL_GUIDE_CARDS
-  .filter(c => proAdvanced.value || !c.advanced)
-  .map(c => (!proAdvanced.value && c.link.to === '/pro/artisans')
-    ? { ...c, link: { to: '/pro/signalements', label: 'Voir les signalements' } }
-    : c))
+const GUIDE_CARDS = computed(() => ALL_GUIDE_CARDS.map(c => (!proAdvanced.value && c.link.to === '/pro/artisans')
+  ? { ...c, link: { to: '/pro/signalements', label: 'Voir les signalements' } }
+  : c))
 </script>
 
 <template>
-  <div class="max-w-[960px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <LayoutHelpCard class="mb-4.5" />
-    <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2 xl:grid-cols-3">
       <section v-for="g in GUIDE_CARDS" :key="g.title" class="flex flex-col rounded-card bg-white shadow-soft p-5.5">
         <span class="grid h-[42px] w-[42px] place-items-center rounded-md bg-green-50 text-green-700"><component :is="g.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" aria-hidden="true" /></span>
         <h2 class="mb-0 mt-3.5 text-[16px] font-bold">{{ g.title }}</h2>

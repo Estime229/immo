@@ -1,8 +1,19 @@
 import type { LeaseSummary, RentalRequestStatus, RentalRequestSummary, VisitSummary } from '../types/tenant'
-import { leasePhase, noticeDepartureDate } from './leases'
+import { frDate } from './dates'
+import { leasePhase, noticeDepartureDate, type LeasePhase } from './leases'
+import { visitDate } from './visits'
 
-export const CANDIDATURE_LABEL: Record<RentalRequestStatus, string> = { pending: 'En attente', accepted: 'Retenue', rejected: 'Non retenue', withdrawn: 'Retirée' }
-export const CANDIDATURE_TONE: Record<RentalRequestStatus, 'ok' | 'warn' | 'neutral'> = { pending: 'warn', accepted: 'ok', rejected: 'neutral', withdrawn: 'neutral' }
+/** Où en est une candidature, en quelques mots, selon qui regarde ; `phase` : celle du bail né de la candidature retenue. */
+export function candidatureState(status: RentalRequestStatus, side: 'landlord' | 'tenant', phase?: LeasePhase | null): { text: string; tone: 'ok' | 'warn' | 'neutral' } {
+  const landlord = side === 'landlord'
+  if (status === 'pending') return { text: landlord ? 'Attend votre réponse' : 'Attend le propriétaire', tone: 'warn' }
+  if (status === 'rejected') return { text: 'Non retenue', tone: 'neutral' }
+  if (status === 'withdrawn') return { text: landlord ? 'Retirée par le candidat' : 'Retirée par vous', tone: 'neutral' }
+  if (landlord) return phase === 'draft' ? { text: 'Retenue : bail à envoyer', tone: 'warn' } : { text: 'Retenue', tone: 'ok' }
+  if (phase === 'awaiting_tenant') return { text: 'Retenue : bail à signer', tone: 'warn' }
+  if (phase === 'awaiting_entry') return { text: 'Retenue : entrée à payer', tone: 'warn' }
+  return { text: 'Retenue', tone: 'ok' }
+}
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -131,4 +142,18 @@ export function visitOf(visits: VisitSummary[], tenantId: string, unitId: string
   return visits
     .filter(v => v.tenant_id === tenantId && v.unit_id === unitId && v.status in rank)
     .sort((a, b) => rank[a.status]! - rank[b.status]!)[0] ?? null
+}
+
+/** Nom du candidat. Sans prénom ni nom, l'e-mail ne sert de nom qu'à un candidat retenu : ses coordonnées restent masquées avant. */
+export function candidateName(r: Pick<RentalRequestSummary, 'tenant' | 'status'>): string {
+  return `${r.tenant?.first_name ?? ''} ${r.tenant?.last_name ?? ''}`.trim() || (r.status === 'accepted' ? r.tenant?.email : '') || 'Candidat'
+}
+
+/** Ce candidat a-t-il visité ce logement ? */
+export function candidateVisit(visits: VisitSummary[], r: Pick<RentalRequestSummary, 'tenant_id' | 'unit_id'>): { text: string; visit: VisitSummary | null } {
+  const visit = visitOf(visits, r.tenant_id, r.unit_id)
+  if (!visit) return { text: 'N\'a pas visité', visit }
+  const when = frDate(visitDate(visit), { day: 'numeric', month: 'short' })
+  if (visit.status === 'completed') return { text: `A visité le ${when}`, visit }
+  return { text: visit.status === 'confirmed' ? `Visite le ${when}` : 'Visite à confirmer', visit }
 }

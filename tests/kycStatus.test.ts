@@ -38,12 +38,14 @@ describe('deriveVerificationNotice', () => {
     expect(deriveVerificationNotice('verified', 'locataire')).toBeNull()
   })
 
-  it('cite les actions réellement bloquées par l\'API — sans les retraits, qui ne le sont pas', () => {
+  it('cite les actions réellement bloquées par l\'API, et ce qui reste possible en attendant', () => {
     const pro = deriveVerificationNotice('todo', 'pro')
     expect(pro?.title).toBe('Compte non vérifié')
-    expect(pro?.text).toContain('publier ou modifier un bien')
-    expect(pro?.text).not.toContain('retirer')
-    expect(deriveVerificationNotice('todo', 'locataire')?.text).toContain('demander une visite, candidater à un logement ni signer un bail')
+    expect(pro?.text).toContain('créer un bail, demander un artisan ni retirer d\'argent')
+    expect(pro?.text).toContain('Vous pouvez déjà préparer vos biens')
+    const tenant = deriveVerificationNotice('todo', 'locataire')?.text
+    expect(tenant).toContain('vous ne pouvez pas signer un bail ni retirer d\'argent')
+    expect(tenant).not.toMatch(/visite|candidat/)
   })
 
   it('locataire : rappelle qu\'une pièce déposée suffit pour payer un séjour, et annonce le délai', () => {
@@ -65,16 +67,17 @@ describe('deriveVerificationNotice', () => {
     expect(n?.cta).toBe('Redéposer mes documents')
   })
 
-  it('artisan : rien n\'est bloqué, le message ne prétend pas le contraire', () => {
+  it('artisan : seul le retrait est bloqué', () => {
     const n = deriveVerificationNotice('todo', 'artisan')
-    expect(n?.text).not.toContain('vous ne pouvez pas')
-    expect(n?.text).toContain('profil vérifié')
+    expect(n?.text).toContain('vous ne pouvez pas retirer d\'argent')
+    expect(n?.text).toContain('déjà répondre aux demandes')
   })
 })
 
 describe('verificationGateCopy / verificationLink', () => {
   it('reprend l\'action touchée dans le texte', () => {
     expect(verificationGateCopy('todo', 'publier un bien').text).toContain('avant de publier un bien')
+    expect(verificationGateCopy('todo', 'envoyer ce bail').text).toContain('avant d\'envoyer ce bail')
     expect(verificationGateCopy('review', 'demander une visite').text).toContain('Vous pourrez demander une visite')
     expect(verificationGateCopy('rejected', 'candidater à un logement').cta).toBe('Redéposer mes documents')
   })

@@ -23,9 +23,9 @@ export interface HomeTodo {
 }
 
 const VERIFICATION_HINT = {
-  locataire: 'Pour visiter, candidater et signer un bail.',
-  pro: 'Une pièce suffit pour pouvoir publier.',
-  artisan: 'Un profil vérifié rassure les propriétaires.'
+  locataire: 'Demandée pour signer un bail.',
+  pro: 'Vos annonces seront visibles une fois votre identité validée.',
+  artisan: 'Demandée pour retirer votre argent.'
 } as const
 
 /**
@@ -73,15 +73,16 @@ function alertTodo(a: LandlordAlert, i: number): HomeTodo {
  * Ce qui attend le propriétaire : retards, candidatures, visites, signalements, puis le reste des
  * alertes. L'API n'alerte que sur trois cas (retard de plus de 5 jours, bail qui finit, visite sans
  * réponse depuis 48 h) : les listes complètent, et remplacent les alertes sur le même sujet.
+ * `deposits` : cautions à vérifier (`ownerDepositTodos`), juste après les retards, car leur délai court.
  */
-export function buildOwnerTodos(src: { alerts: LandlordAlert[]; requests: RentalRequestSummary[]; visits: VisitSummary[]; signals: SignalSummary[] }, now: Date = new Date()): HomeTodo[] {
+export function buildOwnerTodos(src: { alerts: LandlordAlert[]; requests: RentalRequestSummary[]; visits: VisitSummary[]; signals: SignalSummary[]; deposits?: HomeTodo[] }, now: Date = new Date()): HomeTodo[] {
   const alerts = src.alerts
     .filter(a => !/visit|rental_request|candida/.test(a.type))
     .map(alertTodo)
   const requests = src.requests
     .filter(r => r.status === 'pending')
     .sort((a, b) => a.created_at.localeCompare(b.created_at))
-    .map(r => ({ key: `request-${r.id}`, label: 'Répondre à une candidature', hint: join(shortName(r.tenant), r.unit?.name), cta: 'Répondre', to: `/pro/candidatures?request=${r.id}` }))
+    .map(r => ({ key: `request-${r.id}`, label: 'Répondre à une candidature', hint: join(shortName(r.tenant), r.unit?.name), cta: 'Répondre', to: `/pro/candidatures/${r.id}` }))
   const visits = src.visits
     .filter(v => visitBucket(v, now) === 'todo')
     .sort((a, b) => visitDate(a).localeCompare(visitDate(b)))
@@ -90,15 +91,16 @@ export function buildOwnerTodos(src: { alerts: LandlordAlert[]; requests: Rental
       label: 'Confirmer une visite',
       hint: join(frDate(visitDate(v), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), v.unit?.name),
       cta: 'Répondre',
-      to: `/pro/visites?visit=${v.id}`
+      to: `/pro/visites/${v.id}`
     }))
   const signals = src.signals
     .filter(s => s.status === 'open')
     .sort((a, b) => Number(b.priority === 'urgent') - Number(a.priority === 'urgent') || a.created_at.localeCompare(b.created_at))
-    .map(s => ({ key: `signal-${s.id}`, urgent: s.priority === 'urgent', label: s.priority === 'urgent' ? `Urgent : ${s.title}` : s.title, hint: join('Signalement', s.unit?.name), cta: 'Traiter', to: `/pro/signalements?signal=${s.id}` }))
+    .map(s => ({ key: `signal-${s.id}`, urgent: s.priority === 'urgent', label: s.priority === 'urgent' ? `Urgent : ${s.title}` : s.title, hint: join('Signalement', s.unit?.name), cta: 'Traiter', to: `/pro/signalements/${s.id}` }))
   const strip = ({ urgent: _urgent, ...t }: typeof signals[number]): HomeTodo => t
   return [
     ...alerts.filter(a => a.late),
+    ...(src.deposits ?? []),
     ...signals.filter(s => s.urgent).map(strip),
     ...requests,
     ...visits,

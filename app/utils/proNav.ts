@@ -10,9 +10,9 @@ export interface ProNavItem {
   /** Autres pages qui allument cette entrée (ex. « Candidats » sur Visites et Candidatures). */
   alsoActiveOn?: readonly string[]
   /**
-   * Rubrique « avancée » (Équipe, Mandats, Artisans) : masquée du menu en V1,
+   * Rubrique « avancée » (Artisans) : masquée du menu en V1,
    * réaffichée par `runtimeConfig.public.proAdvanced`. La page reste joignable
-   * par son URL (notifications, alertes, lien d'invitation).
+   * par son URL (notifications, alertes).
    */
   advanced?: boolean
   /**
@@ -61,8 +61,8 @@ function pathMatches(path: string, prefix: string) {
 
 /**
  * Entrée de menu correspondant à une page. Calculée sur toutes les entrées, y
- * compris celles masquées par le drapeau : `/pro/equipe` garde son titre
- * « Équipe » au lieu de retomber sur « Accueil ». La racine (`/pro`) n'est
+ * compris celles masquées du menu : `/pro/artisans` garde son titre
+ * « Artisans » au lieu de retomber sur « Accueil ». La racine (`/pro`) n'est
  * jamais un préfixe : sinon toutes les sous-pages seraient « Accueil ».
  */
 export function navKeyForPath<T extends ProNavItem>(items: readonly T[], path: string, root = '/pro', fallback = 'apercu'): string {
@@ -115,8 +115,8 @@ export function navBadgeLabel(n: number | undefined): string {
 /**
  * Les rubriques du menu pro regroupées en pages, comme l'espace locataire (voir utils/tenantNav.ts) :
  * un groupe est une entrée de menu, ses rubriques deviennent des onglets en haut de la page. Les
- * routes ne changent pas. « Équipe et partenaires » (`advanced`) n'apparaît qu'avec le drapeau
- * `proAdvanced` : 7 pages en V1, 8 ensuite. « Compte » n'est pas dans la barre latérale : le bouton
+ * routes ne changent pas. « Équipe et partenaires » se réduit à « Équipe » tant que le drapeau
+ * `proAdvanced` masque Artisans. « Compte » n'est pas dans la barre latérale : le bouton
  * « Compte » de l'en-tête y mène déjà.
  */
 export interface ProGroupItem {
@@ -139,7 +139,7 @@ export const PRO_GROUPS: ProGroup[] = [
     key: 'biens',
     label: 'Mes biens',
     items: [
-      { key: 'biens', label: 'Mes biens' },
+      { key: 'biens', label: 'Tous mes biens' },
       { key: 'tarifs', label: 'Tarifs et disponibilité' },
       { key: 'documents', label: 'Documents' }
     ]
@@ -164,9 +164,9 @@ export const PRO_GROUPS: ProGroup[] = [
     key: 'reseau',
     label: 'Équipe et partenaires',
     items: [
-      { key: 'equipe', label: 'Équipe', advanced: true },
+      { key: 'equipe', label: 'Équipe' },
       // Retirée du menu, même avec le drapeau : voir `ProNavItem.hidden`.
-      { key: 'mandats', label: 'Mandats', advanced: true, hidden: true },
+      { key: 'mandats', label: 'Mandats', hidden: true },
       { key: 'artisans', label: 'Artisans', advanced: true }
     ]
   },
@@ -175,7 +175,8 @@ export const PRO_GROUPS: ProGroup[] = [
     label: 'Argent',
     items: [
       { key: 'wallet', label: 'Solde' },
-      { key: 'comptabilite', label: 'Revenus' }
+      { key: 'comptabilite', label: 'Comptabilité' },
+      { key: 'impots', label: 'Impôts' }
     ]
   },
   { key: 'messages', label: 'Messages', items: [{ key: 'messages', label: 'Messages' }] },
@@ -189,14 +190,15 @@ export const PRO_GROUPS: ProGroup[] = [
   }
 ]
 
-/** Groupes affichés : sans le drapeau, les rubriques avancées disparaissent, et un groupe vidé avec elles. Les rubriques retirées (`hidden`) n'y sont jamais. */
+/** Groupes affichés : sans le drapeau, les rubriques avancées disparaissent, et un groupe vidé avec elles. Les rubriques retirées (`hidden`) n'y sont jamais. Un groupe réduit à une page prend le nom de cette page. */
 export function visibleProGroups(advanced: boolean): ProGroup[] {
   return PRO_GROUPS
     .map(g => ({ ...g, items: g.items.filter(i => isShown(i, advanced)) }))
     .filter(g => g.items.length > 0)
+    .map(g => (g.items.length === 1 ? { ...g, label: g.items[0]!.label } : g))
 }
 
-/** Groupe (affiché) d'une rubrique ; `undefined` si elle est masquée (ex. `/pro/equipe` ouverte par son URL en V1) ou inconnue. */
+/** Groupe (affiché) d'une rubrique ; `undefined` si elle est masquée (ex. `/pro/artisans` ouverte par son URL en V1) ou inconnue. */
 export function proGroupOf(itemKey: string, advanced: boolean): ProGroup | undefined {
   return visibleProGroups(advanced).find(g => g.items.some(i => i.key === itemKey))
 }

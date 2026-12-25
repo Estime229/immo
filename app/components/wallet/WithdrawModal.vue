@@ -3,7 +3,8 @@ import { Check, Info } from '@lucide/vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import type { WithdrawalMethod } from '~/types/wallet'
-import { displayBeninPhone, normalizeBeninPhone, validateWithdrawal, walletBreakdown, withdrawalMethodLabel, WITHDRAW_MIN } from '~/utils/wallet'
+import { displayBeninPhone, normalizeBeninPhone, validateWithdrawal, withdrawalMethodLabel, WITHDRAW_MIN } from '~/utils/wallet'
+import { verificationGateCopy, verificationLink } from '~/utils/kycStatus'
 import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
 import { frDate } from '~/utils/dates'
 
@@ -15,8 +16,7 @@ import { frDate } from '~/utils/dates'
  * avant le formulaire plutôt qu'en erreur après coup.
  *
  * Le retrait est débité DÈS LA DEMANDE (correctif API #83, `withdrawal.service.ts`) :
- * le total baisse aussitôt et la tirelire est plafonnée au nouveau total ; l'annulation
- * ou le refus recréditent le total. D'où l'étape « Vérifier » avant l'envoi.
+ * le solde baisse aussitôt ; l'annulation ou le refus le recréditent. D'où l'étape « Vérifier » avant l'envoi.
  */
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -25,6 +25,10 @@ const wallet = useTenantWallet()
 const walletApi = useWalletApi()
 const withdrawals = useWithdrawals()
 const currentUser = useAuthUser()
+const route = useRoute()
+/** `POST /wallet/withdraw` exige une identité validée (403 `error.KYC_REQUIRED`) : dit avant de remplir. */
+const { stage, canAct } = useVerification()
+const verification = computed(() => (canAct.value ? null : verificationGateCopy(stage.value, 'retirer de l\'argent')))
 
 const step = ref<'form' | 'review' | 'done'>('form')
 const amount = ref('')
@@ -44,8 +48,8 @@ watch(() => props.open, v => {
   withdrawals.load()
 })
 
-/** Le total peut être négatif (#82) : rien n'est alors retirable. */
-const available = computed(() => Math.max(0, wallet.balanceTotal.value))
+/** Tout le solde ; 0 s'il est négatif (#82). */
+const available = wallet.spendable
 const amountNum = computed(() => Number(amount.value.replace(/\D/g, '')) || 0)
 function onAmountInput(e: Event) {
   amount.value = applyMoneyInput(e)
@@ -55,16 +59,6 @@ const validation = computed(() => validateWithdrawal({ amount: amountNum.value, 
 /** Message affiché sous le formulaire : seulement une fois le montant saisi, pour ne pas crier avant la frappe. */
 const shownError = computed(() => (amount.value ? validation.value : null))
 const ready = computed(() => wallet.state.value === 'success' && withdrawals.state.value !== 'loading')
-
-/** Effet sur la tirelire : l'API la plafonne au nouveau total (min(tirelire, total − montant)). */
-const savingsAfter = computed(() => Math.max(0, Math.min(wallet.balanceSavings.value, available.value - amountNum.value)))
-const savingsDrop = computed(() => wallet.balanceSavings.value - savingsAfter.value)
-/**
- * Ce qu'on peut retirer sans entamer la part réservée au logement (la tirelire,
- * nommée ainsi sur l'écran du solde unique). Annoncé avant la saisie :
- * « Retirable » couvre tout le solde, réservé compris, ce qui n'allait pas de soi.
- */
-const reservedPart = computed(() => walletBreakdown(wallet.balanceTotal.value, wallet.balanceSavings.value))
 
 const OPERATORS = [
   { value: 'MTN_MOMO', label: 'MTN' },
@@ -77,7 +71,7 @@ function close() {
   emit('close')
 }
 async function submit() {
-  if (validation.value || withdrawals.pending.value) return
+  if (verification.value || validation.value || withdrawals.pending.value) return
   const normalized = normalizedPhone.value
   if (!normalized) return
   loading.value = true
@@ -99,7 +93,8 @@ async function submit() {
 
 <template>
   <CoreModal help="paiement" :open="open" :title="step === 'done' ? 'Demande enregistrée' : step === 'review' ? 'Vérifier le retrait' : 'Retirer des fonds'" width="460px" :dirty="!!amount && step !== 'done'" @close="close">
-    <template v-if="step !== 'done'">
+    <LayoutVerificationRequired v-if="verification && step !== 'done'" :stage="stage" :title="verification.title" :text="verification.text" />
+    <template v-else-if="step !== 'done'">
       <DataSkeletonCard v-if="!ready && wallet.state.value !== 'error'" :height="120" :lines="1" />
       <p v-else-if="wallet.state.value === 'error'" class="m-0 rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-[14px] font-semibold text-danger-fg">
         Votre solde n'a pas pu être chargé.
@@ -121,8 +116,6 @@ async function submit() {
           <Info class="mt-px h-4 w-4 flex-none text-info-fg" :stroke-width="1.9" />
           <p class="m-0 text-[14px] leading-[1.5] text-info-fg-deep">
             Retirable : <strong class="font-mono">{{ formatFcfa(available) }}</strong> · minimum <span class="font-mono">{{ WITHDRAW_MIN }}</span> FCFA. Un administrateur Ekaaro valide chaque demande avant le virement.
-            <template v-if="reservedPart.reserved > 0 && reservedPart.free > 0"> Au-delà de <span class="font-mono">{{ formatFcfa(reservedPart.free) }}</span>, le retrait entame la part réservée au logement (loyers et séjours).</template>
-            <template v-else-if="reservedPart.reserved > 0"> Tout votre solde est réservé au logement (loyers et séjours) : un retrait le réduit d'autant.</template>
           </p>
         </div>
 
@@ -166,7 +159,6 @@ async function submit() {
         </div>
         <p class="mb-0 mt-3 text-[14px] leading-[1.55] text-[var(--text-muted)]">
           Votre solde passera de <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(available) }}</span> à <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(available - amountNum) }}</span> dès l'envoi.
-          <template v-if="savingsDrop > 0"> La part réservée au logement baissera de <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(savingsDrop) }}</span> : elle ne peut pas dépasser le solde.</template>
         </p>
         <p class="mb-0 mt-2 text-[14px] text-[var(--text-faint)]">Vérifiez le numéro : un virement vers un mauvais numéro ne peut pas être récupéré par Ekaaro.</p>
         <p v-if="errorMessage" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ errorMessage }}</p>
@@ -182,7 +174,11 @@ async function submit() {
     </div>
 
     <template #footer>
-      <div v-if="step === 'form' && ready && !withdrawals.pending.value" class="flex gap-2.5">
+      <div v-if="verification && step !== 'done'" class="flex gap-2.5">
+        <CoreButton tone="secondary" full-width @click="close">Plus tard</CoreButton>
+        <NuxtLink :to="verificationLink(route.fullPath)" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-center text-[15px] font-bold text-white shadow-action" @click="close">{{ verification.cta }}</NuxtLink>
+      </div>
+      <div v-else-if="step === 'form' && ready && !withdrawals.pending.value" class="flex gap-2.5">
         <CoreButton tone="secondary" full-width @click="close">Annuler</CoreButton>
         <CoreButton full-width :disabled="!!validation" @click="step = 'review'">Vérifier</CoreButton>
       </div>

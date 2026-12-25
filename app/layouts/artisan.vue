@@ -40,7 +40,7 @@ const pageTitle = computed(() => (currentKey.value === 'apercu' ? `Bonjour ${fir
 /** Titre d'onglet (Lot 56) : l'intitulé de la page, sinon celui de l'espace. */
 useHead({ title: computed(() => ARTISAN_PAGE_TITLES[currentKey.value] || 'Espace artisan') })
 
-/** Menu à 5 pages (voir ARTISAN_GROUPS) : chaque page ouvre sa première rubrique, les autres sont des onglets. */
+/** Menu à 5 pages (voir ARTISAN_GROUPS) : chaque page ouvre sa première rubrique, les autres sont dans le sous-menu (onglets sur téléphone). */
 const currentGroup = computed(() => artisanGroupOf(currentKey.value))
 const itemByKey = (key: string) => ARTISAN_NAV_ITEMS.find(n => n.key === key)!
 const groupTo = (g: { items: { key: string }[] }) => itemByKey(g.items[0]!.key).to
@@ -53,16 +53,21 @@ const GROUP_ICON: Record<ArtisanGroup['key'], Component> = {
   messages: MessageSquare,
   compte: CircleUserRound
 }
+const tabsOf = (g: ArtisanGroup) => g.items.map(i => ({ key: i.key, label: i.label, to: itemByKey(i.key).to, active: currentKey.value === i.key, badge: countOfKey(i.key) }))
+/** Sous-menu de la barre latérale : aucun pour un groupe d'une seule page. */
+const childrenOf = (g: ArtisanGroup) => { const tabs = tabsOf(g); return tabs.length > 1 ? tabs : [] }
 const sidebarItems = computed(() => ARTISAN_GROUPS.map(g => ({
   key: g.key,
   label: g.label,
   to: groupTo(g),
   icon: GROUP_ICON[g.key],
   badge: groupBadge(g, countOfKey),
-  active: currentGroup.value?.key === g.key
+  active: currentGroup.value?.key === g.key,
+  children: childrenOf(g)
 })))
 
-const subTabs = computed(() => (currentGroup.value?.items ?? []).map(i => ({ key: i.key, label: i.label, to: itemByKey(i.key).to, active: currentKey.value === i.key, badge: countOfKey(i.key) })))
+/** Onglets de la page, sous `lg`. */
+const subTabs = computed(() => (currentGroup.value ? tabsOf(currentGroup.value) : []))
 
 /** Barre d'onglets mobile : les cinq mêmes pages. « Interventions » (13 lettres) déborderait : « Travaux ». */
 const MOBILE_LOOK: Record<ArtisanGroup['key'], { label: string; icon: NavIconName }> = {
@@ -120,8 +125,9 @@ const identitySubtitle = computed(() => {
         </div>
       </header>
 
-      <div class="lg:max-w-[1240px] lg:px-8">
-      <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" :items="subTabs" :label="currentGroup.label" />
+      <div class="lg:max-w-[1720px] lg:px-8">
+      <!-- Sur grand écran, ces rubriques sont dans la barre latérale. -->
+      <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" class="lg:hidden" :items="subTabs" :label="currentGroup.label" />
 
       <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px]">
         <LayoutGuidePageHint />

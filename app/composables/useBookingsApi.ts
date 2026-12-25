@@ -22,7 +22,7 @@ export function useBookingsApi() {
     return api.post<PromoPreviewResult>(`/bookings/${id}/preview-promo`, code ? { code } : {})
   }
 
-  /** Débite la tirelire et crédite le propriétaire immédiatement — revérifie la disponibilité, peut renvoyer 409 si prise entre-temps. */
+  /** Débite le solde et crédite le propriétaire immédiatement — revérifie la disponibilité, peut renvoyer 409 si prise entre-temps. */
   async function pay(id: string, promoCode?: string) {
     return api.post<PayBookingResult>(`/bookings/${id}/pay`, promoCode ? { promo_code: promoCode } : {})
   }

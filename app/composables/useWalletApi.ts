@@ -15,7 +15,7 @@ export function useWalletApi() {
     return api.get<WalletTransactionsPage>('/wallet/transactions', { page, limit })
   }
 
-  /** Règle une facture de loyer directement depuis la tirelire (balance_savings) — pas de passerelle, pas de sondage. */
+  /** Règle une facture de loyer directement depuis le solde — pas de passerelle, pas de sondage. */
   async function payRent(invoiceId: string, leaseId: string) {
     return api.post<PayRentResult>('/wallet/pay-rent', { invoiceId, leaseId })
   }

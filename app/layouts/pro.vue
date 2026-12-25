@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { Building2, CircleUserRound, Handshake, House, KeyRound, MessageSquare, UsersRound, Wallet } from '@lucide/vue'
+import { Building2, CircleUserRound, House, KeyRound, MessageSquare, UserCog, UsersRound, Wallet } from '@lucide/vue'
 import { visitBucket } from '~/utils/visits'
 import type { MobileTab } from '~/utils/mobileNav'
 import { navBadgeLabel, navKeyForPath, proGroupOf, TENANT_TABS, tenantsBadgeCount, visibleProGroups, type ProGroup } from '~/utils/proNav'
@@ -16,11 +16,11 @@ const displayName = computed(() => {
 })
 /**
  * Rubriques dont l'action principale est refusée par l'API sans vérification
- * (publier/modifier un bien, demander un artisan) : un cadenas discret, la page
+ * (demander un artisan) : un cadenas discret, la page
  * reste consultable — les boutons concernés ouvrent la fenêtre explicative.
  */
 const { canAct: identityVerified } = useVerification()
-const LOCKED_NAV = new Set(['biens', 'artisans'])
+const LOCKED_NAV = new Set(['artisans'])
 const roleLabel = computed(() => {
   const r = currentUser.value?.role
   const labels: Record<string, string> = { landlord: 'Propriétaire', agent: 'Agent', agency: 'Agence', admin: 'Admin' }
@@ -40,15 +40,15 @@ const spaceLabel = computed(() => {
 const accountRoles = useAccountRoles()
 onMounted(() => { void accountRoles.load() })
 
-/** Drapeau V1 : sans `proAdvanced`, Équipe et Artisans sortent du menu (barre latérale et tiroir mobile) ; Mandats n'y est jamais (`hidden`, utils/proNav.ts). */
+/** Drapeau V1 : sans `proAdvanced`, Artisans sort du menu (barre latérale et tiroir mobile) ; Mandats n'y est jamais (`hidden`, utils/proNav.ts). */
 const proAdvanced = useProAdvanced()
-/** Menu : voir PRO_GROUPS. Chaque page ouvre sa première rubrique, les autres sont des onglets. */
+/** Menu : voir PRO_GROUPS. Chaque page ouvre sa première rubrique, les autres sont en sous-menu (onglets sur téléphone). */
 const navGroups = computed(() => visibleProGroups(proAdvanced.value))
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => [...g.items])
 
 /**
  * Sous-pages (`/pro/biens/ajouter`, `/pro/biens/fiche`…) rattachées à leur rubrique — avant, tout s'affichait « Accueil ».
- * Calculé sur toutes les entrées, masquées comprises : `/pro/equipe` ouverte par son URL garde le titre « Équipe ».
+ * Calculé sur toutes les entrées, masquées comprises : `/pro/mandats` ouverte par son URL garde le titre « Mandats ».
  */
 const currentKey = computed(() => navKeyForPath(ALL_NAV_ITEMS, route.path))
 /** Sous-pages qui ont leur propre titre (avant : « Créer un bail » s'affichait « Baux »). */
@@ -56,16 +56,22 @@ const SUB_PAGE_TITLES: Array<[RegExp, string]> = [
   [/^\/pro\/biens\/ajouter$/, PAGE_TITLES.addBien!],
   [/^\/pro\/biens\/fiche/, PAGE_TITLES.bienFiche!],
   [/^\/pro\/baux\/nouveau$/, PAGE_TITLES.newBail!],
-  [/^\/pro\/baux\/[^/]+$/, 'Bail']
+  [/^\/pro\/baux\/[^/]+$/, 'Bail'],
+  [/^\/pro\/signalements\/[^/]+$/, 'Signalement'],
+  [/^\/pro\/reservations\/codes-promo$/, 'Codes promo'],
+  [/^\/pro\/reservations\/[^/]+$/, 'Séjour'],
+  [/^\/pro\/candidatures\/[^/]+$/, 'Candidature'],
+  [/^\/pro\/visites\/[^/]+$/, 'Visite'],
+  [/^\/pro\/demandes\/[^/]+$/, 'Demande']
 ]
 const firstName = computed(() => currentUser.value?.first_name?.trim() ?? '')
-const pageTitle = computed(() => SUB_PAGE_TITLES.find(([re]) => re.test(route.path))?.[1] ?? PAGE_TITLES[currentKey.value] ?? '')
-/**
- * Titre d'onglet (Lot 56) : l'intitulé de la page, sinon celui de l'espace. Sous « Candidats »,
- * l'onglet du navigateur garde le nom de la vue ouverte (Demandes, Visites, Candidatures).
- */
+/** Vue ouverte sous « Candidats » (Candidatures, Visites, Demandes) : elle donne son nom à la page. */
 const tenantTab = computed(() => TENANT_TABS.find(t => t.to === route.path))
-useHead({ title: computed(() => tenantTab.value?.label ?? (pageTitle.value || spaceLabel.value)) })
+const pageTitle = computed(() => tenantTab.value?.label ?? SUB_PAGE_TITLES.find(([re]) => re.test(route.path))?.[1] ?? PAGE_TITLES[currentKey.value] ?? '')
+/**
+ * Titre d'onglet (Lot 56) : l'intitulé de la page, sinon celui de l'espace.
+ */
+useHead({ title: computed(() => pageTitle.value || spaceLabel.value) })
 
 /**
  * Compteurs du menu : jusqu'au Lot 47 ils étaient écrits en dur (« 1 » sur
@@ -131,24 +137,27 @@ const currentGroup = computed(() => proGroupOf(currentKey.value, proAdvanced.val
 const groupTo = (g: { items: { key: string }[] }) => itemByKey(g.items[0]!.key).to
 
 /**
- * Onglets de la page courante. « Candidats » y est déployée en ses trois vues (Demandes, Visites,
+ * Rubriques d'un groupe : sous-menu de la barre latérale, onglets sous `lg`. « Candidats » y est déployée en ses trois vues (Demandes, Visites,
  * Candidatures, avec leurs compteurs) : une seule rangée d'onglets, au lieu de celle du groupe
  * suivie d'une seconde rangée propre à ces trois pages. Chaque vue garde son URL.
  */
-const subTabs = computed(() => (currentGroup.value?.items ?? []).flatMap((i) => {
+const tabsOf = (g: ProGroup) => g.items.flatMap((i) => {
   if (i.key === 'locataires') {
-    return TENANT_TABS.map(t => ({ key: t.key, label: t.label, to: t.to, active: route.path === t.to, badge: navBadgeLabel(tenantCounts.counts.value[t.key]), locked: false }))
+    return TENANT_TABS.map(t => ({ key: t.key, label: t.label, to: t.to, active: route.path === t.to || route.path.startsWith(`${t.to}/`), badge: navBadgeLabel(tenantCounts.counts.value[t.key]), locked: false }))
   }
   const to = itemByKey(i.key).to
   return [{ key: i.key, label: i.label, to, active: currentKey.value === i.key, badge: liveCount(i.key), locked: !identityVerified.value && LOCKED_NAV.has(i.key) }]
-}))
+})
+const subTabs = computed(() => (currentGroup.value ? tabsOf(currentGroup.value) : []))
+/** Aucun sous-menu pour un groupe d'une seule page. */
+const childrenOf = (g: ProGroup) => { const tabs = tabsOf(g); return tabs.length > 1 ? tabs : [] }
 
 const GROUP_ICON: Record<ProGroup['key'], Component> = {
   accueil: House,
   biens: Building2,
   candidats: UsersRound,
   locations: KeyRound,
-  reseau: Handshake,
+  reseau: UserCog,
   argent: Wallet,
   messages: MessageSquare,
   compte: CircleUserRound
@@ -160,7 +169,8 @@ const sidebarItems = computed(() => navGroups.value.filter(g => g.key !== 'compt
   to: groupTo(g),
   icon: GROUP_ICON[g.key],
   badge: groupBadge(g, liveCount),
-  active: currentGroup.value?.key === g.key
+  active: currentGroup.value?.key === g.key,
+  children: childrenOf(g)
 })))
 /** Carte d'identité de la barre latérale : l'équipe pour laquelle on agit, sinon le rôle du compte. */
 const identitySubtitle = computed(() => {
@@ -189,7 +199,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
 </script>
 
 <template>
-  <!-- Grand écran : barre latérale façon Veep (une entrée par page), barre de titre, rubriques en onglets soulignés.
+  <!-- Grand écran : barre latérale façon Veep (une entrée par page), rubriques en sous-menu, barre de titre.
   Sous lg : tiroir « Menu » et barre d'onglets du bas. -->
   <div class="min-h-screen bg-[var(--surface-page)] [--inbox-offset:164px]">
     <div v-if="drawerOpen" class="fixed inset-0 z-40 bg-black/50 lg:hidden" @click="drawerOpen = false" />
@@ -226,7 +236,7 @@ const mobileTabs = computed<MobileTab[]>(() => {
           :key="i.key"
           :to="itemByKey(i.key).to"
           class="flex w-full items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-[15px] font-semibold transition-all"
-          :class="currentKey === i.key ? 'bg-green-50 text-green-800' : 'bg-transparent text-[var(--text-secondary)] hover:bg-sand-50'"
+          :class="[currentKey === i.key ? 'bg-green-50 text-green-800' : 'bg-transparent text-[var(--text-secondary)] hover:bg-sand-50', g.items.length === 1 && g.key !== 'accueil' ? 'mt-3' : '']"
         >
           <component :is="itemByKey(i.key).icon" class="h-[17px] w-[17px] flex-none" :stroke-width="1.9" aria-hidden="true" />
           <span class="flex-1">{{ g.items.length > 1 ? itemByKey(i.key).label : g.label }}</span>
@@ -267,8 +277,9 @@ const mobileTabs = computed<MobileTab[]>(() => {
         </div>
       </header>
 
-      <div class="lg:max-w-[1240px] lg:px-8">
-      <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" :items="subTabs" :label="currentGroup.label" />
+      <div class="lg:max-w-[1720px] lg:px-8">
+      <!-- Sur grand écran, ces rubriques sont dans la barre latérale, sauf « Compte », qui n'y est pas. -->
+      <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" :class="currentGroup.key === 'compte' ? '' : 'lg:hidden'" :items="subTabs" :label="currentGroup.label" />
 
       <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px]">
         <p v-if="teamSwitch.activeTeam.value" class="mb-5 mt-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-green-200 bg-green-50 px-4 py-2.5 text-[14px] text-green-900">

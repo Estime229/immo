@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ClipboardCheck, FileText, FolderOpen, Receipt, Search, X } from '@lucide/vue'
+import { ClipboardCheck, FileText, FolderOpen, Receipt, Scale, Search, X } from '@lucide/vue'
 import type { Component } from 'vue'
 import type { DocumentResult } from '~/composables/usePdfDocument'
 import type { InventoryDetail } from '~/types/tenant'
@@ -12,11 +12,13 @@ const leasesApi = useLeasesApi()
 const inventoriesApi = useInventoriesApi()
 const artisanApi = useArtisanRequestsApi()
 const bookingsApi = useLandlordBookingsApi()
+const recoveryApi = useRecoveryApi()
+const config = useRuntimeConfig()
 const pdfDoc = usePdfDocument()
 const preview = useProtectedFile()
 const authUser = useAuthUser()
 
-type DocType = 'bail' | 'edl' | 'facture' | 'recu'
+type DocType = 'bail' | 'edl' | 'facture' | 'recu' | 'recouvrement'
 interface DocRow {
   key: string
   name: string
@@ -27,13 +29,15 @@ interface DocRow {
   to: string | null
   pdfUrl: string
   htmlUrl?: string
+  /** `pdfUrl` est déjà l'adresse de téléchargement : rien à générer. */
+  ready?: boolean
 }
 
-const TYPE_LABEL: Record<DocType, string> = { bail: 'Contrat de bail', edl: 'État des lieux', facture: "Facture d'artisan", recu: 'Reçu de séjour' }
+const TYPE_LABEL: Record<DocType, string> = { bail: 'Contrat de bail', edl: 'État des lieux', facture: "Facture d'artisan", recu: 'Reçu de séjour', recouvrement: 'Dossier de recouvrement' }
 /** Le type est déjà dans le nom du document : la ligne du dessous dit à quoi correspond la date. */
-const DATE_LABEL: Record<DocType, string> = { bail: 'Début le', edl: 'Signé le', facture: 'Payée le', recu: 'Arrivée le' }
-const TYPE_ICON: Record<DocType, Component> = { bail: FileText, edl: ClipboardCheck, facture: Receipt, recu: Receipt }
-const SOURCE_LABEL = { leases: 'les baux et états des lieux', artisans: "les factures d'artisan", bookings: 'les reçus de séjour' } as const
+const DATE_LABEL: Record<DocType, string> = { bail: 'Début le', edl: 'Signé le', facture: 'Payée le', recu: 'Arrivée le', recouvrement: 'Demandé le' }
+const TYPE_ICON: Record<DocType, Component> = { bail: FileText, edl: ClipboardCheck, facture: Receipt, recu: Receipt, recouvrement: Scale }
+const SOURCE_LABEL = { leases: 'les baux et états des lieux', artisans: "les factures d'artisan", bookings: 'les reçus de séjour', recovery: 'les dossiers de recouvrement' } as const
 type Source = keyof typeof SOURCE_LABEL
 
 const rows = ref<DocRow[]>([])
@@ -50,15 +54,16 @@ function personFull(p?: { first_name?: string | null; last_name?: string | null 
 
 /**
  * Aucun endpoint « tous mes documents » : la liste est reconstruite à partir de
- * trois sources lues en parallèle (baux et leurs états des lieux, factures
- * d'artisan, reçus de séjour). Un échec n'efface pas les autres sources.
+ * quatre sources lues en parallèle (baux et leurs états des lieux, factures
+ * d'artisan, reçus de séjour, dossiers de recouvrement). Un échec n'efface pas les autres sources.
  */
 async function load() {
   state.value = 'loading'
-  const [leasesRes, artisansRes, bookingsRes] = await Promise.allSettled([
+  const [leasesRes, artisansRes, bookingsRes, recoveryRes] = await Promise.allSettled([
     leasesApi.fetchMine(),
     artisanApi.listMine(),
-    bookingsApi.fetchMine()
+    bookingsApi.fetchMine(),
+    recoveryApi.list()
   ])
   const out: DocRow[] = []
   const failed: Source[] = []
@@ -84,13 +89,24 @@ async function load() {
 
   if (bookingsRes.status === 'fulfilled') {
     for (const b of bookingsRes.value.filter(x => x.status === 'confirmed')) {
-      out.push({ key: `booking-${b.id}`, name: `Reçu de séjour · ${unitName(b.unit)} · ${personFull(b.tenant)}`, type: 'recu', date: b.check_in, to: `/pro/reservations?booking=${b.id}`, pdfUrl: `/bookings/${b.id}/receipt` })
+      out.push({ key: `booking-${b.id}`, name: `Reçu de séjour · ${unitName(b.unit)} · ${personFull(b.tenant)}`, type: 'recu', date: b.check_in, to: `/pro/reservations/${b.id}`, pdfUrl: `/bookings/${b.id}/receipt` })
     }
   } else failed.push('bookings')
 
+  if (recoveryRes.status === 'fulfilled') {
+    const leases = leasesRes.status === 'fulfilled' ? leasesRes.value : []
+    for (const d of recoveryRes.value?.dossiers ?? []) {
+      if (d.status !== 'ready' || !d.download_url) continue
+      const l = leases.find(x => x.id === d.lease_id)
+      out.push({ key: `recovery-${d.id}`, name: ['Dossier de recouvrement', ...(l ? [unitName(l.unit), personFull(l.tenant)] : [])].join(' · '), type: 'recouvrement', date: d.created_at, to: `/pro/baux/${d.lease_id}`, pdfUrl: d.download_url, ready: true })
+    }
+  } else failed.push('recovery')
+
   rows.value = out.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
   failedSources.value = failed
-  state.value = failed.length === 3 ? 'error' : out.length ? 'success' : (failed.length ? 'success' : 'empty')
+  // `null` : API sans dossiers de recouvrement, cette source ne compte pas.
+  const sources = recoveryRes.status === 'fulfilled' && !recoveryRes.value ? 3 : 4
+  state.value = failed.length === sources ? 'error' : out.length ? 'success' : (failed.length ? 'success' : 'empty')
 }
 onMounted(load)
 
@@ -140,7 +156,9 @@ async function openDoc(row: DocRow) {
     else window.open(url, '_blank')
   }
   try {
-    const result: DocumentResult = await pdfDoc.fetchDocument(row.pdfUrl, row.htmlUrl)
+    const result: DocumentResult = row.ready
+      ? { mode: 'pdf', downloadUrl: `${config.public.apiProxyBase}${row.pdfUrl}` }
+      : await pdfDoc.fetchDocument(row.pdfUrl, row.htmlUrl)
     if (result.mode === 'pdf') {
       await preview.load(result.downloadUrl)
       if (preview.objectUrl.value) show(preview.objectUrl.value)
@@ -184,7 +202,7 @@ async function openDoc(row: DocRow) {
       <button type="button" class="ml-2 font-bold underline" @click="load">Réessayer</button>
     </FeedbackAlertBanner>
 
-    <ProEmptyPanel v-else-if="state === 'empty'" :icon="FolderOpen" title="Aucun document pour l'instant" text="Les contrats de bail envoyés, les états des lieux signés, les factures d'artisan payées et les reçus de séjour s'ajoutent ici automatiquement.">
+    <ProEmptyPanel v-else-if="state === 'empty'" :icon="FolderOpen" title="Aucun document pour l'instant" text="Les contrats de bail envoyés, les états des lieux signés, les factures d'artisan payées, les reçus de séjour et les dossiers de recouvrement s'ajoutent ici automatiquement.">
       <NuxtLink to="/pro/baux" class="inline-flex items-center rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-sand-900">Voir mes locations</NuxtLink>
     </ProEmptyPanel>
 

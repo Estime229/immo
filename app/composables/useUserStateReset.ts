@@ -9,7 +9,7 @@
  */
 export const USER_STATE_KEYS = [
   'tenantWallet', 'tenantWalletState', 'tenantLeases', 'tenantLeasesState', 'tenantActiveLeaseId', 'tenantActiveLease',
-  'tenantPaidLeases', 'tenantPayInvoiceId', 'withdrawals', 'withdrawalsState', 'unreadMessages',
+  'tenantPaidLeases', 'tenantPayInvoiceId', 'withdrawals', 'withdrawalsState', 'unreadMessages', 'notifications', 'notificationsState',
   'propertyFavoriteIds', 'propertyFavoritesLoaded', 'landlordPromoCodes', 'landlordPromoCodesState',
   'apiActiveTeamId', 'artisanRequestsVersion', 'artisanReqPrefill', 'authRoles'
 ]

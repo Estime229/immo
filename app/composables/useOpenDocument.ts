@@ -1,3 +1,5 @@
+import type { DocumentResult } from '~/composables/usePdfDocument'
+
 /**
  * Ouvre un document généré (contrat, quittance, état des lieux) dans un nouvel
  * onglet : PDF si possible, sinon aperçu HTML. Renvoie un message d'erreur,
@@ -5,6 +7,7 @@
  */
 export function useOpenDocument() {
   const pdfDoc = usePdfDocument()
+  const config = useRuntimeConfig()
   const preview = useProtectedFile()
   const loadingKey = ref<string | null>(null)
 
@@ -13,7 +16,7 @@ export function useOpenDocument() {
    * (jusqu'à ~20 s), il était bloqué par Safari iOS et les navigateurs mobiles. Il reçoit
    * ensuite le document, ou se referme si la génération échoue.
    */
-  async function open(key: string, pdfUrl: string, htmlUrl?: string): Promise<string | null> {
+  async function present(key: string, fetchDocument: () => Promise<DocumentResult>): Promise<string | null> {
     loadingKey.value = key
     const tab = window.open('', '_blank')
     if (tab) {
@@ -27,7 +30,7 @@ export function useOpenDocument() {
       else window.open(url, '_blank')
     }
     try {
-      const result = await pdfDoc.fetchDocument(pdfUrl, htmlUrl)
+      const result = await fetchDocument()
       if (result.mode === 'pdf') {
         await preview.load(result.downloadUrl)
         if (preview.objectUrl.value) {
@@ -51,5 +54,14 @@ export function useOpenDocument() {
     }
   }
 
-  return { open, loadingKey }
+  function open(key: string, pdfUrl: string, htmlUrl?: string) {
+    return present(key, () => pdfDoc.fetchDocument(pdfUrl, htmlUrl))
+  }
+
+  /** Document déjà préparé : `path` est l'adresse de téléchargement donnée par l'API. */
+  function openReady(key: string, path: string) {
+    return present(key, async () => ({ mode: 'pdf', downloadUrl: `${config.public.apiProxyBase}${path}` }))
+  }
+
+  return { open, openReady, loadingKey }
 }

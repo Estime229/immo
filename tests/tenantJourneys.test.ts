@@ -28,31 +28,26 @@ function housing(o: Partial<HousingRequestSummary> = {}): HousingRequestSummary 
 describe('location : une ligne par logement, à son étape la plus avancée', () => {
   it('visite demandée → en attente du propriétaire', () => {
     const [j] = buildJourneys({ visits: [visit()] }, NOW)
-    expect(j).toMatchObject({ kind: 'location', urgency: 'waiting', title: 'Studio A — Résidence Soleil', subtitle: 'Fidjrossè', to: '/locataire/visites?visit=v1' })
-    expect(j!.steps.map(s => s.state)).toEqual(['current', 'todo', 'todo', 'todo'])
+    expect(j).toMatchObject({ kind: 'location', urgency: 'waiting', title: 'Studio A — Résidence Soleil', subtitle: 'Fidjrossè', to: '/locataire/visites/v1' })
   })
   it('visite confirmée à venir → à venir, sans action', () => {
     const [j] = buildJourneys({ visits: [visit({ status: 'confirmed', confirmed_at: '2026-12-12T10:30:00' })] }, NOW)
     expect(j).toMatchObject({ urgency: 'upcoming', action: null })
-    expect(j!.status).toContain('10 h 30')
+    expect(j!.detail).toContain('10 h 30')
   })
   it('visite faite → candidater depuis l’annonce', () => {
     const [j] = buildJourneys({ visits: [visit({ status: 'completed', requested_at: '2026-12-05T10:00:00' })] }, NOW)
     expect(j).toMatchObject({ urgency: 'action', action: { label: 'Candidater', to: '/biens/p1?unit=u1&candidature=1' } })
-    expect(j!.steps.map(s => s.state)).toEqual(['done', 'current', 'todo', 'todo'])
   })
-  it('visite puis candidature : la candidature l’emporte, la visite non faite est sautée', () => {
+  it('visite puis candidature : la candidature l’emporte, même sans visite faite', () => {
     const [j] = buildJourneys({ visits: [visit()], requests: [request()] }, NOW)
-    expect(j).toMatchObject({ urgency: 'waiting', to: '/locataire/candidatures?request=r1' })
-    expect(j!.steps.map(s => s.state)).toEqual(['skipped', 'current', 'todo', 'todo'])
+    expect(j).toMatchObject({ urgency: 'waiting', to: '/locataire/candidatures/r1' })
   })
   it('bail à signer, puis caution et avance à payer : des actions', () => {
     const toSign = buildJourneys({ requests: [request({ status: 'accepted' })], leases: [lease()] }, NOW)[0]!
     expect(toSign).toMatchObject({ urgency: 'action', action: { label: 'Signer le bail', to: '/locataire/bail?lease=l1&sign=1' } })
-    expect(toSign.steps.map(s => s.state)).toEqual(['skipped', 'done', 'current', 'todo'])
     const toPay = buildJourneys({ leases: [lease({ status: 'signed' })] }, NOW)[0]!
     expect(toPay).toMatchObject({ urgency: 'action', action: { label: 'Payer', to: '/locataire/bail?lease=l1#paiement-entree' }, to: '/locataire/bail?lease=l1' })
-    expect(toPay.steps.map(s => s.state)).toEqual(['skipped', 'skipped', 'done', 'current'])
   })
   it('bail actif → démarche aboutie', () => {
     const [j] = buildJourneys({ leases: [lease({ status: 'active', entry_paid_at: '2026-12-06T09:00:00' })] }, NOW)
@@ -60,11 +55,11 @@ describe('location : une ligne par logement, à son étape la plus avancée', ()
   })
   it('candidature refusée après une visite faite → démarche arrêtée', () => {
     const [j] = buildJourneys({ visits: [visit({ status: 'completed', requested_at: '2026-12-02T10:00:00' })], requests: [request({ status: 'rejected' })] }, NOW)
-    expect(j).toMatchObject({ urgency: 'closed', status: 'Candidature non retenue.' })
+    expect(j).toMatchObject({ urgency: 'closed', status: 'Candidature non retenue' })
   })
   it('nouvelle visite après un refus → la démarche reprend', () => {
     const [j] = buildJourneys({ requests: [request({ status: 'rejected' })], visits: [visit({ created_at: '2026-12-08T09:00:00' })] }, NOW)
-    expect(j).toMatchObject({ urgency: 'waiting', to: '/locataire/visites?visit=v1' })
+    expect(j).toMatchObject({ urgency: 'waiting', to: '/locataire/visites/v1' })
   })
   it('visite restée sans réponse et passée → arrêtée', () => {
     const [j] = buildJourneys({ visits: [visit({ requested_at: '2026-12-02T10:00:00' })] }, NOW)
@@ -75,8 +70,8 @@ describe('location : une ligne par logement, à son étape la plus avancée', ()
 describe('séjour', () => {
   it('à payer → action avec l’heure limite', () => {
     const [j] = buildJourneys({ bookings: [booking({ status: 'pending_payment', expires_at: '2026-12-09T12:10:00' })] }, NOW)
-    expect(j).toMatchObject({ kind: 'sejour', urgency: 'action', action: { label: 'Payer', to: '/locataire/reservations?booking=b1&pay=1' }, to: '/locataire/reservations?booking=b1' })
-    expect(j!.status).toContain('12 h 10')
+    expect(j).toMatchObject({ kind: 'sejour', urgency: 'action', action: { label: 'Payer', to: '/locataire/reservations/b1?pay=1' }, to: '/locataire/reservations/b1' })
+    expect(j!.detail).toContain('12 h 10')
   })
   it('délai dépassé → arrêté', () => {
     const [j] = buildJourneys({ bookings: [booking({ status: 'pending_payment', expires_at: '2026-12-09T11:00:00' })] }, NOW)
@@ -84,7 +79,7 @@ describe('séjour', () => {
   })
   it('payé à venir, en cours, terminé', () => {
     expect(buildJourneys({ bookings: [booking()] }, NOW)[0]).toMatchObject({ urgency: 'upcoming' })
-    expect(buildJourneys({ bookings: [booking({ check_in: '2026-12-08', check_out: '2026-12-11' })] }, NOW)[0]).toMatchObject({ urgency: 'upcoming', status: 'Séjour en cours : départ le 11 décembre.' })
+    expect(buildJourneys({ bookings: [booking({ check_in: '2026-12-08', check_out: '2026-12-11' })] }, NOW)[0]).toMatchObject({ urgency: 'upcoming', status: 'Séjour en cours', detail: 'Départ le 11 décembre' })
     expect(buildJourneys({ bookings: [booking({ check_in: '2026-11-01', check_out: '2026-11-03' })] }, NOW)[0]).toMatchObject({ urgency: 'done' })
   })
 })
@@ -130,8 +125,12 @@ describe('liste d\'attente', () => {
     expect(j!.subtitle).toBe('Inscrit le 28 novembre')
   })
   it('prévenu que le logement s\'est libéré → à faire, avec l\'annonce', () => {
-    const [j] = buildJourneys({ waitlist: [waitEntry({ notified_at: '2026-12-08T09:00:00' })] }, NOW)
+    const [j] = buildJourneys({ waitlist: [waitEntry({ notified_at: '2026-12-08T09:00:00', unit: { ...waitEntry().unit, unit_status: 'available' } })] }, NOW)
     expect(j).toMatchObject({ urgency: 'action', action: { label: "Voir l'annonce", to: '/biens/p9?unit=u9' } })
+  })
+  it('prévenu, mais repris par quelqu\'un d\'autre → plus rien à faire tout de suite', () => {
+    const [j] = buildJourneys({ waitlist: [waitEntry({ notified_at: '2026-12-08T09:00:00' })] }, NOW)
+    expect(j).toMatchObject({ status: 'Repris entre-temps', urgency: 'waiting', action: null })
   })
   it('sans bien connu, renvoie vers la recherche et ne propose pas d\'annonce', () => {
     const [j] = buildJourneys({ waitlist: [waitEntry({ notified_at: '2026-12-08T09:00:00', unit: { id: 'u9', name: 'Villa', price: '1', unit_status: 'available' } })] }, NOW)

@@ -44,9 +44,9 @@ const GUIDE = [
 </script>
 
 <template>
-  <div class="max-w-[900px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <LayoutHelpCard class="mb-4.5" />
-    <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2 xl:grid-cols-3">
       <section v-for="g in GUIDE" :key="g.title" class="flex flex-col rounded-card bg-white shadow-soft p-5.5">
         <div class="grid h-[42px] w-[42px] place-items-center rounded-md bg-green-50 text-green-700">
           <component :is="g.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" aria-hidden="true" />

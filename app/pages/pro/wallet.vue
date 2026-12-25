@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { ArrowDownToLine, Plus } from '@lucide/vue'
-import { walletBreakdown, walletBreakdownLine } from '~/utils/wallet'
 
 definePageMeta({ layout: 'pro' })
 
 const wallet = useTenantWallet()
 const withdrawals = useWithdrawals()
 const modal = useProModal()
-const authUser = useAuthUser()
 const history = ref<{ load: () => Promise<void>; failed: boolean } | null>(null)
 onMounted(wallet.ensureLoaded)
 onMounted(() => useWalletBadge().markAllSeen())
@@ -17,15 +15,6 @@ function openRecharge() {
   useProRechargeContext().value = null
   modal.value = 'recharge'
 }
-
-/**
- * Part réservée au logement (balance_savings, une PARTIE du solde) : même présentation que le
- * wallet locataire, un seul solde puis la répartition. Côté pro elle est le plus souvent vide :
- * la ligne n'apparaît que si elle contient quelque chose, ou si le compte est aussi locataire.
- */
-const split = computed(() => walletBreakdown(wallet.wallet.value?.balance_total, wallet.wallet.value?.balance_savings))
-const splitLine = computed(() => walletBreakdownLine(split.value, formatFcfaShort))
-const showSavings = computed(() => split.value.reserved > 0 || authUser.value?.role === 'tenant')
 
 /* Solde, retraits et historique : un seul bandeau d'erreur pour la page (audit D7). */
 const somethingFailed = computed(() => wallet.state.value === 'error' || withdrawals.state.value === 'error' || !!history.value?.failed)
@@ -49,9 +38,8 @@ function retryAll() {
     <div v-else>
       <!-- Aplat vert foncé (charte : pas de dégradé décoratif) ; le contraste du texte blanc ne change pas. -->
       <section class="rounded-card bg-[var(--surface-inverse)] p-6 text-white">
-        <p class="m-0 text-[13px] font-bold uppercase tracking-label text-white/[.62]">Solde disponible</p>
+        <p class="m-0 text-[13px] font-bold uppercase tracking-label text-white/[.62]">Solde</p>
         <p class="mb-0 mt-3 font-mono text-[34px] font-bold tracking-[-.02em]">{{ formatFcfa(wallet.balanceTotal.value) }}</p>
-        <p v-if="showSavings && splitLine" class="mb-0 mt-1.5 text-[14px] font-semibold text-white/85">{{ splitLine }}</p>
         <p class="mb-0 mt-2.5 text-[15px] leading-[1.55] text-white/75">Alimenté par vos loyers et séjours encaissés. Retirable vers Mobile Money (MTN ou Moov), rechargeable pour payer vos interventions d'artisans.</p>
         <p v-if="withdrawals.pending.value" class="mb-0 mt-1.5 text-[14px] font-semibold text-white/90"><span class="font-mono">{{ formatFcfa(Number(withdrawals.pending.value.amount)) }}</span> en cours de retrait, déjà déduits de ce solde.</p>
         <div class="mt-4.5 flex flex-wrap gap-2.5">

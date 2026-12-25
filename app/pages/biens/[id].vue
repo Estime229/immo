@@ -435,8 +435,7 @@ function returnPath(action: ListingAction) {
 }
 /*
  * Sans compte, l'action ouvre la fenêtre de connexion : on reste sur l'annonce (logement, mode et
- * dates gardés) et l'action reprend une fois connecté. Un compte tout juste créé pour candidater
- * ou visiter se voit proposer la vérification d'identité, retour ici avec `?action=` ensuite.
+ * dates gardés) et l'action reprend une fois connecté.
  */
 const { openAuth } = useAuthModal()
 const ACTION_REASON: Record<ListingAction, string> = {
@@ -445,14 +444,10 @@ const ACTION_REASON: Record<ListingAction, string> = {
   contact: 'écrire au propriétaire',
   candidater: 'déposer votre candidature'
 }
-/** Mêmes libellés que `requireVerified()` plus bas. */
-const VERIFIED_ACTION: Partial<Record<ListingAction, string>> = { visite: 'demander une visite', candidater: 'candidater à un logement' }
 function toLogin(action: ListingAction) {
-  const verified = VERIFIED_ACTION[action]
   openAuth({
     reason: ACTION_REASON[action],
     initialRole: 'locataire',
-    verifyFor: verified ? { action: verified, redirect: returnPath(action) } : undefined,
     onSuccess: async () => {
       await loadMyRequests()
       runAction(action)
@@ -611,18 +606,14 @@ watch(() => [route.query.action, route.query.candidature, route.query.arrivee], 
   if (pageState.value === 'success' && myRequestsLoaded.value) consumeAction()
 })
 /**
- * Candidater (`POST /rental/requests`) et demander une visite (`POST /visits`)
- * exigent un compte vérifié (403 `KYC_REQUIRED`) : un compte connecté mais non
- * vérifié voit un cadenas, et le clic ouvre la fenêtre explicative au lieu du formulaire.
+ * Candidater et demander une visite ne demandent aucune pièce : l'identité n'est vérifiée qu'à la
+ * signature du bail (décision du 21/12/2026). On le dit à qui n'est pas encore vérifié.
  * Réserver un séjour demande seulement une pièce déposée (`ensureDeposited`, dans `submitBooking`).
  */
-const { canAct, requireVerified, ensureDeposited } = useVerification()
-/** Cadenas dès l'état visiteur : candidater et demander une visite exigent un compte vérifié. */
-const lockActions = computed(() => !currentUser.value || !canAct.value)
+const { canAct, ensureDeposited } = useVerification()
 function openCandidature() {
   if (!currentUser.value) { toLogin('candidater'); return }
   if (unitTaken.value || myRequest.value?.status === 'pending' || myRequest.value?.status === 'accepted') return
-  if (!requireVerified('candidater à un logement')) return
   candidatureOpen.value = true
 }
 function onCandidatureCreated(r: RentalRequestSummary) {
@@ -636,7 +627,6 @@ function shortDate(iso: string) {
 const visitModalOpen = ref(false)
 function openVisitModal() {
   if (!currentUser.value) { toLogin('visite'); return }
-  if (!requireVerified('demander une visite')) return
   visitModalOpen.value = true
 }
 
@@ -1064,19 +1054,17 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
                     <DataMoneyLine v-for="l in entryLines" :key="l.label" :label="l.label" :value="l.value" />
                     <DataMoneyLine label="Total à payer" :value="entryTotal" total />
                     <FeedbackEscrowNotice v-if="cautionLabel" :amount="`Dont ${cautionLabel} de caution gardée par Ekaaro`" class="mt-3.5">
-                      Versée à Ekaaro, pas au propriétaire : personne n'y touche pendant le bail. Sa restitution en fin de bail n'est pas encore gérée dans l'application.
+                      Versée à Ekaaro, pas au propriétaire : personne n'y touche pendant le bail. Elle vous est rendue après l'état des lieux de sortie, moins une éventuelle retenue.
                     </FeedbackEscrowNotice>
                   </template>
                   <p v-else class="m-0 text-[14px] text-[var(--text-muted)]">Montant de la caution et de l'avance communiqué par le propriétaire.</p>
                   <p v-if="fraisLabel" class="mb-0 mt-3 text-[14px] leading-[1.5] text-[var(--text-secondary)]">En plus : <span class="font-bold">{{ fraisLabel }}</span> de frais de dossier, à régler directement au propriétaire.</p>
                 </div>
 
-                <div v-if="unitTaken" class="mt-4 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] p-3.5 text-[14px] leading-[1.55] text-[var(--text-secondary)]">
-                  Ce logement est déjà loué : les candidatures sont fermées pour l'instant.
-                </div>
+                <TenantWaitlistBox v-if="unitTaken && selectedUnit && property" :unit-id="selectedUnit.id" :unit-status="selectedUnit.unit_status ?? ''" :owner-id="property.owner_id" />
                 <div v-else-if="myRequest?.status === 'pending'" class="mt-4 rounded-md border border-warn-border bg-warn-bg p-3.5 text-[14px] leading-[1.55] text-warn-fg-deep">
                   <p class="m-0 flex items-center gap-2 font-bold"><Clock class="h-4 w-4" :stroke-width="2" />Candidature envoyée le {{ shortDate(myRequest.created_at) }}</p>
-                  <p class="mb-0 mt-1">Le propriétaire ne l'a pas encore traitée. <NuxtLink :to="`/locataire/candidatures?request=${myRequest.id}`" class="font-bold underline">Suivre ma candidature</NuxtLink></p>
+                  <p class="mb-0 mt-1">Le propriétaire ne l'a pas encore traitée. <NuxtLink :to="`/locataire/candidatures/${myRequest.id}`" class="font-bold underline">Suivre ma candidature</NuxtLink></p>
                 </div>
                 <div v-else-if="myRequest?.status === 'accepted'" class="mt-4 rounded-md border border-ok-border bg-ok-bg p-3.5 text-[14px] leading-[1.55] text-green-900">
                   <p class="m-0 flex items-center gap-2 font-bold"><CircleCheck class="h-4 w-4 text-ok-fg" :stroke-width="2" />Votre candidature a été retenue</p>
@@ -1085,12 +1073,10 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
                 <template v-else>
                   <p v-if="myRequest?.status === 'rejected'" class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]">Votre précédente candidature n'a pas été retenue. Vous pouvez en déposer une nouvelle.</p>
                   <p v-else-if="myRequest?.status === 'withdrawn'" class="mb-0 mt-3 text-[14px] text-[var(--text-muted)]">Vous avez retiré votre précédente candidature. Vous pouvez en déposer une nouvelle.</p>
-                  <CoreButton size="lg" full-width class="mt-4" @click="openCandidature"><CoreLockIcon v-if="lockActions" :size="15" class="mr-1.5" />Déposer ma candidature</CoreButton>
+                  <CoreButton size="lg" full-width class="mt-4" @click="openCandidature">Déposer ma candidature</CoreButton>
                 </template>
-                <CoreButton tone="secondary" size="lg" full-width class="mt-2.5" @click="openVisitModal"><CoreLockIcon v-if="lockActions" :size="15" class="mr-1.5" />Demander une visite</CoreButton>
-                <p v-if="lockActions" class="mb-0 mt-2.5 text-center text-[13px] text-[var(--text-faint)]">
-                  {{ currentUser ? 'Pièce d\'identité vérifiée requise.' : 'Connexion et pièce d\'identité vérifiée requises.' }}
-                </p>
+                <CoreButton tone="secondary" size="lg" full-width class="mt-2.5" @click="openVisitModal">Demander une visite</CoreButton>
+                <p v-if="!currentUser || !canAct" class="mb-0 mt-2.5 text-center text-[13px] text-[var(--text-faint)]">Votre pièce d'identité ne sera demandée qu'à la signature du bail.</p>
               </template>
 
               <!-- Question au propriétaire : à la nuit comme au mois -->

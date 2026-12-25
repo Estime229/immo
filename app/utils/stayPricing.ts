@@ -1,4 +1,4 @@
-import type { AvailabilityBlock, UnitPricing } from '../types/property'
+import type { AvailabilityBlock, BillingFrequency, UnitPricing } from '../types/property'
 
 /**
  * Miroir exact de `calculateBookingPrice` (backend, `booking/helpers/
@@ -164,4 +164,40 @@ export function syncedBasePrice(pricing: Pick<UnitPricing, 'billing_frequency' |
   if (monthly) target = Number(monthly.price)
   else if (daily && !otherLong) target = Number(daily.price)
   return target !== null && target !== currentBase ? target : null
+}
+
+/** Noms des tarifs, du plus court au plus long. */
+export const FREQ_ORDER: BillingFrequency[] = ['daily', 'weekly', 'monthly', 'quarterly', 'semi_annual', 'annual']
+const FREQ_LABEL: Record<string, string> = { daily: 'À la nuit', weekly: 'À la semaine', monthly: 'Au mois', quarterly: 'Au trimestre', semi_annual: 'Au semestre', annual: "À l'année" }
+export function freqLabel(f: string): string {
+  return FREQ_LABEL[f] ?? f
+}
+/** Unité d'un tarif, au singulier et au pluriel : « semaine », « semaines ». */
+export function freqUnit(f: string): [string, string] {
+  return f === 'daily' ? ['nuit', 'nuits'] : PERIOD_LABEL[f] ?? ['période', 'périodes']
+}
+/** À partir de quelle durée un tarif s'applique : « Dès 2 semaines (14 nuits) ». */
+export function tierMinimum(p: Pick<UnitPricing, 'billing_frequency' | 'min_periods'>): string {
+  const [one, many] = freqUnit(p.billing_frequency)
+  const start = `Dès ${p.min_periods} ${p.min_periods > 1 ? many : one}`
+  return p.billing_frequency === 'daily' ? start : `${start} (${(PERIOD_NIGHTS[p.billing_frequency] ?? 0) * p.min_periods} nuits)`
+}
+
+/** Durée de séjour acceptée, en clair. */
+export function stayLimitsLabel(min: number | null | undefined, max: number | null | undefined): string {
+  const nights = (n: number) => `${n} nuit${n > 1 ? 's' : ''}`
+  if (min && max) return min === max ? `${nights(min)} exactement` : `De ${min} à ${nights(max)}`
+  if (min) return `${nights(min)} au moins`
+  if (max) return `${nights(max)} au plus`
+  return 'Sans limite'
+}
+
+/** Saisie de la durée de séjour : vide = pas de limite. */
+export function parseStayLimits(min: string, max: string): { error: string } | { min: number | null; max: number | null } {
+  const lo = min.trim() ? Number(min) : null
+  const hi = max.trim() ? Number(max) : null
+  const bad = (n: number | null) => n !== null && (!Number.isInteger(n) || n < 1)
+  if (bad(lo) || bad(hi)) return { error: 'Saisissez un nombre entier de nuits (1 ou plus).' }
+  if (lo !== null && hi !== null && hi < lo) return { error: 'Le maximum doit être supérieur ou égal au minimum.' }
+  return { min: lo, max: hi }
 }

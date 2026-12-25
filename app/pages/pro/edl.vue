@@ -223,7 +223,7 @@ function onSaved() {
           </div>
           <div class="flex flex-none items-center justify-between gap-1 pl-[52px] sm:justify-end sm:pl-0">
             <NuxtLink v-if="r.leaseId" :to="`/pro/baux/${r.leaseId}`" class="inline-flex items-center gap-1 rounded-pill px-3 py-2 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-sand-100"><FileText class="h-3.5 w-3.5" :stroke-width="1.9" />Voir le bail</NuxtLink>
-            <NuxtLink v-else-if="r.bookingId" :to="{ path: '/pro/reservations', query: { booking: r.bookingId } }" class="inline-flex items-center gap-1 rounded-pill px-3 py-2 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-sand-100">Voir le séjour</NuxtLink>
+            <NuxtLink v-else-if="r.bookingId" :to="`/pro/reservations/${r.bookingId}`" class="inline-flex items-center gap-1 rounded-pill px-3 py-2 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-sand-100">Voir le séjour</NuxtLink>
             <CoreButton size="sm" tone="secondary" @click="editing = r">{{ r.inventory ? 'Ouvrir' : 'Commencer' }}</CoreButton>
           </div>
         </div>

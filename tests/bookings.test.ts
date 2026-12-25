@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingPhase, canExtend, hostAmounts, minExtensionCheckOut } from '../app/utils/bookings'
+import { bookingPhase, canExtend, hostAmounts, minExtensionCheckOut, bookingState, bookingTabOf, stayRange } from '../app/utils/bookings'
 
 const now = new Date('2026-09-27T10:00:00')
 const b = (status: 'pending_payment' | 'confirmed' | 'cancelled', check_in: string, check_out: string, expires_at: string | null = null) => ({ status, check_in, check_out, expires_at })
@@ -43,5 +43,25 @@ describe('hostAmounts — chiffres du paiement réel du Lot 49', () => {
   })
   it('retenue libérée : tout est perçu', () => {
     expect(hostAmounts({ total_price: '30000.00', retained_amount: '5400.00', retention_released_at: '2026-10-05' }).received).toBe(30000)
+  })
+})
+
+describe('ligne d\'un séjour', () => {
+  const NOW2 = new Date('2026-12-23T10:00:00')
+  const b = (status: 'pending_payment' | 'confirmed' | 'cancelled', check_in: string, check_out: string, expires_at: string | null = null) => ({ status, check_in, check_out, expires_at })
+  it('dit où en est le séjour selon qui lit', () => {
+    const hold = b('pending_payment', '2027-01-02', '2027-01-04', '2026-12-23T10:12:00')
+    expect(bookingState(hold, 'tenant', NOW2)).toEqual({ text: 'À payer dans les 12 min', tone: 'danger' })
+    expect(bookingState(hold, 'landlord', NOW2).text).toBe('Attend le paiement')
+    expect(bookingState(b('confirmed', '2026-12-24', '2026-12-26'), 'tenant', NOW2).text).toBe('Arrivée demain')
+    expect(bookingState(b('confirmed', '2027-01-02', '2027-01-04'), 'tenant', NOW2).text).toBe('Arrivée dans 10 jours')
+    expect(bookingState(b('confirmed', '2026-12-22', '2026-12-26'), 'landlord', NOW2).text).toBe('En cours, départ le 26 déc.')
+  })
+  it('range chaque séjour dans une seule vue', () => {
+    expect([bookingTabOf('hold'), bookingTabOf('ongoing'), bookingTabOf('past'), bookingTabOf('hold_expired'), bookingTabOf('cancelled')]).toEqual(['upcoming', 'upcoming', 'past', 'cancelled', 'cancelled'])
+  })
+  it('écrit les dates sans répéter le mois', () => {
+    expect(stayRange('2026-12-13', '2026-12-16', NOW2)).toBe('13 – 16 déc.')
+    expect(stayRange('2026-12-30', '2027-01-02', NOW2)).toBe('30 déc. – 2 janv. 2027')
   })
 })

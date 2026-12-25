@@ -1,12 +1,12 @@
-import type { SignalStatus, SignalSummary, SignalType } from '../types/tenant'
+import type { SignalPriority, SignalStatus, SignalSummary, SignalType } from '../types/tenant'
 
 /**
  * Règles des signalements (Lot 55), relevées en live sur l'API — le Swagger
  * ne décrit que « 400 si la transition est invalide ».
  *
- * Propriétaire : open → in_review | closed | cancelled ; in_review → open |
- * resolved ; resolved → open | closed ; closed et cancelled sont finaux.
- * Refusés : open → resolved, in_review → closed, in_review → cancelled.
+ * Propriétaire : open → in_review | closed ; in_review → open | resolved |
+ * closed (#88) ; resolved → open | closed ; closed et cancelled sont finaux.
+ * Refusés : open → resolved, et cancelled, réservé à l'auteur.
  * Auteur (locataire) : seulement open → cancelled (403 pour tout autre statut).
  */
 export const SIGNAL_STATUS_LABEL: Record<SignalStatus, string> = {
@@ -30,19 +30,22 @@ export interface LandlordSignalAction {
   label: string
   /** « Marquer résolu » ouvre d'abord la note de résolution transmise au locataire. */
   needsNote?: boolean
+  /** « Clore sans suite » est un refus : motif obligatoire, transmis au locataire. */
+  needsReason?: boolean
   tone: 'primary' | 'secondary'
 }
 
-/** Avant : l'écran proposait in_review → closed (refusé par l'API) et ne permettait ni de rouvrir ni de revenir en attente. */
+/** Actions du propriétaire selon le statut ; la première est le bouton principal, les autres vont dans « … ». */
 export function landlordActions(status: SignalStatus): LandlordSignalAction[] {
   switch (status) {
     case 'open': return [
       { to: 'in_review', label: 'Prendre en charge', tone: 'primary' },
-      { to: 'closed', label: 'Clore sans suite', tone: 'secondary' }
+      { to: 'closed', label: 'Clore sans suite', needsReason: true, tone: 'secondary' }
     ]
     case 'in_review': return [
       { to: 'resolved', label: 'Marquer résolu', needsNote: true, tone: 'primary' },
-      { to: 'open', label: 'Remettre en attente', tone: 'secondary' }
+      { to: 'open', label: 'Remettre en attente', tone: 'secondary' },
+      { to: 'closed', label: 'Clore sans suite', needsReason: true, tone: 'secondary' }
     ]
     case 'resolved': return [
       { to: 'closed', label: 'Clôturer', tone: 'primary' },
@@ -75,6 +78,41 @@ export function tenantStep(status: SignalStatus): number {
 export function sortSignals<T extends Pick<SignalSummary, 'status' | 'created_at'>>(list: T[]): T[] {
   return [...list].sort((a, b) => Number(isActiveSignal(b)) - Number(isActiveSignal(a)) || b.created_at.localeCompare(a.created_at))
 }
+
+const PRIORITY_RANK: Record<SignalPriority, number> = { urgent: 0, high: 1, medium: 2, low: 3 }
+const LANDLORD_STATUS_RANK: Record<SignalStatus, number> = { open: 0, in_review: 1, resolved: 2, closed: 3, cancelled: 3 }
+
+/** Urgent et pas encore réparé : une fois résolu, le mot « Urgent » n'a plus lieu d'être. */
+export function isUrgentSignal(s: Pick<SignalSummary, 'status' | 'priority'>): boolean {
+  return s.priority === 'urgent' && (s.status === 'open' || s.status === 'in_review')
+}
+
+/** Ordre du propriétaire : les urgences, puis ce qui l'attend (à prendre en charge, en cours, à clôturer), par priorité ; les terminés à la fin, du plus récent au plus ancien. */
+export function sortSignalsForLandlord<T extends Pick<SignalSummary, 'status' | 'priority' | 'created_at'>>(list: T[]): T[] {
+  return [...list].sort((a, b) =>
+    Number(isUrgentSignal(b)) - Number(isUrgentSignal(a)) ||
+    LANDLORD_STATUS_RANK[a.status] - LANDLORD_STATUS_RANK[b.status] ||
+    (isActiveSignal(a) ? PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] : 0) ||
+    b.created_at.localeCompare(a.created_at))
+}
+
+export type SignalSide = 'landlord' | 'tenant'
+export type SignalTone = 'warn' | 'info' | 'ok' | 'neutral'
+
+/** Où en est le signalement, dit du point de vue de la personne qui lit. */
+export function signalState(s: Pick<SignalSummary, 'status' | 'assigned_to'>, side: SignalSide): { text: string; tone: SignalTone } {
+  const tone = SIGNAL_STATUS_TONE[s.status]
+  const landlord = side === 'landlord'
+  switch (s.status) {
+    case 'open': return { text: landlord ? 'À prendre en charge' : 'En attente du propriétaire', tone }
+    case 'in_review': return { text: s.assigned_to ? `Pris en charge · ${s.assigned_to}` : 'Pris en charge', tone }
+    case 'resolved': return { text: landlord ? 'Résolu, à clôturer' : 'Résolu', tone }
+    case 'cancelled': return { text: landlord ? 'Annulé par le locataire' : 'Annulé', tone }
+    default: return { text: SIGNAL_STATUS_LABEL[s.status], tone }
+  }
+}
+
+export const SIGNAL_PRIORITY_LABEL: Record<SignalPriority, string> = { urgent: 'Urgente', high: 'Élevée', medium: 'Normale', low: 'Faible' }
 
 export function signalPlace(s: Pick<SignalSummary, 'unit' | 'property'>, fallback = 'Logement'): string {
   const unit = s.unit?.name

@@ -5,9 +5,8 @@ import { verificationLink } from '~/utils/kycStatus'
  * compte connecté seulement locataire : depuis l'interrupteur des espaces, la page /louer et le menu
  * de l'île. Elle annonce le parcours avant d'ajouter le rôle `landlord` au compte.
  *
- * Ces étapes décrivent la règle actuelle de l'API : publier un bien exige une identité validée
- * (`VerifiedUserGuard`). Quand l'API permettra de préparer ses biens pendant l'examen
- * (BACKEND-ISSUES.md #106), l'étape 2 deviendra « Préparez votre bien pendant l'examen ».
+ * Ces étapes suivent la règle de l'API : un propriétaire prépare ses biens pendant l'examen de sa
+ * pièce, et ses annonces deviennent visibles dès la validation (BACKEND-ISSUES.md #106).
  *
  * Logique pure, testée dans tests/becomeLandlord.test.ts.
  */
@@ -27,7 +26,7 @@ export function becomeLandlordSteps(identityVerified: boolean): BecomeLandlordSt
       text: identityVerified ? 'Déjà fait' : 'Votre pièce d\'identité ou votre permis, et votre nom tel qu\'il y est écrit. Validation sous 24\u00a0h.',
       done: identityVerified
     },
-    { key: 'publish', title: 'Publier votre bien', text: 'Dès la validation : le logement, le prix et des photos.', done: false },
+    { key: 'publish', title: 'Préparer votre bien', text: identityVerified ? 'Le logement, le prix et des photos.' : 'Pendant l\'examen : le logement, le prix et des photos. L\'annonce est visible dès la validation.', done: false },
     { key: 'applications', title: 'Recevoir des candidatures', text: 'Choisissez votre locataire et signez le bail en ligne.', done: false }
   ]
 }

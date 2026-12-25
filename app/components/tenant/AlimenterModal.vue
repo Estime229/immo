@@ -5,7 +5,7 @@ import { errorText } from '~/utils/apiErrors'
 import { applyMoneyInput, formatMoneyInput } from '~/utils/moneyInput'
 
 /**
- * Alimentation volontaire d'un tampon du bail (avance ou loyers prépayés), prélevée sur la tirelire.
+ * Alimentation volontaire d'un tampon du bail (avance ou loyers prépayés), prélevée sur le solde.
  * L'API refuse tout montant au-delà du reste à atteindre (400) : on le montre et on plafonne avant l'envoi,
  * puis on fait vérifier le débit avant de l'envoyer.
  */
@@ -77,10 +77,10 @@ const presets = computed(() => {
 const validation = computed(() => {
   if (!amountNum.value) return null
   if (amountNum.value > missing.value) return `Au maximum ${formatFcfa(missing.value)} : c'est ce qu'il manque pour atteindre le montant prévu au bail.`
-  if (wallet.state.value === 'success' && amountNum.value > available.value) return `Votre part réservée au logement n'est que de ${formatFcfa(available.value)}.`
+  if (wallet.state.value === 'success' && amountNum.value > available.value) return `Votre solde n'est que de ${formatFcfa(available.value)}.`
   return null
 })
-const shortOfSavings = computed(() => wallet.state.value === 'success' && amountNum.value > available.value && amountNum.value <= missing.value)
+const shortOfBalance = computed(() => wallet.state.value === 'success' && amountNum.value > available.value && amountNum.value <= missing.value)
 const canReview = computed(() => bufferState.value === 'ready' && wallet.state.value === 'success' && amountNum.value > 0 && !validation.value)
 
 function close() {
@@ -101,7 +101,7 @@ async function submit() {
     if (kind.value === 'advance') await leasesApi.topUpAdvanceBuffer(lease.id, amountNum.value)
     else await leasesApi.topUpPrepaidBuffer(lease.id, amountNum.value)
     await Promise.allSettled([loadBuffer(), wallet.reload()])
-    leaseFlash.value = { leaseId: lease.id, text: `${formatFcfa(amountNum.value)} versés sur ${bufferName.value}, prélevés sur votre part réservée au logement.` }
+    leaseFlash.value = { leaseId: lease.id, text: `${formatFcfa(amountNum.value)} versés sur ${bufferName.value}, prélevés sur votre solde.` }
     step.value = 'done'
   } catch (e) {
     errorMessage.value = e instanceof ApiRequestError ? errorText(e.mapped, "L'alimentation a échoué.") : "L'alimentation a échoué."
@@ -122,7 +122,7 @@ function pct(balance: number, target: number) {
     <template v-if="step !== 'done'">
       <p class="m-0 text-[15px] leading-[1.55] text-[var(--text-muted)]">
         {{ kind === 'advance' ? 'L\'avance couvre automatiquement une échéance manquée.' : 'Les loyers payés d\'avance sont consommés en priorité sur vos prochaines échéances.' }}
-        Le montant est prélevé sur votre part réservée au logement.
+        Le montant est prélevé sur votre solde.
       </p>
 
       <DataSkeletonCard v-if="bufferState === 'loading'" class="mt-4" :height="96" :lines="0" />
@@ -146,7 +146,7 @@ function pct(balance: number, target: number) {
             </div>
             <div>
               <p class="m-0 font-mono text-lg font-bold text-green-900">{{ wallet.state.value === 'success' ? formatFcfaShort(available) : '…' }}</p>
-              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-muted)]">Part réservée au logement</p>
+              <p class="mb-0 mt-0.5 text-[13px] text-[var(--text-muted)]">Votre solde</p>
             </div>
           </div>
         </div>
@@ -164,12 +164,12 @@ function pct(balance: number, target: number) {
             <button v-for="p in presets" :key="p.value" type="button" class="flex-1 whitespace-nowrap rounded-pill border bg-white px-3 py-2 font-mono text-[14px] font-bold" :class="amountNum === p.value ? 'border-green-600 text-green-700' : 'border-[var(--border-default)]'" @click="amount = String(p.value)">{{ p.label }}</button>
           </div>
           <p v-if="validation" class="mb-0 mt-2.5 text-[14px] font-semibold text-danger-fg">{{ validation }}</p>
-          <button v-if="shortOfSavings" type="button" class="mt-1.5 text-[14px] font-bold text-green-700 underline" @click="rechargeFirst">Recharger mon portefeuille</button>
+          <button v-if="shortOfBalance" type="button" class="mt-1.5 text-[14px] font-bold text-green-700 underline" @click="rechargeFirst">Recharger mon portefeuille</button>
         </template>
         <CoreInlineConfirm
           v-else
           class="mt-4"
-          :message="`Débiter ${formatFcfa(amountNum)} de votre part réservée au logement pour ${bufferName} ? Il vous restera ${formatFcfa(available - amountNum)}.`"
+          :message="`Débiter ${formatFcfa(amountNum)} de votre solde pour ${bufferName} ? Il vous restera ${formatFcfa(available - amountNum)}.`"
           confirm-label="Verser"
           :loading="loading"
           @confirm="submit"
@@ -185,7 +185,7 @@ function pct(balance: number, target: number) {
       <p class="mb-0 mt-4 text-base font-bold"><span class="font-mono">{{ formatFcfa(amountNum) }}</span> versés</p>
       <p class="mx-auto mb-0 mt-2 max-w-[320px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
         <template v-if="buffer">{{ bufferStatusLead }} <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfaShort(buffer.balance) }} / {{ formatFcfaShort(buffer.target) }}</span>.</template>
-        <template v-if="wallet.state.value === 'success'"> Part réservée restante : <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(available) }}</span>.</template>
+        <template v-if="wallet.state.value === 'success'"> Solde restant : <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(available) }}</span>.</template>
       </p>
     </div>
 

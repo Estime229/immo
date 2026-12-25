@@ -85,6 +85,10 @@ export interface PropertySearchResult {
   city?: { id: string; name: string }
   neighborhood?: { id: string; name: string }
   owner?: { id: string; first_name: string | null; last_name: string | null; avatar_url: string | null }
+  /** Agent mandaté désigné sur ce bien. */
+  agent_id?: string | null
+  /** `GET /property/owner/me` : bien d'un mandant, que l'on gère comme agent. */
+  access_via?: 'mandate'
 }
 
 export interface PropertySearchPage {
@@ -120,6 +124,15 @@ export interface ReviewItem {
   comment: string | null
   created_at: string
   reviewer: { id: string; first_name: string | null; last_name: string | null; avatar_url: string | null }
+}
+
+/** Un avis que j'ai laissé (`GET /reviews/my`, `POST /reviews`). */
+export interface MyReview {
+  id: string
+  visit_id: string
+  rating: number
+  comment: string | null
+  created_at: string
 }
 
 /** `average` à 0 si aucun avis — jamais null. */

@@ -6,9 +6,9 @@ import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { bookingPhase, PHASE_LABEL, PHASE_TONE } from '~/utils/bookings'
 import { leasePhase, LEASE_PHASE_TONE, TENANT_LEASE_PHASE_LABEL } from '~/utils/leases'
-import { walletBreakdown } from '~/utils/wallet'
 import { housingPlaceLine } from '~/utils/housingCover'
 import { displayName } from '~/utils/displayName'
+import { tenantDepositTodos } from '~/utils/deposit'
 import { buildHomeTodos, currentLeases, inventorySignSteps } from '~/utils/tenantDashboard'
 import { buildJourneys, splitJourneys } from '~/utils/tenantJourneys'
 import { frDate } from '~/utils/dates'
@@ -33,6 +33,7 @@ const visitsApi = useVisitsApi()
 const rentalApi = useRentalRequestsApi()
 const inventoriesApi = useInventoriesApi()
 const messagingApi = useMessagingApi()
+const depositsApi = useDepositsApi()
 
 // Baux et wallet : état partagé avec l'en-tête, l'écran du bail et la modale de paiement.
 const leasesBlock = useTenantLeases()
@@ -41,7 +42,8 @@ const housingRequestsBlock = useFetchBlock(() => housingRequestsApi.fetchMine())
 const waitlistBlock = useFetchBlock(() => waitlistApi.fetchMine())
 const visitsBlock = useFetchBlock(() => visitsApi.fetchMine('tenant'))
 const requestsBlock = useFetchBlock(() => rentalApi.fetchMine('tenant'))
-const localBlocks = [bookingsBlock, housingRequestsBlock, waitlistBlock, visitsBlock, requestsBlock]
+const depositsBlock = useFetchBlock(() => depositsApi.fetchMine())
+const localBlocks = [bookingsBlock, housingRequestsBlock, waitlistBlock, visitsBlock, requestsBlock, depositsBlock]
 
 /** Premier chargement seulement : une relecture après un paiement ne remplace pas la page par des squelettes. */
 const ready = ref(false)
@@ -89,7 +91,7 @@ const housings = computed(() => [
     return {
       key: `stay-${b.id}`,
       isStay: true,
-      to: `/locataire/reservations?booking=${b.id}`,
+      to: `/locataire/reservations/${b.id}`,
       title,
       place: housingPlaceLine(title, cover),
       photoUrl: cover === undefined ? undefined : cover?.photoUrl ?? null,
@@ -162,11 +164,16 @@ const steps = computed(() => buildHomeTodos({
   inventorySteps: inventorySteps.value,
   journeys: journeys.value
 }))
-/** L'identité passe devant seulement si la pièce est refusée ; sinon, d'abord les démarches en cours. */
+/** Les retards, puis la caution à défendre (7 jours). L'identité passe devant seulement si la pièce est refusée. */
 const todos = computed<HomeTodo[]>(() => {
   const kyc = verificationTodo(stage.value, 'locataire')
-  if (!kyc) return steps.value
-  return kyc.late ? [...steps.value.filter(t => t.late), kyc, ...steps.value.filter(t => !t.late)] : [...steps.value, kyc]
+  return [
+    ...steps.value.filter(t => t.late),
+    ...tenantDepositTodos(depositsBlock.items.value),
+    ...(kyc?.late ? [kyc] : []),
+    ...steps.value.filter(t => !t.late),
+    ...(kyc && !kyc.late ? [kyc] : [])
+  ]
 })
 
 /* ---- Démarches en cours : un séjour payé est déjà dans « Mon logement » ---- */
@@ -174,7 +181,7 @@ const ongoing = computed(() => splitJourneys(journeys.value).ongoing.filter(j =>
 const ONGOING_SHOWN = 3
 
 /* ---- Solde ---- */
-const balance = computed(() => walletBreakdown(wallet.wallet.value?.balance_total, wallet.wallet.value?.balance_savings).total)
+const balance = wallet.balanceTotal
 const walletKnown = computed(() => wallet.state.value !== 'loading' && wallet.state.value !== 'idle' && wallet.state.value !== 'error')
 /** Sans logement, un solde vide n'apprend rien ; un solde en erreur ou non nul reste visible. */
 const showWallet = computed(() => !!mainHousing.value || !walletKnown.value || balance.value !== 0)
@@ -193,7 +200,7 @@ async function retryAll() {
 </script>
 
 <template>
-  <div class="@container max-w-[880px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="@container animate-[im-fade_.3s_ease_backwards]">
     <div v-if="!ready" class="flex flex-col gap-4.5" aria-busy="true">
       <DataSkeletonCard :height="96" :lines="1" />
       <DataSkeletonCard :height="200" :lines="2" />
@@ -241,7 +248,7 @@ async function retryAll() {
             <NuxtLink v-for="j in ongoing.slice(0, ONGOING_SHOWN)" :key="j.key" :to="j.to" class="flex items-center gap-3 border-b border-sand-200 py-3.5 text-inherit no-underline last:border-b-0">
               <span class="min-w-0 flex-1">
                 <span class="block text-[15px] font-bold leading-snug [overflow-wrap:anywhere]">{{ j.title }}</span>
-                <span class="mt-0.5 block text-[14px] text-[var(--text-secondary)]">{{ j.status }}</span>
+                <span class="mt-0.5 block text-[14px] text-[var(--text-secondary)]">{{ [j.status, j.detail].filter(Boolean).join(' · ') }}</span>
               </span>
               <ChevronRight class="h-[18px] w-[18px] flex-none text-[var(--text-faint)]" :stroke-width="1.9" aria-hidden="true" />
             </NuxtLink>

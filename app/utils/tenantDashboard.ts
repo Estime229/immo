@@ -1,6 +1,7 @@
 import { invoiceView, leasePhase, sortInvoices } from './leases'
 import { bookingPhase } from './bookings'
 import type { BookingSummary, HousingRequestSummary, LeaseInvoice, LeaseSummary, WaitlistEntry } from '../types/tenant'
+import { waitlistFreed } from './waitlist'
 import type { Journey } from './tenantJourneys'
 import { bookingPayLink, leaseEntryLink, leaseSignLink } from './tenantLinks'
 import { frDate } from '~/utils/dates'
@@ -168,7 +169,7 @@ export function buildNextSteps(input: {
         label: `Séjour en cours — ${place}`,
         hint: `Départ le ${shortDay(booking.check_out)}`,
         cta: 'Voir',
-        to: `/locataire/reservations?booking=${booking.id}`,
+        to: `/locataire/reservations/${booking.id}`,
         kind: 'stay'
       })
     } else if (phase === 'upcoming') {
@@ -177,14 +178,14 @@ export function buildNextSteps(input: {
         label: `Arrivée le ${shortDay(booking.check_in)} — ${place}`,
         hint: dates,
         cta: 'Voir',
-        to: `/locataire/reservations?booking=${booking.id}`,
+        to: `/locataire/reservations/${booking.id}`,
         kind: 'stay'
       })
     }
   }
 
   for (const entry of input.waitlist) {
-    if (entry.notified_at) {
+    if (waitlistFreed(entry)) {
       // `GET /units/waitlist/mine` joint l'unité complète, `property_id` compris (colonne de l'entité) — absent du type.
       const propertyId = (entry.unit as { property_id?: string | null }).property_id
       steps.push({
@@ -205,7 +206,7 @@ export function buildNextSteps(input: {
         label: `${hr.response_count} réponse${hr.response_count > 1 ? 's' : ''} reçue${hr.response_count > 1 ? 's' : ''} à votre demande de logement`,
         hint: hr.description,
         cta: 'Voir',
-        to: `/locataire/demandes?request=${hr.id}`,
+        to: `/locataire/demandes/${hr.id}`,
         kind: 'request'
       })
     }

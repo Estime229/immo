@@ -19,14 +19,14 @@ const ALL_CARDS = [
   {
     icon: ShieldCheck,
     title: 'Vérifier mon identité',
-    text: "Une pièce d'identité suffit. On vous la demande au moment de visiter, de candidater ou de réserver.",
+    text: "Une pièce d'identité suffit. On vous la demande pour signer un bail, payer un séjour ou retirer de l'argent.",
     link: { label: 'Vérifier', to: verificationLink('/locataire/guide') },
     kyc: true
   },
   {
     icon: Lock,
     title: 'La caution gardée par Ekaaro',
-    text: "Payée avec l'avance, elle est gardée par Ekaaro pendant tout le bail : ni vous ni le propriétaire n'y touchez. Sa restitution ne se fait pas encore dans l'application.",
+    text: "Payée avec l'avance, elle est gardée par Ekaaro pendant tout le bail : ni vous ni le propriétaire n'y touchez. Elle vous est rendue après l'état des lieux de sortie, moins une éventuelle retenue.",
     link: { label: 'Mes cautions', to: '/locataire/wallet' }
   },
   {
@@ -47,9 +47,9 @@ const HELP_CARDS = computed(() => ALL_CARDS.filter(c => !('kyc' in c) || !identi
 </script>
 
 <template>
-  <div class="max-w-[880px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <LayoutHelpCard class="mb-4.5" />
-    <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4.5 sm:grid-cols-2 xl:grid-cols-3">
       <section v-for="g in HELP_CARDS" :key="g.title" class="flex flex-col rounded-card bg-white shadow-soft p-5.5">
         <div class="grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><component :is="g.icon" class="h-5 w-5" :stroke-width="1.9" aria-hidden="true" /></div>
         <h2 class="mb-0 mt-3.5 text-[16px] font-bold">{{ g.title }}</h2>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, isDayBlocked, quoteStay, rangeHitsBlock, stayLengthError, syncedBasePrice, unusedTiers, validatePrice } from '../app/utils/stayPricing'
+import { addDays, isDayBlocked, parseStayLimits, quoteStay, stayLimitsLabel, tierMinimum, rangeHitsBlock, stayLengthError, syncedBasePrice, unusedTiers, validatePrice } from '../app/utils/stayPricing'
 
 const tiers = [
   { billing_frequency: 'daily', price: '10000', is_available: true, min_periods: 1 },
@@ -102,5 +102,27 @@ describe('unusedTiers — tarifs qu\'aucun séjour n\'utilisera', () => {
   it('sans tarif à la nuit actif, ou tarif suspendu : rien à signaler', () => {
     expect(unusedTiers([tier('daily', 10000, { is_available: false }), tier('weekly', 90000)])).toEqual([])
     expect(unusedTiers([tier('daily', 10000), tier('weekly', 90000, { is_available: false })])).toEqual([])
+  })
+})
+
+describe('textes et saisie de la page Tarifs', () => {
+  it('dit dès quelle durée un tarif s\'applique', () => {
+    expect(tierMinimum({ billing_frequency: 'daily', min_periods: 1 })).toBe('Dès 1 nuit')
+    expect(tierMinimum({ billing_frequency: 'daily', min_periods: 3 })).toBe('Dès 3 nuits')
+    expect(tierMinimum({ billing_frequency: 'weekly', min_periods: 2 })).toBe('Dès 2 semaines (14 nuits)')
+  })
+  it('dit la durée de séjour en clair', () => {
+    expect(stayLimitsLabel(2, 30)).toBe('De 2 à 30 nuits')
+    expect(stayLimitsLabel(2, 2)).toBe('2 nuits exactement')
+    expect(stayLimitsLabel(1, null)).toBe('1 nuit au moins')
+    expect(stayLimitsLabel(null, 30)).toBe('30 nuits au plus')
+    expect(stayLimitsLabel(null, undefined)).toBe('Sans limite')
+  })
+  it('lit la saisie : vide = pas de limite, sinon des nuits entières dans le bon ordre', () => {
+    expect(parseStayLimits('', ' ')).toEqual({ min: null, max: null })
+    expect(parseStayLimits('2', '30')).toEqual({ min: 2, max: 30 })
+    expect(parseStayLimits('0', '')).toHaveProperty('error')
+    expect(parseStayLimits('2.5', '')).toHaveProperty('error')
+    expect(parseStayLimits('5', '3')).toHaveProperty('error')
   })
 })

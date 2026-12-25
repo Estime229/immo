@@ -1,5 +1,6 @@
 import type { KycDocumentType } from '../types/kyc'
 import { validateIfu, validateRccm } from './onboarding'
+import { normalizeBeninPhone } from './wallet'
 
 /**
  * Parcours de vérification en étapes (refonte, dans l'esprit d'Airbnb). Avant :
@@ -92,7 +93,7 @@ export const ROLE_DOCS: Record<KycRole, DocOption[]> = {
 }
 
 /* ---- Coordonnées ---- */
-export interface CoordForm { fullName: string; company: string; ifu: string; rccm: string }
+export interface CoordForm { fullName: string; phone: string; company: string; ifu: string; rccm: string }
 
 /**
  * Le propriétaire loue « en son nom » (par défaut : aucun champ d'entreprise) ou « au nom d'une
@@ -107,11 +108,14 @@ export interface SavedCompany { company?: boolean; ifu?: boolean; rccm?: boolean
 /**
  * `business` : le propriétaire a choisi « au nom d'une société ». La raison sociale, l'IFU et le
  * RCCM deviennent alors obligatoires (sauf déjà enregistrés), et l'IFU et le RCCM doivent avoir
- * le bon format.
+ * le bon format. Le téléphone est demandé à tous (décision du 21/12/2026) : il figure sur le bail.
  */
-export function coordErrors(f: CoordForm, opts: { business: boolean; nameSaved: boolean; saved?: SavedCompany }): Partial<Record<keyof CoordForm, string>> {
+export function coordErrors(f: CoordForm, opts: { business: boolean; nameSaved: boolean; phoneSaved: boolean; saved?: SavedCompany }): Partial<Record<keyof CoordForm, string>> {
   const e: Partial<Record<keyof CoordForm, string>> = {}
   if (!f.fullName.trim() && !opts.nameSaved) e.fullName = 'Indiquez votre nom tel qu\'il figure sur votre pièce d\'identité.'
+  if (f.phone.trim() ? !normalizeBeninPhone(f.phone) : !opts.phoneSaved) {
+    e.phone = f.phone.trim() ? 'Numéro invalide : 8 chiffres, ou 10 chiffres commençant par 01.' : 'Indiquez votre numéro de téléphone.'
+  }
   if (opts.business) {
     const saved = opts.saved ?? {}
     if (!f.company.trim() && !saved.company) e.company = 'Indiquez le nom de la société.'

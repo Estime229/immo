@@ -1,5 +1,5 @@
 /**
- * Profil du locataire en lignes (audit Airbnb F8) : une ligne par information, avec sa valeur,
+ * Profils en lignes (audit Airbnb F8) : une ligne par information, avec sa valeur,
  * la raison de la demande et un bouton « Modifier » ou « Ajouter ». Logique pure, testée dans
  * tests/accountSettings.test.ts.
  */
@@ -51,7 +51,7 @@ export const VERIFICATION_ACTION: Record<VerificationStage, string> = {
   todo: 'Vérifier'
 }
 
-export type SecretKey = 'full_name' | 'profession' | 'emergency_contact'
+export type SecretKey = 'full_name' | 'profession' | 'emergency_contact' | 'company' | 'ifu' | 'rccm'
 
 /**
  * Ce qu'il faut envoyer pour un champ chiffré. `clear` : la valeur enregistrée est effacée

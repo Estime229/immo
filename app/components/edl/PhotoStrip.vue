@@ -15,6 +15,8 @@ const props = defineProps<{
   /** URLs de stockage des photos ajoutées ou récupérées dans la session. */
   urls?: string[]
   editable?: boolean
+  /** Photos souvent déjà prises : le téléphone propose aussi la galerie, pas seulement l'appareil photo. */
+  gallery?: boolean
 }>()
 const emit = defineEmits<{ added: [url: string]; removeExisting: [pi: number]; removeUrl: [url: string] }>()
 
@@ -78,7 +80,7 @@ function open(src: string | null | undefined) {
       </div>
       <span v-if="uploading" class="grid h-16 w-16 place-items-center rounded-sm border border-dashed border-[var(--border-default)] text-[13px] text-[var(--text-faint)]">Envoi…</span>
       <template v-if="editable">
-        <input ref="input" type="file" accept="image/*" capture="environment" multiple class="hidden" @change="onFiles">
+        <input ref="input" type="file" accept="image/*" :capture="gallery ? undefined : 'environment'" multiple class="hidden" @change="onFiles">
         <button type="button" class="h-16 rounded-sm border border-dashed border-[var(--border-default)] bg-white px-3 text-[13px] font-bold text-[var(--text-muted)] hover:border-green-600" @click="input?.click()"><span class="inline-flex items-center gap-1.5"><Camera class="h-4 w-4" :stroke-width="1.9" />Photo</span></button>
       </template>
     </div>

@@ -16,14 +16,14 @@ const bookingsApi = useBookingsApi()
 
 /**
  * Payer un séjour demande une pièce d'identité déposée, même pas encore validée : l'équipe Ekaaro
- * la vérifie avant l'arrivée (décision produit du 21/12/2026, BACKEND-ISSUES #105 ; l'API ne le
- * contrôle pas encore). Au retour du parcours, « Mes séjours » rouvre ce paiement (`?booking=`),
+ * la vérifie avant l'arrivée (décision produit du 21/12/2026, 403 `error.ID_CARD_REQUIRED`
+ * côté API). Au retour du parcours, la page du séjour rouvre ce paiement (`?pay=1`),
  * d'où qu'on soit parti.
  */
 const { stage } = useVerification()
 const currentUser = useAuthUser()
 const verification = computed(() => (!currentUser.value || stageAllows(stage.value, 'deposited') ? null : verificationGateCopy(stage.value, 'payer ce séjour', 'deposited')))
-const verificationTarget = computed(() => verificationLink(`/locataire/reservations?booking=${props.booking.id}`))
+const verificationTarget = computed(() => verificationLink(bookingPayLink(props.booking.id)))
 
 const promoCode = ref('')
 const previewLoading = ref(false)
@@ -219,7 +219,7 @@ function close() {
         </template>
         <template v-else>
           <CoreButton tone="secondary" full-width @click="close">Fermer</CoreButton>
-          <NuxtLink :to="`/locataire/reservations?booking=${booking.id}`" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-[15px] font-bold text-white shadow-action" @click="close">Mes séjours</NuxtLink>
+          <NuxtLink :to="`/locataire/reservations/${booking.id}`" class="flex w-full items-center justify-center rounded-md bg-[image:var(--action-primary)] px-4 text-[15px] font-bold text-white shadow-action" @click="close">Voir mon séjour</NuxtLink>
         </template>
       </div>
     </template>

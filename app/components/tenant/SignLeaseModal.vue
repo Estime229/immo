@@ -14,8 +14,8 @@ const doc = useOpenDocument()
 const open = computed(() => leaseModal.value === 'signer-bail')
 
 /**
- * Signer un bail exige une identité validée (décision produit du 21/12/2026). L'API ne le contrôle
- * pas encore (BACKEND-ISSUES #105) : c'est le site qui bloque, avant de montrer le formulaire.
+ * Signer un bail exige une identité validée (décision produit du 21/12/2026). L'API le
+ * contrôle aussi (403 `error.KYC_REQUIRED`) : le site le dit avant de montrer le formulaire.
  */
 const route = useRoute()
 const { stage, canAct } = useVerification()
@@ -68,11 +68,9 @@ async function submit() {
   }
 }
 
-/** Après signature : l'écran du bail montre déjà le paiement de la caution et de l'avance, on y amène directement. */
-async function goToEntryPayment() {
-  close()
-  await nextTick()
-  document.getElementById('paiement-entree')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+/** Après signature : la fenêtre de paiement de la caution et de l'avance prend la suite. */
+function goToEntryPayment() {
+  leaseModal.value = 'payer-entree'
 }
 
 async function readContract() {
@@ -111,7 +109,7 @@ async function readContract() {
       <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
       <p class="mb-0 mt-4 text-base font-bold">Votre signature est enregistrée</p>
       <p class="mx-auto mb-0 mt-2 max-w-[320px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
-        Dernière étape : payer la caution et l'avance<template v-if="entry"> (<span class="font-mono">{{ formatFcfa(entry.total) }}</span>)</template>, prélevées sur votre part réservée au logement. Ce paiement active le bail.
+        Dernière étape : payer la caution et l'avance<template v-if="entry"> (<span class="font-mono">{{ formatFcfa(entry.total) }}</span>)</template>, prélevées sur votre solde. Ce paiement active le bail.
       </p>
     </div>
 

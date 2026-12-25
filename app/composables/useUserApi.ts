@@ -2,9 +2,12 @@
 export function useUserApi() {
   const api = useApi()
 
-  /** Anonymise le compte côté serveur — aucun corps de confirmation attendu (schéma vide). */
+  /**
+   * Anonymise le compte côté serveur. Un refus (bail actif, solde non nul…) répond aussi 200, avec un
+   * `status` différent de `completed` et le motif : ne jamais déconnecter sans l'avoir lu.
+   */
   async function deleteAccount() {
-    return api.delete<{ message: string; status: string }>('/user/delete', {})
+    return api.delete<{ message: string; status: string; blocking_reason?: string | null }>('/user/delete', {})
   }
 
   /**
@@ -13,6 +16,11 @@ export function useUserApi() {
    */
   async function updateIdentity(payload: { first_name: string; last_name: string }) {
     return api.post<{ first_name: string; last_name: string }>('/user/update', payload)
+  }
+
+  /** Téléphone du compte (#107), déjà normalisé (« +229… ») : 409 si un autre compte l'utilise. */
+  async function updatePhone(phone: string) {
+    return api.post<{ phone_number: string }>('/user/update', { phone_number: phone })
   }
 
   /**
@@ -26,5 +34,5 @@ export function useUserApi() {
     return api.post('/user/avatar', formData)
   }
 
-  return { deleteAccount, updateIdentity, uploadAvatar }
+  return { deleteAccount, updateIdentity, updatePhone, uploadAvatar }
 }

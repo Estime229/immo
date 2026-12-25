@@ -70,7 +70,7 @@ Les statuts marqués « d'après la doc API » viennent de la doc Swagger de l'A
 | 54 | 🔴 | Un locataire peut signer un bail brouillon jamais envoyé | `PATCH /leases/:id/sign` | 50 |
 | 55 | 🔴 | Re-signer un bail actif le fait repasser « signé » : plus facturé, plus résiliable | `PATCH /leases/:id/sign` | 50 |
 | 56 | ✅ | ~~État des lieux réécrit après la signature de l'autre partie~~ — corrigé (06/10/2026, correctifs backend groupés) | `PATCH /inventories/:id` | 50 |
-| 57 | 🟠 | Aucune restitution de la caution (ni de l'avance, ni du prépayé) — décision produit : non traité dans ce lot (06/10/2026) | `terminate`, `cancel-unpaid` | 50 |
+| 57 | 🟠 | Aucune restitution de la caution (ni de l'avance, ni du prépayé) — **corrigé dans l'API** (24/12/2026, branche `feat/restitution-caution`, pas encore déployée) et branché côté site | `terminate`, `cancel-unpaid` | 50 |
 | 58 | ✅ | ~~Un brouillon de bail bloque le calendrier et ne peut être ni supprimé ni annulé~~ — corrigé (06/10/2026, correctifs backend groupés) | `POST /leases`, `PATCH /leases/:id`, `cancel-unpaid` | 50 |
 | 59 | 🟠 | La fin de bail n'est jamais automatique ; la date de départ du préavis n'est pas renvoyée — **en partie corrigé** (11/12/2026, d'après la doc API) : après un préavis, plus aucune échéance n'est facturée à partir du départ, le bail est clôturé automatiquement une fois la date passée, et `planned_departure_date` est renvoyée ; la doc ne dit rien d'un bail qui atteint `end_date` sans préavis | facturation, `give-notice` | 50 |
 | 60 | 🟠 | Le locataire ne peut pas résilier (garde de rôle), contrairement à la documentation — **en partie corrigé** (06/10/2026) : doc Swagger corrigée (résiliation réservée au propriétaire, confirmé conforme au code) | `PATCH /leases/:id/terminate` | 50 |
@@ -554,6 +554,8 @@ La place de marché repose entièrement sur des propriétaires qui viennent cons
 - L'avance et le prépayé non consommés restent également bloqués.
 - **Attendu** : un circuit de restitution (retenues justifiées par l'état des lieux de sortie, délai, accord des deux parties ou arbitrage).
 - Le frontend promettait « restitués sous 7 jours » : il dit désormais que la restitution n'est pas encore gérée dans l'application.
+- **Corrigé dans l'API** (24/12/2026, module `deposit/`, branche `feat/restitution-caution`, pas encore déployée) : état des lieux de sortie signé, puis 7 jours pour demander une retenue ; sans demande, tout est rendu. Le locataire a 7 jours pour répondre ; en cas de refus ou de silence, l'équipe Ekaaro décide (`/admin/litiges`).
+- **Ordre de publication** : l'API d'abord. Avec l'ancienne API, `/deposits` répond 404 : un bail terminé renvoie vers le support, comme avant, mais les textes (FAQ, guides, annonce) promettent déjà la restitution.
 
 ### 58. 🟠 Un brouillon de bail bloque le calendrier et ne peut être ni supprimé ni annulé
 
@@ -1098,6 +1100,8 @@ Le front suit ces règles dès que l'API le permet. Il peut **ajouter** un contr
 
 Côté site, déjà fait : `GET /property/:id` part avec le jeton quand l'utilisateur est connecté, pour qu'un propriétaire non vérifié voie son propre bien, et `error.ID_CARD_REQUIRED` comme `error.OWNER_KYC_REQUIRED` ont leur message. **Une fois la PR déployée**, le site retire le contrôle avant une visite, une candidature et la préparation d'un bien, ajoute le téléphone au formulaire de vérification et affiche le motif de refus.
 
+**Site aligné le 24/12/2026** : la doc de l'API en ligne montre la PR #15 déployée. Visite, candidature et préparation des biens ne demandent plus de pièce ; le site dit avant de remplir qu'une identité validée est exigée pour créer, modifier ou envoyer un bail, proposer un logement à une demande et pour retirer de l'argent. Le téléphone se renseigne dans le formulaire de vérification et dans le profil (#107), et le motif d'un refus s'affiche (#108). Pas encore rejoué avec un vrai compte.
+
 ### 105. 🟠 Contrôle d'identité du locataire : à déplacer
 
 - **Aujourd'hui** : `VerifiedUserGuard` est posé sur `POST /visits` et `POST /rental/requests`, mais pas sur `PATCH /leases/:id/sign` ni sur les réservations (#47). Un locataire invité directement par un propriétaire peut donc signer un bail sans être vérifié.
@@ -1201,18 +1205,18 @@ Les routes déclarées dans le code de `back-end-api-immo-app` (branche `dev`, d
 
 ### Fonctions de l'API que le site n'utilise pas encore
 
-- 🟠 **Avis** : le site affiche les avis d'un bien (`GET /reviews/property/:id` et `/stats`), mais personne ne peut en laisser.
-  - Pas branchés : `POST /reviews`, `GET /reviews/can/:visitId` (peut-on noter une visite ?) et `GET /reviews/my`.
+- ✅ **Avis** : branché le 24/12/2026 (`POST /reviews` et `GET /reviews/my`) sur la page d'une visite réalisée. À améliorer côté API : le propriétaire n'est pas prévenu d'un nouvel avis, un avis ne peut être ni corrigé ni signalé, et un séjour ne peut pas être noté.
+  - Inutile : `GET /reviews/can/:visitId` (peut-on noter une visite ?), déjà déduit de la visite et de `GET /reviews/my`.
   - Les avis par logement non plus : `GET /reviews/unit/:id` et `/stats`.
 - 🟠 **Consentements** : `POST /compliance/consent` et `GET /compliance/consent/:type` (CGU, marketing, partage des données de paiement). Le choix du bandeau cookies n'est gardé que dans un cookie du navigateur, et l'acceptation des conditions à l'inscription n'est enregistrée nulle part.
-- 🟠 **Liste d'attente, côté locataire** : `POST /units/:unitId/waitlist` (rejoindre la liste) n'est jamais appelé. Le site montre pourtant « mes listes d'attente » (`GET /units/waitlist/mine`) et la liste du propriétaire.
+- ✅ **Liste d'attente, côté locataire** : branchée le 24/12/2026 (`POST` et `DELETE /units/:unitId/waitlist`) sur l'annonce d'un logement pas libre et dans « Mes démarches ». L'API ne prévient qu'une fois par inscription (`notified_at` n'est jamais remis à zéro) : si le logement est repris, le site propose de se réinscrire.
 - 🟠 **Litige d'artisan tranché par l'admin** : `POST /artisan-requests/:id/dispute/admin-resolve` (dernier recours). La page admin des litiges (`/admin/litiges`) s'appuie sur les signalements.
 - 🟡 **Réglages publics** : `GET /settings/public`. Le mode maintenance réglable dans l'admin n'est pas lu par le site.
 - 🟡 **Brouillon d'inscription** : `GET /onboarding/draft`. Le site écrit le brouillon (`POST /onboarding/draft`) mais ne le relit jamais.
 - 🟡 **Historique des signalements d'un logement** : `GET /signals/units/:unitId/history` (historique public, voir #87).
 - 🟡 **Moyens de paiement enregistrés** : `GET` et `POST /profile/payment-methods` (numéros masqués).
 - 🟡 **Notifications push** : `POST /notifications/subscribe` (abonnement Web Push).
-- 🟡 **Dossier de recouvrement pour huissier** : `POST /bailiff/generate-dossier/:leaseId` (PDF, service payant).
+- ✅ **Dossier de recouvrement pour huissier** : branché le 24/12/2026 sur la page du bail (loyers impayés) et dans Documents (`GET /bailiff/dossiers`, `POST /bailiff/generate-dossier/:leaseId`). Corrigé dans l'API en même temps (branche `feat/dossier-recouvrement`, pas encore déployée) : un deuxième dossier sur le même bail échouait toujours, un double-clic pouvait débiter deux fois, rien n'était rendu si le PDF échouait, un dossier payé était introuvable. Tant que l'API n'est pas à jour, le site cache la fonction.
 - 🟡 **QR codes** d'un bien ou d'un logement : `GET /public/qr/property/:id` et `GET /public/qr/unit/:id`.
 - 🟡 **Référentiels** : `GET /ref/enums`, `GET /ref/characteristics` et `GET /ref/:id`. Le site a ces listes en dur (types de contrat, fréquences, statuts…).
 - 🟡 **Médias d'un bien** : `GET /property/:id/media` (la suppression est déjà listée plus haut).
@@ -1245,3 +1249,9 @@ Corrigés dans l'API, PR [Jorgo69/Immo#16](https://github.com/Jorgo69/Immo/pull/
 - **Artisan payé qui ne vient pas** : `POST /artisan-requests/:id/dispute` accepté dès `in_progress`. Seule la part retenue est gelée : la part immédiate est déjà versée au paiement.
 
 Tant que cette branche n'est pas déployée, « Retirer le bail » et « Refuser ce bail » affichent une erreur.
+
+## Solde unique (22/12/2026)
+
+PR [Jorgo69/Immo#17](https://github.com/Jorgo69/Immo/pull/17) (branche `feat/solde-unique`), pas encore déployée : loyers, caution et avance, séjours et versements sur un bail se prélèvent sur `balance_total`. `balance_savings` reste renvoyé, mais il est obsolète.
+
+**Ordre de publication** : le site qui affiche un seul solde ne se publie qu'après le déploiement de cette PR. Avec l'ancienne API, un paiement supérieur à `balance_savings` serait refusé alors que le solde affiché suffit.

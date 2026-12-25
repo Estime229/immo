@@ -46,7 +46,7 @@ export const NAV_ITEMS = [
 
 /** Laquelle des modales secondaires du bail est ouverte ('' = aucune). */
 export function useLeaseModal() {
-  return useState<'' | 'preavis' | 'alimenter-avance' | 'alimenter-prepaye' | 'signer-bail'>('tenantLeaseModal', () => '')
+  return useState<'' | 'preavis' | 'alimenter-avance' | 'alimenter-prepaye' | 'signer-bail' | 'payer-entree'>('tenantLeaseModal', () => '')
 }
 
 /**

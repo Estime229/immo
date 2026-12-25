@@ -203,7 +203,7 @@ const title = computed(() => {
         <div class="mt-2.5 flex gap-2">
           <button v-for="p in RECHARGE_PRESETS" :key="p" type="button" class="min-h-11 flex-1 rounded-pill border bg-white font-mono text-[14px] font-bold transition-colors" :class="amountNum === p ? 'border-green-600 text-green-700' : 'border-[var(--border-default)] hover:border-green-600'" @click="amount = String(p)">{{ formatFcfaShort(p) }}</button>
         </div>
-        <!-- La recharge alimente directement la tirelire (RecordTransaction type SAVING côté API, pas une étape séparée). -->
+        <!-- La recharge crédite le solde (RecordTransaction type SAVING côté API). -->
         <p class="mb-0 mt-2.5 text-[14px] text-[var(--text-faint)]">Crédité sur votre portefeuille dès la confirmation : il paiera un loyer ou un séjour.</p>
         <WalletMomoPicker
           v-model:gateway-id="pay.momo.selectedGatewayId"
@@ -221,7 +221,7 @@ const title = computed(() => {
         <div class="mx-auto grid h-14 w-14 animate-[im-pop_.5s_ease] place-items-center rounded-pill bg-green-600 text-white"><Check class="h-7 w-7" :stroke-width="2.4" /></div>
         <p class="mb-0 mt-4 text-[18px] font-bold"><span class="font-mono">{{ formatFcfa(pay.momo.amount) }}</span> crédités sur votre portefeuille</p>
         <p v-if="pay.wallet.state === 'success'" class="mx-auto mb-0 mt-2 max-w-[340px] text-[15px] leading-[1.55] text-[var(--text-muted)]">
-          Disponible pour un loyer ou un séjour : <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(pay.wallet.spendable) }}</span>.
+          Votre solde : <span class="font-mono font-bold text-[var(--text-primary)]">{{ formatFcfa(pay.wallet.spendable) }}</span>.
         </p>
       </div>
 

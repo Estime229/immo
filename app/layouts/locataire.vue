@@ -2,6 +2,7 @@
 import type { Component } from 'vue'
 import { ArrowLeft, CircleUserRound, House, KeyRound, ListChecks, MessageSquare, Search } from '@lucide/vue'
 import type { MobileTab, NavIconName } from '~/utils/mobileNav'
+import { navKeyForPath } from '~/utils/proNav'
 import { groupBadge, TENANT_GROUPS, tenantGroupOf, type TenantGroup } from '~/utils/tenantNav'
 
 const route = useRoute()
@@ -71,8 +72,12 @@ function navCount(n: { key: string; count?: string }) {
   }
   return n.count ?? ''
 }
-const currentKey = computed(() => NAV_ITEMS.find(n => n.to === route.path)?.key ?? 'dash')
-const pageTitle = computed(() => currentKey.value === 'dash' ? (firstName.value ? `Bonjour ${firstName.value}` : 'Bonjour') : PAGE_TITLES[currentKey.value] ?? '')
+/** Un signalement ou un séjour ouvert (`/locataire/signalements/:id`) reste rattaché à sa rubrique. */
+const currentKey = computed(() => navKeyForPath(NAV_ITEMS, route.path, '/locataire', 'dash'))
+/** Page d'un seul élément : son propre titre, et son propre lien de retour vers la liste. */
+const ITEM_TITLES: Record<string, string> = { signalements: 'Signalement', reservations: 'Séjour', visites: 'Visite', candidatures: 'Candidature', demandes: 'Demande' }
+const itemTitle = computed(() => ITEM_TITLES[/^\/locataire\/([^/]+)\/[^/]+$/.exec(route.path)?.[1] ?? ''] ?? '')
+const pageTitle = computed(() => currentKey.value === 'dash' ? (firstName.value ? `Bonjour ${firstName.value}` : 'Bonjour') : itemTitle.value ? itemTitle.value : PAGE_TITLES[currentKey.value] ?? '')
 /** Titre d'onglet (Lot 56) : l'intitulé de la page, sinon celui de l'espace. */
 useHead({ title: computed(() => (currentKey.value === 'dash' ? 'Accueil' : pageTitle.value) || 'Espace locataire') })
 /** Groupe de la page courante (menu à 5 entrées) et lien d'entrée de chaque groupe : sa première rubrique. */
@@ -89,18 +94,23 @@ const GROUP_ICON: Record<TenantGroup['key'], Component> = {
   messages: MessageSquare,
   compte: CircleUserRound
 }
+/** Rubriques d'un groupe ; les pages de détail d'une démarche ont à la place un lien de retour. */
+const tabsOf = (g: TenantGroup) => g.items.filter(i => !i.detail).map(i => ({ key: i.key, label: i.label, to: itemByKey(i.key).to, active: currentKey.value === i.key, badge: countOfKey(i.key) }))
+/** Sous-menu de la barre latérale : aucun pour un groupe d'une seule page. */
+const childrenOf = (g: TenantGroup) => { const tabs = tabsOf(g); return tabs.length > 1 ? tabs : [] }
 const sidebarItems = computed(() => TENANT_GROUPS.map(g => ({
   key: g.key,
   label: g.label,
   to: groupTo(g),
   icon: GROUP_ICON[g.key],
   badge: groupBadge(g, countOfKey),
-  active: currentGroup.value?.key === g.key
+  active: currentGroup.value?.key === g.key,
+  children: childrenOf(g)
 })))
 
-/** Onglets de la page ; les pages de détail d'une démarche ont à la place un lien de retour. */
-const subTabs = computed(() => (currentGroup.value?.items ?? []).filter(i => !i.detail).map(i => ({ key: i.key, label: i.label, to: itemByKey(i.key).to, active: currentKey.value === i.key, badge: countOfKey(i.key) })))
-const isDetailPage = computed(() => !!currentGroup.value?.items.find(i => i.key === currentKey.value)?.detail)
+/** Onglets de la page, sous `lg`. */
+const subTabs = computed(() => (currentGroup.value ? tabsOf(currentGroup.value) : []))
+const isDetailPage = computed(() => !itemTitle.value && !!currentGroup.value?.items.find(i => i.key === currentKey.value)?.detail)
 
 const leaseMenuOpen = ref(false)
 
@@ -199,8 +209,9 @@ const mobileTabs = computed<MobileTab[]>(() => sidebarItems.value.map(i => ({ ke
         </div>
       </header>
 
-      <div class="lg:max-w-[1240px] lg:px-8">
-      <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" :items="subTabs" :label="currentGroup.label" />
+      <div class="lg:max-w-[1720px] lg:px-8">
+      <!-- Sur grand écran, ces rubriques sont dans la barre latérale. -->
+      <LayoutSubTabs v-if="currentGroup && subTabs.length > 1" class="lg:hidden" :items="subTabs" :label="currentGroup.label" />
 
       <div class="w-full px-4 pb-[calc(var(--mobile-tabbar-space)+1.5rem)] pt-7 sm:px-8 lg:px-0 lg:pb-[60px]">
         <NuxtLink v-if="isDetailPage" to="/locataire/demarches" class="-mt-3 mb-2 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-green-700">

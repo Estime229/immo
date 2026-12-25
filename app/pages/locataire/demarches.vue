@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { ChevronDown, Search } from '@lucide/vue'
+import { BedDouble, BellOff, BellRing, ChevronDown, ChevronRight, House, Megaphone, Search } from '@lucide/vue'
+import type { WaitlistEntry } from '~/types/tenant'
+import { ApiRequestError } from '~/utils/authenticatedFetcher'
+import { errorText } from '~/utils/apiErrors'
 import { buildJourneys, splitJourneys } from '~/utils/tenantJourneys'
 
 definePageMeta({ layout: 'locataire' })
 
 /**
  * « Mes démarches » : visites, candidatures, baux en préparation, séjours, demandes de logement et
- * liste d'attente réunis, une ligne par logement avec son étape (voir utils/tenantJourneys). Les pages Visites,
- * Candidatures, Séjours et Demandes restent, pour le détail et l'historique complet.
+ * liste d'attente réunis, une ligne par logement : où ça en est, et un bouton s'il y a quelque chose à
+ * faire (voir utils/tenantJourneys). La ligne ouvre la page de détail, qui montre les étapes.
  */
 const visitsApi = useVisitsApi()
 const rentalApi = useRentalRequestsApi()
@@ -51,11 +54,40 @@ const journeys = computed(() => buildJourneys({
   waitlist: waitlistBlock.items.value
 }))
 const groups = computed(() => splitJourneys(journeys.value))
+const sections = computed(() => [
+  { key: 'todo', title: 'À faire', rows: groups.value.todo },
+  { key: 'ongoing', title: 'En cours', rows: groups.value.ongoing }
+].filter(s => s.rows.length).map(s => ({ ...s, hasMenu: s.rows.some(j => j.kind === 'attente') })))
 const showFinished = ref(false)
+
+/* ---- Quitter une liste d'attente ---- */
+const user = useAuthUser()
+const leaving = ref<WaitlistEntry | null>(null)
+const leaveBusy = ref(false)
+const leaveError = ref('')
+function askLeave(key: string) {
+  leaveError.value = ''
+  leaving.value = waitlistBlock.items.value.find(w => `attente-${w.id}` === key) ?? null
+}
+async function leave() {
+  if (!leaving.value || !user.value) return
+  leaveBusy.value = true
+  leaveError.value = ''
+  try {
+    await waitlistApi.removeEntry(leaving.value.unit_id, user.value.id)
+    leaving.value = null
+    await waitlistBlock.load()
+  } catch (e) {
+    leaveError.value = e instanceof ApiRequestError ? errorText(e.mapped, 'Vous êtes toujours sur la liste : réessayez.') : 'Vous êtes toujours sur la liste : réessayez.'
+  } finally {
+    leaveBusy.value = false
+  }
+}
+const ICON = { location: House, sejour: BedDouble, demande: Megaphone, attente: BellRing } as const
 </script>
 
 <template>
-  <div class="max-w-[880px] animate-[im-fade_.3s_ease_backwards]">
+  <div class="animate-[im-fade_.3s_ease_backwards]">
     <!-- Un seul bandeau d'erreur pour la page (audit D7). -->
     <FeedbackPartialError
       v-if="failed && !loading"
@@ -65,7 +97,7 @@ const showFinished = ref(false)
     />
 
     <div v-if="loading && !journeys.length" class="flex flex-col gap-3.5">
-      <DataSkeletonCard v-for="i in 3" :key="i" :height="150" :lines="1" />
+      <DataSkeletonCard v-for="i in 3" :key="i" :height="72" :lines="1" />
     </div>
 
     <FeedbackEmptyState
@@ -79,18 +111,22 @@ const showFinished = ref(false)
     />
 
     <template v-else>
-      <section v-if="groups.todo.length" class="mb-7">
-        <h2 class="mb-3 mt-0 text-[18px] font-bold">À faire <span class="font-mono text-[15px] text-[var(--text-faint)]">· {{ groups.todo.length }}</span></h2>
-        <div class="flex flex-col gap-3.5">
-          <TenantJourneyCard v-for="j in groups.todo" :key="j.key" :journey="j" />
-        </div>
-      </section>
-
-      <section v-if="groups.ongoing.length" class="mb-7">
-        <h2 class="mb-3 mt-0 text-[18px] font-bold">En cours <span class="font-mono text-[15px] text-[var(--text-faint)]">· {{ groups.ongoing.length }}</span></h2>
-        <div class="flex flex-col gap-3.5">
-          <TenantJourneyCard v-for="j in groups.ongoing" :key="j.key" :journey="j" />
-        </div>
+      <section v-for="s in sections" :key="s.key" class="mb-7">
+        <h2 class="mb-3 mt-0 text-[18px] font-bold">{{ s.title }} <span class="text-[15px] text-[var(--text-faint)]">· {{ s.rows.length }}</span></h2>
+        <ul class="m-0 list-none rounded-card bg-white px-4 py-1 shadow-soft sm:px-5.5">
+          <DataListRow v-for="j in s.rows" :key="j.key" :to="j.to" :title="j.title" :subtitle="j.subtitle ?? undefined">
+            <template #lead><DataIconTile :icon="ICON[j.kind]" /></template>
+            <DataRowState :text="j.status" :tone="j.tone" :detail="j.detail" />
+            <template v-if="j.action" #action>
+              <NuxtLink :to="j.action.to" class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-pill bg-[image:var(--action-primary)] px-5 text-[14px] font-bold text-white shadow-action">{{ j.action.label }}</NuxtLink>
+            </template>
+            <!-- Une ligne du bloc a un menu : les autres gardent sa place, pour des colonnes alignées. -->
+            <template v-if="s.hasMenu" #menu>
+              <CoreActionMenu v-if="j.kind === 'attente'" class="z-[1]" :label="`Actions pour ${j.title}`" :items="[{ key: 'leave', label: 'Quitter la liste d\'attente', icon: BellOff, danger: true }]" @select="askLeave(j.key)" />
+              <span v-else class="grid place-items-center text-[var(--text-faint)] sm:w-11" aria-hidden="true"><ChevronRight v-if="!j.action" class="h-[18px] w-[18px]" :stroke-width="1.9" /></span>
+            </template>
+          </DataListRow>
+        </ul>
       </section>
 
       <p v-if="!groups.todo.length && !groups.ongoing.length" class="mb-7 mt-0 rounded-md bg-ok-bg p-3.5 text-[15px] font-semibold text-green-900">Rien en cours : toutes vos démarches sont terminées.</p>
@@ -100,11 +136,16 @@ const showFinished = ref(false)
           <span class="flex-1">Démarches terminées <span class="font-mono text-[var(--text-faint)]">· {{ groups.finished.length }}</span></span>
           <ChevronDown class="h-[18px] w-[18px] transition-transform" :class="showFinished ? 'rotate-180' : ''" :stroke-width="1.9" aria-hidden="true" />
         </button>
-        <div v-if="showFinished" class="mt-3.5 flex flex-col gap-3.5">
-          <TenantJourneyCard v-for="j in groups.finished" :key="j.key" :journey="j" compact />
-        </div>
+        <ul v-if="showFinished" class="m-0 mt-3.5 list-none rounded-card bg-white px-4 py-1 shadow-soft sm:px-5.5">
+          <DataListRow v-for="j in groups.finished" :key="j.key" :to="j.to" :title="j.title" :subtitle="j.subtitle ?? undefined">
+            <template #lead><DataIconTile :icon="ICON[j.kind]" muted /></template>
+            <DataRowState :text="j.status" :detail="j.detail" />
+          </DataListRow>
+        </ul>
       </section>
     </template>
+
+    <CoreConfirmModal v-if="leaving" title="Quitter la liste d'attente ?" :text="`Vous ne serez pas prévenu quand ${leaving.unit?.name ?? 'ce logement'} se libérera.`" confirm="Quitter la liste" keep="Rester inscrit" :busy="leaveBusy" :error="leaveError" @close="leaving = null" @confirm="leave" />
 
     <p v-if="!loading" class="mb-0 mt-6 text-[15px] text-[var(--text-muted)]">
       Vous ne trouvez pas ?

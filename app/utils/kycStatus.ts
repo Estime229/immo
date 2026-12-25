@@ -23,7 +23,8 @@ export const REVIEW_DELAY = 'sous 24\u00a0h'
 
 /**
  * Ce qu'une action exige :
- * - `verified` : identité validée par l'équipe (visite, candidature, signature d'un bail, publication) ;
+ * - `verified` : identité validée par l'équipe (créer, envoyer ou signer un bail, retirer de l'argent,
+ *   demander un artisan) ;
  * - `deposited` : pièce déposée, même en cours d'examen (payer un séjour : l'équipe la valide avant
  *   l'arrivée, décision du 21/12/2026, BACKEND-ISSUES #105).
  */
@@ -56,17 +57,22 @@ export interface VerificationSubject {
 }
 
 /**
- * Actions bloquées tant que `is_verified` est faux. Visite, candidature et publication : refusées
- * par l'API (403 `error.KYC_REQUIRED`, `VerifiedUserGuard`). Signature d'un bail : bloquée par le
- * site depuis le 21/12/2026, l'API ne la contrôle pas encore (BACKEND-ISSUES #105). Payer un
- * séjour demande seulement une pièce déposée. Les retraits n'en font pas partie : un retrait par
- * un compte non vérifié va jusqu'au contrôle du solde (constaté le 2026-09-28). Côté artisan, rien
- * n'est bloqué.
+ * Actions bloquées tant que `is_verified` est faux, comme `VerifiedUserGuard` côté API (403
+ * `error.KYC_REQUIRED`) : créer, envoyer ou signer un bail, retirer de l'argent, demander un artisan.
+ * Visiter, candidater et préparer ses biens ne demandent rien (décision du 21/12/2026) ; l'API cache
+ * aux locataires les annonces d'un propriétaire pas encore vérifié. Payer un séjour demande
+ * seulement une pièce déposée.
  */
-const BLOCKED_ACTIONS: Record<VerificationSpace, string | null> = {
-  locataire: 'demander une visite, candidater à un logement ni signer un bail',
-  pro: 'publier ou modifier un bien, ni demander un artisan',
-  artisan: null
+const BLOCKED_ACTIONS: Record<VerificationSpace, string> = {
+  locataire: 'signer un bail ni retirer d\'argent',
+  pro: 'mettre vos annonces en ligne, créer un bail, demander un artisan ni retirer d\'argent',
+  artisan: 'retirer d\'argent'
+}
+/** Ce qui reste possible en attendant : dit à la suite du blocage. */
+const ALLOWED_MEANWHILE: Record<VerificationSpace, Record<'todo' | 'review', string>> = {
+  locataire: { todo: ' Pour payer un séjour, il suffit d\'avoir déposé votre pièce.', review: ' Vous pouvez déjà payer un séjour.' },
+  pro: { todo: ' Vous pouvez déjà préparer vos biens.', review: ' Vous pouvez déjà préparer vos biens.' },
+  artisan: { todo: ' Vous pouvez déjà répondre aux demandes.', review: ' Vous pouvez déjà répondre aux demandes.' }
 }
 
 /**
@@ -97,9 +103,7 @@ export function deriveVerificationNotice(stage: VerificationStage, space: Verifi
     return {
       tone: 'danger',
       title: 'Vérification refusée',
-      text: blocked
-        ? `Un ou plusieurs documents ont été refusés. Tant que votre identité n'est pas vérifiée, vous ne pouvez pas ${blocked}.`
-        : 'Un ou plusieurs documents ont été refusés. Redéposez-les pour afficher un profil vérifié.',
+      text: `Un ou plusieurs documents ont été refusés. Tant que votre identité n'est pas vérifiée, vous ne pouvez pas ${blocked}.`,
       cta: 'Redéposer mes documents'
     }
   }
@@ -107,18 +111,14 @@ export function deriveVerificationNotice(stage: VerificationStage, space: Verifi
     return {
       tone: 'info',
       title: 'Vérification en cours',
-      text: blocked
-        ? `L'équipe Ekaaro examine vos documents, avec une réponse ${REVIEW_DELAY}. D'ici là, vous ne pouvez pas ${blocked}.${space === 'locataire' ? ' Vous pouvez déjà payer un séjour.' : ''}`
-        : `L'équipe Ekaaro examine vos documents, avec une réponse ${REVIEW_DELAY}.`,
+      text: `L'équipe Ekaaro examine vos documents, avec une réponse ${REVIEW_DELAY}. D'ici là, vous ne pouvez pas ${blocked}.${ALLOWED_MEANWHILE[space].review}`,
       cta: 'Suivre ma vérification'
     }
   }
   return {
     tone: 'warn',
     title: 'Compte non vérifié',
-    text: blocked
-      ? `Déposez votre pièce d'identité ou votre permis pour faire vérifier votre compte (validation ${REVIEW_DELAY}). Sans vérification, vous ne pouvez pas ${blocked}.${space === 'locataire' ? ' Pour payer un séjour, il suffit d\'avoir déposé votre pièce.' : ''}`
-      : "Déposez votre pièce d'identité : un profil vérifié rassure les propriétaires qui vous confient une intervention.",
+    text: `Déposez votre pièce d'identité ou votre permis pour faire vérifier votre compte (validation ${REVIEW_DELAY}). Sans vérification, vous ne pouvez pas ${blocked}.${ALLOWED_MEANWHILE[space].todo}`,
     cta: 'Vérifier mon compte'
   }
 }
@@ -154,7 +154,7 @@ export function verificationGateCopy(stage: VerificationStage, action: string, l
   }
   return {
     title: 'Vérifiez votre compte',
-    text: `Pour la sécurité de tous, Ekaaro vérifie l'identité de chacun avant de ${action}. Votre pièce d'identité ou votre permis suffit : quelques minutes pour la déposer, validation ${REVIEW_DELAY}.`,
+    text: `Pour la sécurité de tous, Ekaaro vérifie l'identité de chacun avant ${/^[aeiouyéèêh]/i.test(action) ? 'd\'' : 'de '}${action}. Votre pièce d'identité ou votre permis suffit : quelques minutes pour la déposer, validation ${REVIEW_DELAY}.`,
     cta: 'Vérifier mon compte'
   }
 }

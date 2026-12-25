@@ -1,8 +1,8 @@
 import type { RentalRequestSummary } from '~/types/tenant'
 
 /**
- * Candidatures (`/rental/requests`). Postuler exige une identité vérifiée
- * (403 `error.KYC_REQUIRED`). Accepter crée le brouillon de bail et refuse les
+ * Candidatures (`/rental/requests`). Postuler ne demande aucune pièce : l'identité
+ * est vérifiée à la signature du bail (décision du 21/12/2026). Accepter crée le brouillon de bail et refuse les
  * autres candidatures en attente (leurs auteurs sont notifiés) ; le logement ne
  * passe occupé qu'au paiement d'entrée du bail (correctifs backend du 06/10/2026).
  * Lot 51 (#66) : ni refus explicite ni nouvelle candidature ne notifiaient

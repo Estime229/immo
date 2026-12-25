@@ -8,6 +8,8 @@ export interface AdminCounts {
   withdrawalsAmount: number | null
   disputes: number | null
   disputesUrgent: number | null
+  /** Cautions en désaccord, à trancher. */
+  deposits: number | null
   maintenance: number | null
   contact: number | null
   deletions: number | null
@@ -19,6 +21,7 @@ const EMPTY: AdminCounts = {
   withdrawalsAmount: null,
   disputes: null,
   disputesUrgent: null,
+  deposits: null,
   maintenance: null,
   contact: null,
   deletions: null
@@ -38,6 +41,7 @@ export function useAdminCounts() {
   const { fetchUsers } = useUsers()
   const { fetchPendingWithdrawals } = useWallet()
   const { fetchSignals } = useSignals()
+  const { fetchDisputed } = useDepositsApi()
   const { fetchMessages } = useContact()
   const { fetchDeletionRequests } = useCompliance()
 
@@ -61,6 +65,7 @@ export function useAdminCounts() {
         next.disputesUrgent = disputes.filter(s => s.priority === 'urgent').length
         next.maintenance = active.filter(s => MAINTENANCE_TYPES.includes(s.signal_type)).length
       }),
+      hasPermission('manage:leases') && fetchDisputed(1, 1).then(r => { next.deposits = r.total }),
       hasPermission('manage:contact') && fetchMessages({ handled: false, page: 1, limit: 1 }).then(r => { next.contact = r.total }),
       // Sans blocant, l'API anonymise tout de suite (`completed`) : ce qui attend l'équipe, ce sont
       // les demandes encore `pending` et surtout les `blocked` (bail actif, solde, litige…).

@@ -28,7 +28,7 @@ Toutes facultatives : sans elles, l'application prend les valeurs de `runtimeCon
 | --- | --- | --- |
 | `NUXT_API_BASE` | API de développement | URL de l'API appelée par le proxy serveur (`server/api/proxy`). |
 | `NUXT_PUBLIC_APP_STORE_URL` / `NUXT_PUBLIC_PLAY_STORE_URL` | vides | Liens de la bannière « Téléchargez l'application » ; vides, elle affiche « Bientôt ». |
-| `NUXT_PUBLIC_PRO_ADVANCED` | `false` | Interrupteur V1 de l'espace pro. À `false`, les rubriques Équipe, Mandats et Artisans sont masquées du menu (barre latérale et menu mobile) ; leurs pages restent accessibles par URL (notifications, invitations). Mettre `true` pour les réafficher. |
+| `NUXT_PUBLIC_PRO_ADVANCED` | `false` | Interrupteur V1 de l'espace pro. À `false`, la rubrique Artisans est masquée du menu (barre latérale et menu mobile) ; sa page reste accessible par URL (notifications). Mettre `true` pour la réafficher. Mandats est masquée dans tous les cas (`app/utils/proNav.ts`). |
 
 ## Comptes de test locaux (API factice)
 
