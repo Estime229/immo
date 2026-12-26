@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronLeft, ChevronRight, ClipboardCheck, KeyRound, LayoutGrid, MapPin, Plus, Search, X } from '@lucide/vue'
+import { ArrowRight, Check, ChevronLeft, ChevronRight, LayoutGrid, MapPin, Plus, Search } from '@lucide/vue'
 import type { PropertySearchResult } from '~/types/property'
 import { flattenSearchResults, type ListingCard } from '~/utils/propertyListing'
 import { classifyRental, mapLimited, modeFromCard, type RentalMode } from '~/utils/rentalMode'
@@ -15,7 +15,7 @@ const favorites = usePropertyFavorites()
 const toggleFavorite = useFavoriteToggle()
 
 /* ---- Héros façon Veep : photos réelles inclinées autour du titre (purement décoratif) ---- */
-const HERO_PHOTOS = { left: photos[0], leftLow: photos[6], right: photos[2] }
+const HERO_PHOTOS = { left: photos[0], right: photos[2] }
 
 /** Villes du référentiel : raccourcis « Explorer par ville » et fenêtre « Toutes les villes ». */
 const cities = ref<{ id: string; name: string }[]>([])
@@ -91,7 +91,10 @@ function pickCategory(c: CategoryTile) {
 }
 
 /* ---- Annonces réelles : chargées une fois, puis classées nuit / mois (voir plus bas) ---- */
-interface CityGroup { name: string; units: ListingCard[] }
+/** `rest` : la rangée qui réunit les villes trop peu fournies pour avoir la leur. */
+interface CityGroup { name: string; units: ListingCard[]; rest?: boolean }
+/** En dessous, une ville n'a pas sa rangée : elle serait presque vide. */
+const MIN_UNITS_PER_ROW = 3
 const listingsLoading = ref(true)
 /** Recherche ou classement en échec : un bandeau d'erreur, jamais « Aucun logement publié ». */
 const listingsError = ref(false)
@@ -129,20 +132,22 @@ type RentalKey = 'nuit' | 'mois'
  * `swatch` : pastille de couleur du mode dans le sélecteur ; `hint` : ce que le mode veut dire, sous le sélecteur.
  * `noun` / `unit` : nom de l'offre et unité de prix, séparés pour les phrases (« Pas encore de séjour »).
  */
-const RENTAL_META: Record<RentalKey, { label: string; noun: string; unit: string; hint: string; suffix: string; swatch: string }> = {
+const RENTAL_META: Record<RentalKey, { label: string; choice: string; noun: string; unit: string; hint: string; suffix: string; swatch: string }> = {
   nuit: {
     label: 'Séjour · à la nuit',
+    choice: 'Quelques nuits',
     noun: 'séjour',
     unit: 'à la nuit',
-    hint: 'Meublés prêts à vivre, à réserver en ligne, sans bail.',
+    hint: 'À la nuit, meublé : réservation en ligne, sans bail',
     suffix: '/ nuit',
     swatch: 'bg-clay-500'
   },
   mois: {
     label: 'Location · au mois',
+    choice: 'Pour y habiter',
     noun: 'location',
     unit: 'au mois',
-    hint: 'Location classique : bail signé en ligne, caution gardée par Ekaaro.',
+    hint: 'Au mois, sur candidature, avec bail et caution',
     suffix: '/ mois',
     swatch: 'bg-green-800'
   }
@@ -210,10 +215,13 @@ const cityGroups = computed<CityGroup[]>(() => {
   const units = rentalUnits.value[activeRental.value]
   const names = [...new Set(units.map(u => u.cityName).filter(Boolean))]
   const rank = recentCityRank.value
-  return names
+  const sorted = names
     .map(name => ({ name, units: units.filter(u => u.cityName === name) }))
     .sort((a, b) => (rank(a.name) - rank(b.name)) || b.units.length - a.units.length)
-    .slice(0, 4)
+  const rows: CityGroup[] = sorted.filter(g => g.units.length >= MIN_UNITS_PER_ROW).slice(0, 4)
+  const rest = sorted.filter(g => !rows.includes(g)).flatMap(g => g.units).slice(0, 12)
+  if (rest.length) rows.push({ name: rows.length ? 'Ailleurs au Bénin' : 'Partout au Bénin', units: rest, rest: true })
+  return rows
 })
 
 /**
@@ -256,9 +264,9 @@ function stackPhoto(group: CityGroup, index: 0 | 1) {
   return (group.units[index] ?? group.units[0])?.photoUrl ?? null
 }
 
-/** « Tout afficher » d'une ville : les mêmes logements que la rangée, donc dans le mode choisi. */
-function seeAllCity(name: string) {
-  navigateTo(cityLink(name))
+/** Titre et « Tout afficher » d'une rangée : la recherche de la ville, ou tout le mode pour la rangée commune. */
+function groupLink(group: CityGroup) {
+  return group.rest ? { path: '/recherche', query: { mode: activeRental.value } } : cityLink(group.name)
 }
 /** Le mode suit jusqu'à la fiche : un logement proposé dans les deux modes s'y ouvre sur celui de la page. */
 function openListing(l: ListingCard) {
@@ -287,7 +295,35 @@ const cityStats = computed(() => {
   }
   return (name: string): CityStats => stats.get(normalizeCity(name)) ?? { count: 0, from: 0 }
 })
-const exploreCities = computed(() => rankCities(cities.value, rentalUnits.value[activeRental.value].map(u => u.cityName).filter(Boolean)).slice(0, 6))
+const rankedCities = computed(() => rankCities(cities.value, rentalUnits.value[activeRental.value].map(u => u.cityName).filter(Boolean)))
+
+/** Villes avec des logements dans ce mode : une photo de l'un d'eux chacune, cinq au plus, la plus fournie d'abord. */
+const mosaicCities = computed(() => rankedCities.value
+  .filter(c => cityStats.value(c.name).count)
+  .slice(0, 5)
+  .map(c => ({
+    ...c,
+    ...cityStats.value(c.name),
+    photo: rentalUnits.value[activeRental.value].find(u => u.photoUrl && normalizeCity(u.cityName) === normalizeCity(c.name))?.photoUrl ?? null
+  })))
+/** Les suivantes, sur une seule ligne. */
+const otherCities = computed(() => rankedCities.value.filter(c => !cityStats.value(c.name).count).slice(0, 3))
+
+/** Place de chaque tuile selon leur nombre : la première domine, la grille reste pleine de 1 à 5 villes. */
+function mosaicSpan(i: number, total: number) {
+  // Mobile : deux colonnes, la première en pleine largeur ; une dernière tuile seule prend aussi toute la largeur.
+  const mobile = i === 0 || (i === total - 1 && total % 2 === 0) ? 'col-span-2' : ''
+  const desktop = total === 1
+    ? 'lg:col-span-4 lg:row-span-2'
+    : i === 0
+      ? 'lg:col-span-2 lg:row-span-2'
+      : total === 2
+        ? 'lg:col-span-2 lg:row-span-2'
+        : total === 3 || (total === 4 && i === 3)
+          ? 'lg:col-span-2 lg:row-span-1'
+          : 'lg:col-span-1 lg:row-span-1'
+  return [mobile, desktop]
+}
 /** Le nombre et « pas encore d'annonce » ne sont sûrs que si toutes les annonces publiées ont été chargées. */
 const statsReliable = computed(() => catalogComplete.value && !listingsError.value)
 /** Recherche d'une ville dans le mode de la page — le nom brut est gardé pour le filtre de l'API. */
@@ -319,29 +355,70 @@ function openAllCities() {
 
 /* ---- Confiance (contenu éditorial, aligné sur ce que l'application fait réellement) ---- */
 /**
- * « Sans Ekaaro / Avec Ekaaro » : ce qu'on craint en louant, face à ce qu'Ekaaro fait. La colonne « Avec »
- * ne promet rien que l'application ne fasse : la caution est gardée pendant le bail (sa restitution
- * n'est pas encore gérée en ligne, #57), l'état des lieux est signé dans l'application, les paiements
- * passent par Mobile Money, et un propriétaire ne publie qu'une fois son identité vérifiée.
+ * « La même question, deux réponses » : la même discussion, chez un inconnu puis avec Ekaaro. Les
+ * échanges sont imaginés (la section le dit) ; les réponses « Ekaaro » ne promettent rien que
+ * l'application ne fasse : la caution est gardée pendant le bail (sa restitution n'est pas encore gérée
+ * en ligne, #57), l'état des lieux est signé dans l'application, les loyers passent par Mobile Money, et
+ * un propriétaire ne publie qu'une fois son identité vérifiée.
  */
-const COMPARE_ROWS = [
+const CHATS = [
   {
-    without: { title: 'Caution remise de main à main', text: 'Rien ne garantit de la revoir à la fin du bail.' },
-    with: { title: 'Caution gardée par Ekaaro', text: 'Versée à Ekaaro, pas au propriétaire : personne n’y touche pendant le bail.' }
+    good: false,
+    name: 'Un « propriétaire » inconnu',
+    messages: [
+      { me: true, text: 'Et ma caution, je la récupère comment ?' },
+      { me: false, text: 'Envoie d’abord en espèces, on verra après.' },
+      { me: true, text: 'Il y aura un état des lieux ?' },
+      { me: false, text: 'Pas besoin, on se fait confiance.' },
+      { me: true, text: 'Un reçu pour le loyer, au moins ?' },
+      { me: false, text: 'Entre nous, pas la peine.' },
+      { me: true, text: 'Allô ? …' }
+    ]
   },
   {
-    without: { title: 'Pas d’état des lieux écrit', text: 'À la sortie, c’est votre parole contre la sienne.' },
-    with: { title: 'État des lieux signé', text: 'Pièce par pièce, photos à l’appui, signé des deux côtés dans l’application.' }
-  },
-  {
-    without: { title: 'Loyer payé en espèces', text: 'Sans reçu, impossible de prouver ce qui a été payé.' },
-    with: { title: 'Mobile Money suivi', text: 'MTN et Moov acceptés ; chaque paiement laisse une trace des deux côtés.' }
-  },
-  {
-    without: { title: 'Annonce sans vérification', text: 'Vous ne savez pas vraiment à qui vous avez affaire.' },
-    with: { title: 'Propriétaires vérifiés', text: 'L’équipe Ekaaro contrôle leur identité avant qu’ils puissent publier.' }
+    good: true,
+    name: 'Avec Ekaaro',
+    messages: [
+      { me: true, text: 'Et ma caution, je la récupère comment ?' },
+      { me: false, text: 'Elle est gardée par Ekaaro pendant le bail, pas par le propriétaire.' },
+      { me: true, text: 'Il y aura un état des lieux ?' },
+      { me: false, text: 'Oui, signé des deux côtés, photos à l’appui.' },
+      { me: true, text: 'Et mes loyers ?' },
+      { me: false, text: 'Par Mobile Money, avec une trace à chaque paiement.' },
+      { me: true, text: 'Et qui me loue ?' },
+      { me: false, text: 'Un propriétaire dont l’identité a été vérifiée.' }
+    ]
   }
 ]
+
+/** Messages affichés par discussion : tous par défaut (rendu serveur, animations réduites). */
+const chatShown = ref(CHATS.map(c => c.messages.length))
+const chatEls = ref<HTMLElement[]>([])
+const chatTimers: ReturnType<typeof setInterval>[] = []
+let chatObserver: IntersectionObserver | undefined
+
+/** Chaque discussion se déroule quand elle arrive à l'écran (sur mobile, l'une après l'autre). */
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  chatShown.value = CHATS.map(() => 0)
+  chatObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      chatObserver?.unobserve(entry.target)
+      const i = chatEls.value.indexOf(entry.target as HTMLElement)
+      const timer = setInterval(() => {
+        chatShown.value[i]! += 1
+        if (chatShown.value[i]! >= CHATS[i]!.messages.length) clearInterval(timer)
+      }, 650)
+      chatTimers.push(timer)
+    }
+  }, { threshold: 0.35 })
+  chatEls.value.forEach(el => chatObserver!.observe(el))
+})
+onBeforeUnmount(() => {
+  chatObserver?.disconnect()
+  chatTimers.forEach(clearInterval)
+})
 
 /* Trois étapes, de la recherche aux clés (pendant du « Trois minutes, de l'envie au billet » de Veep). */
 const STEPS = [
@@ -351,73 +428,124 @@ const STEPS = [
 ]
 
 const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Money', 'Caution gardée par Ekaaro pendant le bail']
+/* ---- Héros : trois écrans qui défilent dans la carte (glissé, points, avance automatique) ---- */
+const HERO_SLIDES = [
+  { title: 'Le bon logement,', accent: 'en toute confiance.', text: 'Des propriétaires vérifiés, une caution gardée par Ekaaro et un état des lieux signé des deux côtés.', landlord: false },
+  { title: 'Une nuit ou un bail,', accent: 'à vous de choisir.', text: 'Studios, chambres-salon et maisons. Réservez un séjour en ligne, ou déposez votre candidature pour une location.', landlord: false },
+  { title: 'Propriétaire ?', accent: 'Louez sereinement.', text: 'Publiez votre bien, encaissez vos loyers par Mobile Money, la caution est gardée par Ekaaro pendant le bail.', landlord: true }
+]
+const heroTrack = ref<HTMLElement | null>(null)
+const heroIndex = ref(0)
+/** Survol, toucher ou focus : l'avance automatique attend. */
+const heroPaused = ref(false)
+
+function showHeroSlide(i: number) {
+  const el = heroTrack.value
+  el?.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
+}
+function onHeroScroll() {
+  const el = heroTrack.value
+  if (el) heroIndex.value = Math.round(el.scrollLeft / el.clientWidth)
+}
+
+let heroTimer: ReturnType<typeof setInterval> | undefined
+watch([heroIndex, heroPaused], () => {
+  clearInterval(heroTimer)
+  if (heroPaused.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  heroTimer = setInterval(() => showHeroSlide((heroIndex.value + 1) % HERO_SLIDES.length), 7000)
+})
+onMounted(() => {
+  // Relance le minuteur une fois la piste montée.
+  heroPaused.value = true
+  nextTick(() => { heroPaused.value = false })
+})
+onBeforeUnmount(() => clearInterval(heroTimer))
 </script>
 
 <template>
   <!--
-    Accueil sur le modèle de Veep : héros centré entouré de photos inclinées, tuiles pastel par type
-    de logement, annonces avec puces nuit / mois, section sombre « Pourquoi Ekaaro », trois étapes, bloc
+    Accueil sur le modèle de Veep : héros en carte, tuiles pastel par type
+    de logement, annonces avec puces nuit / mois, section « Pourquoi Ekaaro » en discussions, trois étapes, bloc
     propriétaires. Colonne flexible : sur mobile (< md), les annonces passent juste sous le héros
     (`max-md:order-*` sur les catégories et la fin de page), pour qu'elles se voient dès le premier
     écran. Sur ordinateur, l'ordre du document est l'ordre affiché.
   -->
   <div class="flex animate-[im-fade_.35s_ease_backwards] flex-col">
     <div>
-      <section class="relative overflow-hidden">
-        <!-- Formes douces en fond, comme les vagues pastel de Veep -->
-        <div class="pointer-events-none absolute -left-40 top-10 hidden h-[560px] w-[420px] rotate-[18deg] rounded-[200px] bg-green-50 md:block" aria-hidden="true" />
-        <div class="pointer-events-none absolute -bottom-40 -right-24 hidden h-[420px] w-[420px] rounded-full bg-clay-50 md:block" aria-hidden="true" />
+      <!-- Héros en grande carte blanche posée sur une seconde carte sable, photos rondes et formes aux angles -->
+      <section class="mx-auto max-w-[1240px] px-3 pb-2 pt-3 md:px-[26px] md:pt-6">
+        <div class="relative">
+          <div class="absolute -inset-x-2 bottom-1.5 top-8 rounded-[40px] bg-sand-300 md:-inset-x-3 md:rounded-[56px]" aria-hidden="true" />
 
-        <div class="relative mx-auto max-w-[1240px] px-[26px] pb-8 pt-7 md:pb-24 md:pt-20 xl:min-h-[560px]">
-          <!-- Photos inclinées autour du titre (à partir de 1280 px : en dessous, elles recouvriraient le titre) -->
-          <div class="pointer-events-none absolute inset-0 hidden xl:block" aria-hidden="true">
-            <div class="absolute left-[26px] top-14 -rotate-[6deg]">
-              <div class="h-[196px] w-[252px] rounded-[26px] border-[5px] border-white shadow-lift" :style="{ background: HERO_PHOTOS.left, backgroundSize: 'cover', backgroundPosition: 'center' }" />
-              <span class="absolute -bottom-3 left-2 rotate-[4deg] rounded-pill bg-clay-100 px-3.5 py-1.5 text-[13px] font-bold text-clay-700 shadow-soft">Caution gardée</span>
-            </div>
-            <div class="absolute left-[70px] top-[318px] rotate-[5deg]">
-              <div class="h-[168px] w-[190px] rounded-[26px] border-[5px] border-white shadow-lift" :style="{ background: HERO_PHOTOS.leftLow, backgroundSize: 'cover', backgroundPosition: 'center' }" />
-              <span class="absolute -right-4 -top-4 grid h-12 w-12 place-items-center rounded-full bg-green-700 text-white shadow-lift"><BadgeCheck class="h-6 w-6" :stroke-width="2" /></span>
-              <span class="absolute -bottom-3 left-5 -rotate-[3deg] rounded-pill bg-green-950 px-3.5 py-1.5 text-[13px] font-bold text-white shadow-soft">Propriétaires vérifiés</span>
-            </div>
-            <div class="absolute right-[26px] top-12 rotate-[4deg]">
-              <div class="h-[196px] w-[252px] rounded-[26px] border-[5px] border-white shadow-lift" :style="{ background: HERO_PHOTOS.right, backgroundSize: 'cover', backgroundPosition: 'center' }" />
-              <span class="absolute -left-4 -top-4 grid h-12 w-12 place-items-center rounded-full bg-clay-500 text-white shadow-lift"><KeyRound class="h-6 w-6" :stroke-width="2" /></span>
-            </div>
-            <div class="absolute right-[60px] top-[318px] -rotate-[4deg] rounded-[22px] bg-white p-4 shadow-lift">
-              <div class="flex items-center gap-3">
-                <span class="grid h-10 w-10 place-items-center rounded-xl bg-tile-sun text-tile-sun-ink"><ClipboardCheck class="h-5 w-5" :stroke-width="2" /></span>
-                <span>
-                  <span class="block text-[14.5px] font-bold text-[var(--text-primary)]">État des lieux</span>
-                  <span class="block text-[13px] text-[var(--text-muted)]">signé des deux côtés</span>
-                </span>
-              </div>
-              <div class="mt-3 flex items-center gap-2">
-                <span class="h-1.5 w-16 rounded-pill bg-green-100" />
-                <span class="grid h-5 w-5 place-items-center rounded-full bg-green-600 text-white"><Check class="h-3 w-3" :stroke-width="3" /></span>
-                <span class="h-1.5 w-16 rounded-pill bg-green-100" />
-                <span class="grid h-5 w-5 place-items-center rounded-full bg-green-600 text-white"><Check class="h-3 w-3" :stroke-width="3" /></span>
-              </div>
-              <span class="absolute -bottom-3 left-6 rotate-[3deg] rounded-pill bg-green-950 px-3.5 py-1.5 text-[13px] font-bold text-white shadow-soft">Sans surprise</span>
-            </div>
-          </div>
+          <div class="relative overflow-hidden rounded-[34px] border border-sand-300 bg-white px-5 pb-5 pt-10 md:rounded-[48px] md:px-10 md:pb-10 md:pt-20 lg:min-h-[500px]">
+            <!-- Formes décoratives : terracotta à gauche, vert en haut à droite -->
+            <svg class="pointer-events-none absolute left-0 top-[88px] hidden h-[340px] w-[140px] md:block" viewBox="0 0 140 340" fill="none" aria-hidden="true">
+              <path d="M0 0C74 4 112 52 96 104C150 132 150 214 96 262C68 288 34 316 0 340Z" class="fill-clay-100" />
+              <path d="M0 26C52 30 82 68 68 112C114 140 112 204 68 242C48 260 24 278 0 294Z" class="fill-clay-200" />
+              <path d="M0 60C28 66 42 92 30 126M14 156C66 164 72 204 0 256" class="stroke-white" stroke-width="3" stroke-linecap="round" />
+            </svg>
+            <svg class="pointer-events-none absolute right-0 top-0 h-[90px] w-[130px] md:h-[190px] md:w-[280px]" viewBox="0 0 280 190" fill="none" aria-hidden="true">
+              <path d="M22 0H280V190L96 118C52 100 28 62 22 0Z" class="fill-green-100" />
+              <path d="M52 0H280V142L128 86C86 70 62 42 52 0Z" class="fill-green-700" />
+              <path d="M84 10L280 86M104 40L280 108" class="stroke-white" stroke-width="3" stroke-linecap="round" />
+            </svg>
 
-          <div class="relative mx-auto max-w-[640px] text-center">
-            <h1 v-reveal="{ y: 32, duration: .9 }" class="m-0 text-balance font-display text-[36px] font-extrabold leading-[1.04] tracking-[-.04em] text-[var(--text-primary)] md:text-[64px]">
-              Louez <span class="text-green-600">en toute confiance</span> au Bénin
-            </h1>
-            <p v-reveal="{ y: 24, delay: .12, duration: .9 }" class="mx-auto mb-0 mt-4 max-w-[500px] text-pretty text-[16px] leading-[1.6] text-[var(--text-secondary)] md:mt-5 md:text-[17.5px]">
-              Studios, chambres-salon et maisons, à la nuit ou au mois. Caution gardée par Ekaaro, état des lieux signé des deux côtés.
-            </p>
-            <div v-reveal="{ y: 18, delay: .2, duration: .9 }" class="mt-6 flex flex-wrap items-center justify-center gap-3 md:mt-8">
-              <NuxtLink
-                :to="searchLink"
-                class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03]"
-              ><Search class="h-[18px] w-[18px]" :stroke-width="2.2" />Trouver un logement</NuxtLink>
-              <NuxtLink
-                to="/louer"
-                class="hidden items-center rounded-pill border sm:inline-flex border-[var(--border-default)] bg-white px-7 py-3.5 text-[16px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700"
-              >Publier mon bien</NuxtLink>
+            <!-- Petits motifs (à partir de 1024 px : en dessous, ils toucheraient le titre) -->
+            <div class="pointer-events-none absolute inset-0 hidden lg:block" aria-hidden="true">
+              <svg class="absolute right-[6%] top-[54%] h-12 w-12 rotate-[10deg] text-clay-500" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M24 5V17M24 31V43M5 24H17M31 24H43" />
+              </svg>
+            </div>
+
+            <div
+              class="relative mx-auto max-w-[620px]"
+              role="region"
+              aria-roledescription="carrousel"
+              aria-label="Présentation d’Ekaaro"
+              @mouseenter="heroPaused = true"
+              @mouseleave="heroPaused = false"
+              @focusin="heroPaused = true"
+              @focusout="heroPaused = false"
+              @touchstart.passive="heroPaused = true"
+              @touchend.passive="heroPaused = false"
+            >
+              <div ref="heroTrack" class="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" @scroll.passive="onHeroScroll">
+                <div
+                  v-for="(slide, i) in HERO_SLIDES"
+                  :key="slide.title"
+                  class="w-full flex-none snap-center px-1 pb-10 text-center"
+                  :inert="i !== heroIndex"
+                >
+                  <component :is="i ? 'h2' : 'h1'" class="m-0 text-balance font-display text-[34px] font-extrabold leading-[1.04] tracking-[-.04em] text-[var(--text-primary)] md:text-[58px]">
+                    {{ slide.title }} <span class="block text-clay-500">{{ slide.accent }}</span>
+                  </component>
+                  <p class="mx-auto mb-0 mt-4 max-w-[500px] text-pretty text-[16px] leading-[1.6] text-[var(--text-secondary)] md:mt-6 md:text-[18px]">{{ slide.text }}</p>
+                  <div class="mt-6 flex flex-wrap items-center justify-center gap-3 md:mt-9">
+                    <NuxtLink
+                      :to="slide.landlord ? '/louer' : searchLink"
+                      class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03]"
+                    >{{ slide.landlord ? 'Publier mon bien' : 'Trouver mon logement' }}<ArrowRight class="h-[18px] w-[18px]" :stroke-width="2.2" /></NuxtLink>
+                    <NuxtLink
+                      :to="slide.landlord ? searchLink : '/louer'"
+                      class="hidden items-center rounded-pill border sm:inline-flex border-[var(--border-default)] bg-white px-7 py-3.5 text-[16px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700"
+                    >{{ slide.landlord ? 'Trouver un logement' : 'Publier mon bien' }}</NuxtLink>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex justify-center gap-1">
+                <button
+                  v-for="(slide, i) in HERO_SLIDES"
+                  :key="slide.title"
+                  type="button"
+                  class="grid h-6 place-items-center px-1"
+                  :aria-label="`Écran ${i + 1} sur ${HERO_SLIDES.length}`"
+                  :aria-current="i === heroIndex"
+                  @click="showHeroSlide(i)"
+                >
+                  <span class="block h-2.5 rounded-pill transition-all duration-[var(--duration-base)]" :class="i === heroIndex ? 'w-9 bg-green-700' : 'w-2.5 bg-sand-400'" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -462,29 +590,37 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
       </section>
     </div>
 
-    <!-- Annonces du mode choisi, par ville — le seul sélecteur nuit / mois de la page est ici, en puces façon Veep -->
+    <!-- Annonces du mode choisi, par ville — le seul sélecteur nuit / mois de la page est ici, en deux cartes qui disent ce que chaque offre implique -->
     <div>
       <section class="mx-auto max-w-[1240px] px-[26px] pt-10 md:pt-16">
-        <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h2 class="m-0 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-.035em] md:text-[34px]">
-              Logements <span class="text-green-600">{{ RENTAL_META[activeRental].unit }}</span>
-            </h2>
-            <p class="mb-0 mt-1.5 text-[15px] text-[var(--text-muted)]">{{ RENTAL_META[activeRental].hint }}</p>
-          </div>
-          <div class="flex gap-2" role="radiogroup" aria-label="Séjour ou location">
-            <button
-              v-for="key in RENTAL_KEYS"
-              :key="key"
-              type="button"
-              role="radio"
-              :aria-checked="activeRental === key"
-              class="whitespace-nowrap rounded-pill border px-4 py-2.5 text-[14px] font-bold transition-colors duration-[var(--duration-base)]"
-              :class="activeRental === key ? 'border-green-900 bg-green-900 text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-green-600 hover:text-green-700'"
-              @click="chooseRental(key)"
-            >{{ RENTAL_META[key].label }}</button>
-          </div>
+        <!-- Les deux offres, chacune avec ce qu'elle implique : le choix vaut pour toute la page -->
+        <div class="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 md:mb-10" role="radiogroup" aria-label="Combien de temps restez-vous ?">
+          <button
+            v-for="key in RENTAL_KEYS"
+            :key="key"
+            type="button"
+            role="radio"
+            :aria-checked="activeRental === key"
+            class="flex items-start gap-3.5 rounded-card border-2 p-4 text-left transition-colors duration-[var(--duration-base)] md:p-5"
+            :class="activeRental === key ? 'border-green-900 bg-green-900 text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-primary)] hover:border-green-600'"
+            @click="chooseRental(key)"
+          >
+            <span class="mt-1 grid h-5 w-5 flex-none place-items-center rounded-full border-2" :class="activeRental === key ? 'border-white' : 'border-sand-500'" aria-hidden="true">
+              <span v-if="activeRental === key" class="h-2.5 w-2.5 rounded-full bg-white" />
+            </span>
+            <span class="min-w-0">
+              <span class="block font-display text-[19px] font-extrabold tracking-[-.02em] md:text-[22px]">{{ RENTAL_META[key].choice }}</span>
+              <span class="mt-1 block text-[14px] leading-[1.45]" :class="activeRental === key ? 'text-white/80' : 'text-[var(--text-muted)]'">
+                <!-- Le compte n'est affiché que s'il est sûr (catalogue complet) -->
+                {{ RENTAL_META[key].hint }}<template v-if="!rentalLoading && statsReliable"> · <b class="whitespace-nowrap">{{ plural(rentalUnits[key].length, 'logement') }}</b></template>
+              </span>
+            </span>
+          </button>
         </div>
+
+        <h2 class="mb-6 mt-0 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-.035em] md:text-[34px]">
+          Logements <span class="text-green-600">{{ RENTAL_META[activeRental].unit }}</span>
+        </h2>
 
         <!-- Erreur, ou aucun logement dans le mode choisi -->
         <template v-if="!rentalLoading && (listingsError || !rentalUnits[activeRental].length)">
@@ -508,11 +644,11 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
 
         <div v-for="(group, gi) in (rentalLoading ? [] : cityGroups)" :key="`${activeRental}-${group.name}`" v-reveal :class="gi ? 'pt-8' : ''">
           <div class="mb-4 flex items-center justify-between">
-            <NuxtLink :to="cityLink(group.name)" class="group flex min-w-0 items-center gap-2.5" :aria-label="`Toutes les annonces de ${modeNoun} à ${displayName(group.name)}`">
-              <h3 class="m-0 truncate font-display text-[21px] font-bold tracking-[-.025em]">{{ displayName(group.name) }}</h3>
+            <NuxtLink :to="groupLink(group)" class="group flex min-w-0 items-center gap-2.5" :aria-label="`Toutes les annonces de ${modeNoun} ${group.rest ? 'au Bénin' : `à ${displayName(group.name)}`}`">
+              <h3 class="m-0 truncate font-display text-[21px] font-bold tracking-[-.025em]">{{ group.rest ? group.name : displayName(group.name) }}</h3>
               <span class="grid h-7 w-7 flex-none place-items-center rounded-pill bg-white text-sand-900 shadow-soft transition-colors group-hover:bg-green-700 group-hover:text-white"><ArrowRight class="h-3.5 w-3.5" :stroke-width="2.2" /></span>
             </NuxtLink>
-            <div class="hidden gap-2 sm:flex">
+            <div v-if="group.units.length > 3" class="hidden gap-2 sm:flex">
               <button type="button" class="grid h-10 w-10 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-sand-900 transition-colors hover:border-green-600" aria-label="Précédents" @click="scrollCity(gi, -1)"><ChevronLeft class="h-4 w-4" :stroke-width="2" /></button>
               <button type="button" class="grid h-10 w-10 place-items-center rounded-pill border border-[var(--border-default)] bg-white text-sand-900 transition-colors hover:border-green-600" aria-label="Suivants" @click="scrollCity(gi, 1)"><ChevronRight class="h-4 w-4" :stroke-width="2" /></button>
             </div>
@@ -531,7 +667,7 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
             <button
               type="button"
               class="flex min-h-[300px] w-[200px] flex-none flex-col items-center justify-center gap-3.5 rounded-card border-2 border-[var(--border-subtle)] bg-white transition-[border-color,transform] duration-[var(--duration-base)] hover:-translate-y-1 hover:border-green-600"
-              @click="seeAllCity(group.name)"
+              @click="navigateTo(groupLink(group))"
             >
               <div class="relative h-[52px] w-16">
                 <div class="absolute left-2 top-0 h-11 w-11 rotate-[-8deg] rounded-[10px] bg-sand-200 bg-cover bg-center shadow-[0_2px_6px_rgba(0,0,0,.14)]" :style="stackPhoto(group, 0) ? { backgroundImage: `url(${stackPhoto(group, 0)})` } : {}" />
@@ -550,53 +686,46 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
         <div class="mb-6">
           <h2 class="m-0 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-.035em] md:text-[34px]">Explorer <span class="text-green-600">par ville</span></h2>
           <p class="mb-0 mt-1.5 text-[15px] leading-[1.5] text-[var(--text-muted)]">
-            Logements proposés en {{ modeNoun }}, {{ RENTAL_META[activeRental].unit }}.
+            Selon votre choix : {{ RENTAL_META[activeRental].choice.toLowerCase() }}, {{ RENTAL_META[activeRental].unit }}.
           </p>
         </div>
-        <div v-if="rentalLoading" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-for="i in 6" :key="i" :class="{ 'max-sm:hidden': i > 4 }" class="h-[84px] animate-[im-pulse_1.6s_ease-in-out_infinite] rounded-card bg-sand-100" />
+        <div v-if="rentalLoading" class="grid h-[340px] grid-cols-2 gap-3.5" aria-hidden="true">
+          <div v-for="i in 2" :key="i" class="animate-[im-pulse_1.6s_ease-in-out_infinite] rounded-card bg-sand-100" />
         </div>
-        <div v-else class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          <template v-for="(c, i) in exploreCities" :key="`${activeRental}-${c.id}`">
-            <!-- Aucune annonce dans ce mode (compte sûr) : pas de lien vers une recherche vide -->
-            <div
-              v-if="statsReliable && !cityStats(c.name).count"
-              :class="{ 'max-sm:hidden': i >= 4 }"
-              class="flex items-center gap-4 rounded-card border-2 border-dashed border-[var(--border-default)] p-4"
-            >
-              <span class="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-sand-100 text-[var(--text-faint)]">
-                <MapPin class="h-5 w-5" :stroke-width="1.9" />
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-[16px] font-bold text-[var(--text-secondary)]">{{ displayName(c.name) }}</span>
-                <span class="mt-0.5 block truncate text-[14px] text-[var(--text-muted)]">
-                  Pas encore de {{ modeNoun }} · <NuxtLink to="/louer" class="font-semibold text-green-700 hover:underline">Publier ici</NuxtLink>
-                </span>
-              </span>
-            </div>
+        <template v-else>
+          <!-- Mosaïque : seules les villes qui ont des logements, en photo -->
+          <div v-if="mosaicCities.length" class="grid auto-rows-[150px] grid-cols-2 gap-3.5 lg:auto-rows-[180px] lg:grid-cols-4">
             <NuxtLink
-              v-else
+              v-for="(c, i) in mosaicCities"
+              :key="`${activeRental}-${c.id}`"
               :to="cityLink(c.name)"
-              :class="{ 'max-sm:hidden': i >= 4 }"
-              class="group flex items-center gap-4 rounded-card bg-white p-4 shadow-soft transition-[transform,box-shadow] duration-[var(--duration-base)] hover:-translate-y-0.5 hover:shadow-lift"
+              :class="mosaicSpan(i, mosaicCities.length)"
+              class="group relative flex flex-col justify-end overflow-hidden rounded-card bg-green-800 p-4 text-white shadow-soft transition-shadow duration-[var(--duration-base)] hover:shadow-lift md:p-5"
             >
-              <span class="grid h-12 w-12 flex-none place-items-center rounded-2xl" :class="TILE_TONES[i % TILE_TONES.length]">
-                <MapPin class="h-5 w-5" :stroke-width="2" />
+              <img v-if="c.photo" :src="c.photo" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none">
+              <span class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" aria-hidden="true" />
+              <span class="relative block font-display font-extrabold leading-[1.1] tracking-[-.025em]" :class="i ? 'text-[20px]' : 'text-[26px] md:text-[34px]'">{{ displayName(c.name) }}</span>
+              <span class="relative mt-1 block text-[14px] leading-[1.4] text-white/90">
+                <!-- Catalogue incomplet : ni compte ni « dès », qui seraient peut-être faux -->
+                <template v-if="statsReliable">{{ plural(c.count, 'logement') }}<template v-if="c.from"> · dès <b class="whitespace-nowrap">{{ formatFcfaShort(c.from) }}</b> {{ RENTAL_META[activeRental].suffix }}</template></template>
+                <template v-else>Voir les logements</template>
               </span>
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-[16px] font-bold text-[var(--text-primary)]">{{ displayName(c.name) }}</span>
-                <span class="mt-0.5 block text-[14px] leading-[1.4] text-[var(--text-muted)]">
-                  {{ statsReliable ? plural(cityStats(c.name).count, 'logement') : 'Voir les logements' }}<template v-if="cityStats(c.name).from"> · dès <strong class="font-bold text-[var(--text-primary)]">{{ formatFcfaShort(cityStats(c.name).from) }}</strong> {{ RENTAL_META[activeRental].suffix }}</template>
-                </span>
-              </span>
-              <span class="grid h-9 w-9 flex-none place-items-center rounded-pill bg-sand-100 text-[var(--text-secondary)] transition-colors group-hover:bg-green-700 group-hover:text-white">
-                <ArrowRight class="h-4 w-4" :stroke-width="2" />
-              </span>
+              <span class="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white text-[var(--text-primary)] transition-transform group-hover:translate-x-0.5" aria-hidden="true"><ArrowRight class="h-4 w-4" :stroke-width="2.2" /></span>
             </NuxtLink>
-          </template>
-        </div>
+          </div>
+
+          <!-- Les autres villes, sur une ligne. « Bientôt » seulement si l'absence d'annonce est sûre. -->
+          <div v-if="otherCities.length" class="mt-4 flex flex-wrap items-center gap-2 text-[14px] text-[var(--text-muted)]">
+            <span class="mr-1 font-bold">{{ statsReliable ? 'Bientôt :' : 'Aussi :' }}</span>
+            <template v-for="c in otherCities" :key="c.id">
+              <span v-if="statsReliable" class="rounded-pill border border-dashed border-[var(--border-default)] px-3.5 py-1.5 font-semibold">{{ displayName(c.name) }}</span>
+              <NuxtLink v-else :to="cityLink(c.name)" class="rounded-pill border border-[var(--border-default)] bg-white px-3.5 py-1.5 font-semibold hover:border-green-600">{{ displayName(c.name) }}</NuxtLink>
+            </template>
+            <NuxtLink v-if="statsReliable" to="/louer" class="ml-1 font-bold text-green-700 hover:underline">Vous y louez ? Publiez ici</NuxtLink>
+          </div>
+        </template>
         <button
-          v-if="cities.length > exploreCities.length"
+          v-if="cities.length > mosaicCities.length + otherCities.length"
           type="button"
           class="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-pill border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-[var(--text-primary)] transition-colors hover:border-green-600 hover:text-green-700"
           @click="openAllCities"
@@ -630,61 +759,44 @@ const LANDLORD_POINTS = ['Publiez votre bien', 'Loyers encaissés par Mobile Mon
         </div>
       </CoreModal>
 
-      <!--
-        Pourquoi Ekaaro : ce qu'on craint en louant (« Sans Ekaaro ») face à ce qu'Ekaaro change (« Avec Ekaaro »).
-        Sur grand écran, les deux colonnes partagent leurs lignes (sous-grille) : chaque crainte est en face
-        de sa réponse, quelle que soit la longueur des textes. Sur mobile, les deux cartes s'empilent.
-      -->
-      <section v-reveal class="relative mt-16 overflow-hidden bg-green-950 py-14 md:mt-24 md:py-24">
-        <div class="pointer-events-none absolute -left-48 -top-56 h-[620px] w-[620px] rounded-full border-[80px] border-white/[.035]" aria-hidden="true" />
-        <div class="relative mx-auto max-w-[1120px] px-[26px]">
-          <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p class="m-0 text-[13px] font-extrabold uppercase tracking-[.08em] text-clay-300">Pourquoi Ekaaro</p>
-              <h2 class="mb-0 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-.035em] text-white md:text-[42px]">Louer, sans la peur<br>de se faire avoir.</h2>
-            </div>
-            <p class="m-0 max-w-[340px] text-[15.5px] leading-[1.55] text-white/60 md:text-right">Ce qui inquiète quand on loue, et ce qu'Ekaaro change pour vous.</p>
-          </div>
+      <!-- Pourquoi Ekaaro : la même question posée à un inconnu, puis avec Ekaaro (données `CHATS`). -->
+      <section class="mx-auto mt-16 max-w-[1040px] px-[26px] md:mt-24">
+        <div v-reveal class="text-center">
+          <p class="m-0 text-[13px] font-extrabold uppercase tracking-[.08em] text-clay-500">Pourquoi Ekaaro</p>
+          <h2 class="mb-0 mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-.035em] md:text-[42px]">La même question, <span class="block text-clay-500">deux réponses.</span></h2>
+        </div>
 
-          <div class="mt-9 grid gap-4 md:mt-12 md:grid-cols-2 md:grid-rows-[auto_repeat(4,auto)] md:gap-x-5 md:gap-y-0">
-            <!-- Sans Ekaaro -->
-            <div class="rounded-card bg-white/[.05] p-6 ring-1 ring-inset ring-white/10 md:row-span-5 md:grid md:grid-rows-subgrid md:p-8">
-              <h3 class="m-0 flex items-center gap-2.5 text-[13px] font-extrabold uppercase tracking-[.08em] text-white/55">
-                <span class="grid h-7 w-7 place-items-center rounded-pill bg-white/10 text-[#f3b9a8]"><X class="h-4 w-4" :stroke-width="2.4" /></span>Sans Ekaaro
-              </h3>
-              <div v-for="(r, i) in COMPARE_ROWS" :key="r.without.title" class="flex gap-3.5 pt-5" :class="i ? 'mt-5 border-t border-white/10' : 'mt-1'">
-                <X class="mt-1 h-[18px] w-[18px] flex-none text-[#f3b9a8]" :stroke-width="2.2" aria-hidden="true" />
-                <div>
-                  <p class="m-0 text-[16.5px] font-bold text-white/85">{{ r.without.title }}</p>
-                  <p class="mb-0 mt-1 text-[14.5px] leading-[1.5] text-white/55">{{ r.without.text }}</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Avec Ekaaro -->
-            <div class="rounded-card bg-tile-green p-6 text-tile-green-ink shadow-lift md:row-span-5 md:grid md:grid-rows-subgrid md:p-8">
-              <h3 class="m-0 flex items-center gap-2.5 text-[13px] font-extrabold uppercase tracking-[.08em] text-green-700">
-                <img src="/images/logo.png" alt="" class="h-7 w-7 rounded-lg" width="28" height="28">Avec Ekaaro
-              </h3>
-              <div v-for="(r, i) in COMPARE_ROWS" :key="r.with.title" class="flex gap-3.5 pt-5" :class="i ? 'mt-5 border-t border-green-700/15' : 'mt-1'">
-                <span class="mt-0.5 grid h-[22px] w-[22px] flex-none place-items-center rounded-pill bg-green-700 text-white" aria-hidden="true"><Check class="h-3.5 w-3.5" :stroke-width="3" /></span>
-                <div>
-                  <p class="m-0 font-display text-[18px] font-extrabold tracking-[-.02em]">{{ r.with.title }}</p>
-                  <p class="mb-0 mt-1 text-[14.5px] font-semibold leading-[1.5] opacity-80">{{ r.with.text }}</p>
-                </div>
-              </div>
-            </div>
+        <div class="mt-9 grid grid-cols-1 gap-5 md:mt-12 md:grid-cols-2">
+          <div
+            v-for="(chat, c) in CHATS"
+            :key="chat.name"
+            ref="chatEls"
+            class="flex flex-col rounded-[30px] p-4 md:p-5"
+            :class="chat.good ? 'bg-green-100' : 'bg-sand-300'"
+          >
+            <h3 class="m-0 border-b border-black/10 pb-3 text-center text-[14px] font-extrabold" :class="chat.good ? 'text-green-800' : 'text-sand-800'">{{ chat.name }}</h3>
+            <ul class="m-0 flex list-none flex-col gap-2.5 p-0 pt-4">
+              <li
+                v-for="(m, i) in chat.messages"
+                :key="m.text"
+                class="max-w-[84%] rounded-[20px] px-4 py-2.5 text-[15px] leading-[1.45] transition-[opacity,transform] duration-[var(--duration-slow)]"
+                :class="[
+                  m.me ? 'self-end rounded-br-[6px] text-white' : 'self-start rounded-bl-[6px] bg-white text-[var(--text-primary)]',
+                  m.me ? (chat.good ? 'bg-green-700' : 'bg-sand-700') : '',
+                  i < chatShown[c]! ? 'opacity-100' : 'translate-y-2 opacity-0'
+                ]"
+              ><span class="sr-only">{{ m.me ? 'Vous : ' : 'Réponse : ' }}</span>{{ m.text }}</li>
+            </ul>
+            <p v-if="!chat.good" class="mb-0 mt-3 text-[12.5px] text-sand-800 transition-opacity" :class="chatShown[c]! >= chat.messages.length ? 'opacity-100' : 'opacity-0'">Vu. Pas de réponse.</p>
           </div>
+        </div>
 
-          <div class="mt-9 flex justify-center md:mt-12">
-            <NuxtLink
-              :to="searchLink"
-              class="inline-flex items-center gap-3 rounded-pill bg-clay-100 py-1.5 pl-6 pr-1.5 text-[16px] font-bold text-green-950 transition-colors hover:bg-[#f9e6c4]"
-            >
-              Trouver un logement
-              <span class="grid h-10 w-10 place-items-center rounded-pill bg-clay-500 text-white" aria-hidden="true"><ArrowUpRight class="h-5 w-5" :stroke-width="2.2" /></span>
-            </NuxtLink>
-          </div>
+        <p class="mb-0 mt-3 text-center text-[12.5px] text-[var(--text-muted)]">Échanges imaginés, pour illustrer.</p>
+        <div class="mt-7 flex justify-center">
+          <NuxtLink
+            :to="searchLink"
+            class="inline-flex items-center gap-2 rounded-pill bg-green-700 px-7 py-3.5 text-[16px] font-bold text-white shadow-cta transition-transform hover:scale-[1.03]"
+          >Trouver un logement<ArrowRight class="h-[18px] w-[18px]" :stroke-width="2.2" /></NuxtLink>
         </div>
       </section>
 

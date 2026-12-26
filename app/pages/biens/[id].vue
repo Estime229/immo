@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, BadgeCheck, BedDouble, Check, ChevronLeft, ChevronRight, Church, CircleCheck, Clock, Droplets, Heart, House, ImageOff, Images, Landmark, Layers, MapPin, MessageCircle, Ruler, School, Share2, ShoppingBasket, Sofa, Star, Volume2, Wine, X, Zap } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, BedDouble, Check, ChevronLeft, ChevronRight, Church, CircleCheck, Clock, Droplets, Heart, House, ImageOff, Images, Landmark, Layers, MapPin, MessageCircle, Ruler, School, Share2, ShoppingBasket, Sofa, Star, Volume2, Wine, X, Zap } from '@lucide/vue'
 import type { Component } from 'vue'
 import type { AvailabilityBlock, OwnerProfile, PointOfInterest, PropertySearchResult, ReviewItem, ReviewStats, UnitPricing, UnitSearchResult } from '~/types/property'
 import type { BookingSummary, RentalRequestSummary } from '~/types/tenant'
@@ -835,9 +835,17 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
                 </template>
               </p>
             </div>
-            <CoreBadge v-if="owner?.is_verified" tone="ok" bordered class="!text-[13px] normal-case">
-              <BadgeCheck class="h-4 w-4" :stroke-width="2" />Propriétaire vérifié
-            </CoreBadge>
+            <!-- La personne plutôt qu'une pastille : son visage, son nom, et ce qui a été contrôlé. -->
+            <NuxtLink v-if="owner" :to="`/vitrine/${property.owner_id}`" class="group flex flex-row-reverse items-center justify-end gap-3 sm:flex-row">
+              <span class="sm:text-right">
+                <span class="block text-[15px]">Loué par <b class="group-hover:underline">{{ owner.display_name }}</b></span>
+                <span v-if="owner.is_verified" class="block text-[13px] text-[var(--text-muted)]">Ekaaro a vu sa pièce d’identité</span>
+              </span>
+              <span class="relative flex-none">
+                <CoreAvatar :name="owner.display_name" :avatar-url="owner.avatar_url" :size="52" color="var(--color-green-50)" class="!text-green-700" />
+                <span v-if="owner.is_verified" class="absolute -bottom-1 -left-1 grid h-6 w-6 place-items-center rounded-full border-2 border-[var(--surface-page)] bg-clay-500 text-white" aria-hidden="true"><House class="h-3 w-3" :stroke-width="2.6" /></span>
+              </span>
+            </NuxtLink>
           </div>
 
           <div class="mt-[22px] flex flex-wrap gap-2.5">
@@ -892,9 +900,8 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
               <div class="min-w-0 flex-1">
                 <p class="m-0 flex flex-wrap items-center gap-2 text-[16px] font-bold">
                   {{ owner.display_name }}
-                  <CoreBadge v-if="owner.is_verified" tone="ok" bordered><BadgeCheck class="h-3.5 w-3.5" :stroke-width="2" />Vérifié</CoreBadge>
                 </p>
-                <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Membre depuis {{ formatMemberSince(owner.member_since) }}</p>
+                <p class="mb-0 mt-1 text-[15px] text-[var(--text-muted)]">Membre depuis {{ formatMemberSince(owner.member_since) }}<template v-if="owner.is_verified"> · pièce d’identité vue par Ekaaro</template></p>
               </div>
               <span class="hidden items-center gap-1 whitespace-nowrap text-[14px] font-bold text-green-700 sm:inline-flex">Voir sa vitrine <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" :stroke-width="2" /></span>
               <ChevronRight class="h-5 w-5 flex-none text-[var(--text-faint)] sm:hidden" :stroke-width="1.9" />
@@ -903,7 +910,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
 
           <div class="my-9 h-px bg-sand-300/70" />
           <h2 class="mb-4 mt-0 font-display text-[22px] font-extrabold tracking-[-.03em]">Avis des locataires</h2>
-          <p v-if="!reviews.length" class="m-0 text-[15px] text-[var(--text-muted)]">Aucun avis pour l'instant : ce logement n'a pas encore été noté par un locataire.</p>
+          <FeedbackEmptyState v-if="!reviews.length" compact :icon="Star" title="Aucun avis pour l’instant" description="Ce logement n’a pas encore été noté par un locataire." />
           <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div v-for="r in reviews" :key="r.id" class="rounded-card bg-white p-5 shadow-soft">
               <div class="flex items-center gap-2.5">
@@ -923,9 +930,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
           <div v-if="mapMarkers.length" class="relative isolate h-[300px] overflow-hidden rounded-card shadow-soft">
             <MapView :markers="mapMarkers" :active-id="property.id" :zone-radius="mapZone.radius" :zone-zoom="mapZone.zoom" />
           </div>
-          <div v-else class="grid h-[120px] place-items-center rounded-card border-2 border-dashed border-[var(--border-default)] bg-white px-6 text-center text-[15px] text-[var(--text-muted)]">
-            {{ placeLabel || 'Localisation non précisée' }}
-          </div>
+          <FeedbackEmptyState v-else compact :icon="MapPin" :title="placeLabel || 'Localisation non précisée'" description="La carte de ce secteur n’est pas disponible." />
           <p v-if="placeLabel" class="mb-0 mt-2.5 flex items-center gap-1.5 text-[15px] font-semibold text-[var(--text-secondary)]"><MapPin class="h-4 w-4 flex-none text-[var(--text-faint)]" :stroke-width="1.9" />{{ placeLabel }}</p>
           <p class="mb-0 mt-1.5 text-[14px] leading-[1.5] text-[var(--text-muted)]">
             <template v-if="geoLocation?.precise">La zone indiquée situe le logement à quelques centaines de mètres près.</template>
@@ -934,7 +939,7 @@ async function onFavoriteSimilar(l: { propertyId: string | null }) {
           </p>
 
           <p class="mb-2.5 mt-5 text-[13px] font-bold uppercase tracking-label text-[var(--text-faint)]">Aux alentours</p>
-          <p v-if="!pois.length" class="m-0 text-[15px] text-[var(--text-muted)]">Aucun point d'intérêt signalé pour l'instant.</p>
+          <FeedbackEmptyState v-if="!pois.length" compact :icon="Landmark" title="Aucun point d’intérêt signalé" description="Écoles, marchés ou lieux de culte proches apparaîtront ici." />
           <div v-else class="rounded-card bg-white px-5 shadow-soft">
             <div v-for="p in pois" :key="p.id" class="flex items-center gap-3 border-b border-sand-200 py-3 last:border-b-0">
               <span class="grid h-8 w-8 flex-none place-items-center rounded-pill bg-sand-100 text-[var(--text-secondary)]"><component :is="poiIcon(p.poi_type)" class="h-4 w-4" :stroke-width="1.9" /></span>

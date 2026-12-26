@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ArrowLeft, BadgeCheck, Check, House, Share2, Star, Store } from '@lucide/vue'
-import type { PropertySearchResult } from '~/types/property'
+import { ArrowLeft, Check, House, Link2, MapPin, MessageCircle, ShieldCheck, Star, Store, UserRound } from '@lucide/vue'
+import type { PropertySearchResult, ReviewItem } from '~/types/property'
 import type { UserRole } from '~/types/auth'
 import { flattenSearchResults } from '~/utils/propertyListing'
+import { personName } from '~/utils/avatar'
+import { displayName } from '~/utils/displayName'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { ROLE_LABELS, roleHomePath } from '~/utils/roleRoutes'
@@ -110,25 +112,42 @@ const roleText = computed(() => {
 })
 
 /**
- * Aucune statistique d'agrégation par propriétaire n'existe côté API — seuls
- * des avis par BIEN (`GET /reviews/property/:id/stats`). Calculée ici en
- * agrégeant les biens listés dans cette vitrine (nombre borné par la même
- * pagination que la vitrine elle-même, jamais un balayage complet du catalogue).
+ * Aucun avis « par propriétaire » côté API : on réunit ceux des biens de cette vitrine
+ * (`GET /reviews/property/:id`), bornés par la même pagination que la liste.
  */
-const avgRating = ref<number | null>(null)
-const totalReviews = ref(0)
-async function loadReviewStats(list: PropertySearchResult[]) {
-  try {
-    const stats = await mapLimited(list, 6, p => reviewsApi.fetchPropertyStats(p.id))
-    const count = stats.reduce((sum, s) => sum + s.count, 0)
-    if (count > 0) {
-      avgRating.value = stats.reduce((sum, s) => sum + s.average * s.count, 0) / count
-      totalReviews.value = count
-    }
-  } catch {
-    avgRating.value = null
-    totalReviews.value = 0
+const reviews = ref<ReviewItem[]>([])
+async function loadReviews(list: PropertySearchResult[]) {
+  const all = await mapLimited(list, 6, p => reviewsApi.fetchByProperty(p.id).catch(() => [] as ReviewItem[]))
+  reviews.value = all.flat().sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
+const totalReviews = computed(() => reviews.value.length)
+const avgRating = computed(() => (totalReviews.value ? reviews.value.reduce((sum, r) => sum + r.rating, 0) / totalReviews.value : null))
+const ratingText = computed(() => avgRating.value?.toFixed(1).replace('.', ',') ?? '')
+const ratingBars = computed(() => [5, 4, 3, 2, 1].map(note => ({ note, count: reviews.value.filter(r => Math.round(r.rating) === note).length })))
+const REVIEW_PREVIEW = 4
+const allReviews = ref(false)
+const shownReviews = computed(() => (allReviews.value ? reviews.value : reviews.value.slice(0, REVIEW_PREVIEW)))
+
+/* ---- Ses logements, rangés par usage, et les quartiers où il y en a ---- */
+const groups = computed(() => [
+  { key: 'mois', title: 'Pour y habiter', items: cards.value.filter(c => !c.suffix?.includes('nuit')) },
+  { key: 'nuit', title: 'Pour quelques nuits', items: cards.value.filter(c => c.suffix?.includes('nuit')) }
+].filter(g => g.items.length))
+const places = computed(() => {
+  const count = new Map<string, number>()
+  for (const p of properties.value) {
+    const name = [p.neighborhood?.name, p.city?.name].filter(Boolean).map(displayName).join(', ')
+    if (name) count.set(name, (count.get(name) ?? 0) + Math.max(1, p.units.length))
   }
+  return [...count].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n)
+})
+const cities = computed(() => [...new Set(properties.value.map(p => displayName(p.city?.name)).filter(Boolean))].join(', '))
+const coverPhoto = computed(() => listings.value.map(l => l.photoUrl).find(Boolean) ?? null)
+
+/* ---- Rubriques : la barre reste sous le menu et amène à chaque partie ---- */
+const SECTIONS = [{ id: 'apropos', label: 'À propos' }, { id: 'logements', label: 'Logements' }, { id: 'avis', label: 'Avis' }]
+function goTo(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 /* ---- Retour : la page d'où l'on vient (fiche, recherche), sinon la dernière recherche ---- */
@@ -146,7 +165,7 @@ function goBack() {
 onMounted(() => {
   favorites.ensureLoaded()
   shareUrl.value = `${window.location.origin}${route.path}`
-  if (storefront.value) loadReviewStats(storefront.value.properties.data as PropertySearchResult[])
+  if (storefront.value) loadReviews(storefront.value.properties.data as PropertySearchResult[])
   // Retour de connexion après « Se connecter pour écrire » : on ouvre la conversation demandée.
   if (route.query.action === 'contact') {
     router.replace({ query: { ...route.query, action: undefined } })
@@ -195,7 +214,6 @@ async function contactOwner() {
 }
 
 /* ---- Partage : l'URL est lue au montage (`location` n'existe pas dans un template Vue : le bouton plantait) ---- */
-const shareOpen = ref(false)
 const linkCopied = ref(false)
 const shareUrl = ref('')
 async function copyLink() {
@@ -234,90 +252,134 @@ async function copyLink() {
       <button type="button" class="ml-2 font-bold underline" @click="refresh()">Réessayer</button>
     </FeedbackAlertBanner>
 
-    <div v-else class="grid grid-cols-1 items-start gap-4.5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
-      <!-- Profil et actions : en tête sur mobile (qui loue), collé à droite sur grand écran, comme le panneau de la fiche. -->
-      <aside class="lg:sticky lg:top-[94px] lg:order-last">
-        <div class="rounded-card bg-white shadow-soft p-5.5 text-center shadow-panel sm:p-6">
-          <div class="relative mx-auto h-[88px] w-[88px]">
-            <CoreAvatar :name="storefront.profile.display_name" :avatar-url="storefront.profile.avatar_url" :size="88" color="var(--color-green-700)" />
-            <span v-if="storefront.profile.is_verified" class="absolute bottom-0 right-0 grid h-7 w-7 place-items-center rounded-pill border-[3px] border-white bg-green-600 text-white" aria-label="Identité vérifiée">
-              <Check class="h-3.5 w-3.5" :stroke-width="3" />
-            </span>
+    <template v-else>
+      <!-- En tête : une image de ses logements posée sur une seconde carte, et qui loue. -->
+      <header class="grid grid-cols-1 gap-7 lg:grid-cols-[520px_minmax(0,1fr)] lg:items-center lg:gap-14">
+        <div class="relative">
+          <div class="absolute -inset-x-2 bottom-3 top-2 -rotate-[3deg] rounded-[30px] bg-sand-300" aria-hidden="true" />
+          <div class="relative overflow-hidden rounded-[28px] border-[6px] border-white bg-green-50 shadow-lift">
+            <img v-if="coverPhoto" :src="coverPhoto" :alt="`Un logement de ${storefront.profile.display_name}`" class="aspect-[16/10] w-full object-cover">
+            <div v-else class="grid aspect-[16/10] place-items-center text-green-700"><House class="h-12 w-12" :stroke-width="1.4" /></div>
           </div>
-          <h1 class="mb-0 mt-4 font-display text-[28px] font-extrabold tracking-[-.035em]">{{ storefront.profile.display_name }}</h1>
-          <p class="mb-0 mt-1.5 text-[15px] text-[var(--text-muted)]">
-            {{ [roleText, `Membre depuis ${formatMemberSince(storefront.profile.member_since)}`].filter(Boolean).join(' · ') }}
-          </p>
-          <CoreBadge v-if="storefront.profile.is_verified" tone="ok" bordered class="mt-3"><BadgeCheck class="h-3.5 w-3.5" :stroke-width="2" />Identité vérifiée</CoreBadge>
-          <CoreBadge v-else tone="neutral" class="mt-3">Identité non vérifiée</CoreBadge>
-
-          <div class="my-5 grid grid-cols-2 gap-3 text-left">
-            <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
-              <p class="m-0 truncate font-mono text-xl font-bold tracking-[-.02em] text-green-900">{{ listingTile }}</p>
-              <p class="mb-0 mt-1.5 text-[13px] leading-[1.3] text-[var(--text-muted)]">{{ listings.length > 1 ? 'logements en ligne' : 'logement en ligne' }}</p>
-            </div>
-            <div class="rounded-lg border border-[var(--border-subtle)] bg-white p-4">
-              <p class="m-0 flex items-center gap-1 truncate font-mono text-xl font-bold tracking-[-.02em] text-green-900">
-                <template v-if="avgRating">{{ avgRating.toFixed(1).replace('.', ',') }}<Star class="h-4 w-4 fill-current text-clay-500" :stroke-width="1.6" /></template>
-                <template v-else>—</template>
-              </p>
-              <p class="mb-0 mt-1.5 text-[13px] leading-[1.3] text-[var(--text-muted)]">{{ totalReviews ? `${totalReviews} avis de locataires` : 'Aucun avis pour l\'instant' }}</p>
-            </div>
-          </div>
-
-          <CoreButton v-if="listings.length && !isSelf" size="lg" full-width :disabled="contactLoading" @click="contactOwner">
-            {{ contactLoading ? 'Ouverture…' : currentUser ? 'Écrire à ce propriétaire' : 'Se connecter pour écrire' }}
-          </CoreButton>
-          <p v-else-if="isSelf" class="m-0 rounded-md bg-sand-100 px-3 py-2.5 text-[14px] text-[var(--text-muted)]">C'est votre vitrine, telle que la voient les visiteurs.</p>
-          <p v-if="contactError" class="mb-0 mt-2 text-[14px] font-semibold text-danger-fg">{{ contactError }}</p>
-          <CoreButton tone="secondary" full-width class="mt-2.5" :aria-expanded="shareOpen" @click="shareOpen = !shareOpen">
-            <Share2 class="mr-1.5 inline h-4 w-4 align-[-3px]" :stroke-width="1.9" />Partager cette vitrine
-          </CoreButton>
         </div>
-      </aside>
 
-      <div class="min-w-0">
-        <p v-if="storefront.profile.bio" class="mb-5.5 mt-0 max-w-[640px] whitespace-pre-line text-[16px] leading-[1.6] text-[var(--text-secondary)]">{{ storefront.profile.bio }}</p>
-
-        <div v-if="shareOpen" class="mb-5.5 flex animate-[im-rise_.25s_ease_both] flex-wrap items-center gap-4 rounded-card bg-white shadow-soft px-5 py-4">
-          <div class="min-w-0 flex-1 basis-[200px]">
-            <p class="m-0 text-[16px] font-bold">Partager la vitrine de {{ storefront.profile.display_name }}</p>
-            <p class="mb-0 mt-0.5 text-[15px] text-[var(--text-muted)]">Le lien ouvre cette page, avec tous ses logements.</p>
+        <div class="min-w-0">
+          <p class="m-0 text-[15px] text-[var(--text-muted)]">{{ roleText || 'Propriétaire' }} sur Ekaaro depuis {{ formatMemberSince(storefront.profile.member_since) }}</p>
+          <div class="mt-3 flex items-center gap-4">
+            <span class="relative flex-none">
+              <CoreAvatar :name="storefront.profile.display_name" :avatar-url="storefront.profile.avatar_url" :size="64" color="var(--color-green-700)" />
+              <span v-if="storefront.profile.is_verified" class="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full border-[3px] border-[var(--surface-page)] bg-clay-500 text-white" aria-hidden="true"><House class="h-3.5 w-3.5" :stroke-width="2.6" /></span>
+            </span>
+            <h1 class="m-0 min-w-0 text-balance font-display text-[34px] font-extrabold leading-[1.05] tracking-[-.04em] sm:text-[44px]">{{ storefront.profile.display_name }}</h1>
           </div>
-          <div class="flex flex-wrap gap-2.5">
-            <a :href="`https://wa.me/?text=${encodeURIComponent(shareUrl)}`" target="_blank" rel="noopener" class="rounded-md bg-whatsapp px-4 py-2.5 text-[14px] font-bold text-white">WhatsApp</a>
-            <button type="button" class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-default)] bg-white px-4 py-2.5 text-[14px] font-bold" @click="copyLink">
-              <Check v-if="linkCopied" class="h-4 w-4 text-ok-fg" :stroke-width="2.4" />{{ linkCopied ? 'Lien copié' : 'Copier le lien' }}
+          <ul class="m-0 mt-5 flex list-none flex-col gap-2.5 p-0 text-[16px] text-[var(--text-secondary)]">
+            <li v-if="avgRating" class="flex items-center gap-2.5"><Star class="h-[18px] w-[18px] flex-none fill-current text-clay-500" :stroke-width="1.6" /><span><b>{{ ratingText }}</b> · <button type="button" class="underline underline-offset-4" @click="goTo('avis')">{{ totalReviews }} avis de locataires</button></span></li>
+            <li v-if="cities" class="flex items-center gap-2.5"><MapPin class="h-[18px] w-[18px] flex-none text-[var(--text-faint)]" :stroke-width="1.8" />{{ cities }}</li>
+            <li class="flex items-center gap-2.5"><House class="h-[18px] w-[18px] flex-none text-[var(--text-faint)]" :stroke-width="1.8" />{{ listingCount }}</li>
+          </ul>
+          <p class="mb-2 mt-5 text-[13px] font-bold text-[var(--text-muted)]">Partager</p>
+          <div class="flex flex-wrap gap-2">
+            <a :href="`https://wa.me/?text=${encodeURIComponent(shareUrl)}`" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-2 text-[14px] font-bold hover:border-green-600"><MessageCircle class="h-4 w-4" :stroke-width="1.9" />WhatsApp</a>
+            <button type="button" class="inline-flex items-center gap-1.5 rounded-pill border border-[var(--border-default)] bg-white px-4 py-2 text-[14px] font-bold hover:border-green-600" @click="copyLink">
+              <component :is="linkCopied ? Check : Link2" class="h-4 w-4" :stroke-width="1.9" />{{ linkCopied ? 'Lien copié' : 'Copier le lien' }}
             </button>
           </div>
         </div>
+      </header>
 
-        <h2 class="mb-[18px] mt-0 font-display text-xl font-bold tracking-[-.025em]">{{ listingCount }}</h2>
-
-        <div v-if="!listings.length" class="rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-6 py-12 text-center">
-          <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><House class="h-5 w-5" :stroke-width="1.9" /></div>
-          <p class="mb-0 mt-4 text-[16px] font-bold">Aucune annonce en ligne pour le moment</p>
-          <p class="mx-auto mb-4.5 mt-1.5 max-w-[420px] text-[15px] text-[var(--text-muted)]">Les logements de ce compte sont occupés ou ne sont pas listés publiquement. D'autres logements vous attendent dans la recherche.</p>
-          <NuxtLink to="/recherche" class="inline-block rounded-md border border-[var(--border-default)] bg-white px-5 py-3 text-[15px] font-bold text-sand-900 hover:border-green-600">Voir les logements</NuxtLink>
-        </div>
-        <template v-else>
-          <div class="grid grid-cols-1 gap-[22px] sm:grid-cols-2 xl:grid-cols-3">
-            <SearchPropertyCard
-              v-for="{ listing: l, suffix } in cards"
-              :key="l.unitId"
-              :listing="l"
-              :price-suffix="suffix"
-              :favorite="l.propertyId ? favorites.isFavoriteProperty(l.propertyId) : false"
-              @open="openListing(l)"
-              @favorite="onFavorite(l)"
-            />
-          </div>
-          <div v-if="hasMore" class="mt-[34px] flex flex-col items-center gap-2">
-            <CoreButton tone="secondary" pill :disabled="moreLoading" @click="loadMore">{{ moreLoading ? 'Chargement…' : 'Afficher plus de logements' }}</CoreButton>
-            <p v-if="moreError" class="m-0 text-[14px] font-semibold text-danger-fg">Le chargement a échoué. Réessayez.</p>
-          </div>
-        </template>
+      <div class="sticky top-[86px] z-10 mt-9 flex items-center justify-between gap-3 rounded-pill border border-sand-300 bg-white/[.97] p-1.5 shadow-soft backdrop-blur">
+        <nav class="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Rubriques">
+          <button v-for="x in SECTIONS" :key="x.id" type="button" class="flex-none rounded-pill px-3 py-2 text-[15px] font-bold text-[var(--text-secondary)] hover:bg-sand-100 sm:px-4" @click="goTo(x.id)">{{ x.label }}</button>
+        </nav>
+        <CoreButton v-if="listings.length && !isSelf" class="flex-none" :disabled="contactLoading" @click="contactOwner">
+          {{ contactLoading ? 'Ouverture…' : 'Écrire' }}
+        </CoreButton>
       </div>
-    </div>
+      <p v-if="contactError" class="mb-0 mt-2 text-right text-[14px] font-semibold text-danger-fg">{{ contactError }}</p>
+      <p v-if="isSelf" class="mb-0 mt-3 rounded-md bg-sand-100 px-3 py-2.5 text-[14px] text-[var(--text-muted)]">C'est votre vitrine, telle que la voient les visiteurs.</p>
+
+      <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-12">
+        <div class="min-w-0">
+          <section id="apropos" class="scroll-mt-[160px]">
+            <h2 class="mb-3 mt-0 font-display text-[24px] font-extrabold tracking-[-.03em]">À propos</h2>
+            <p v-if="storefront.profile.bio" class="m-0 whitespace-pre-line text-[16px] leading-[1.65] text-[var(--text-secondary)]">{{ storefront.profile.bio }}</p>
+            <FeedbackEmptyState v-else compact :icon="UserRound" title="Pas encore de présentation" :description="`${storefront.profile.display_name} n’a pas encore écrit quelques mots.`" />
+          </section>
+
+          <section id="logements" class="mt-11 scroll-mt-[160px]">
+            <FeedbackEmptyState v-if="!listings.length" :icon="House" title="Aucune annonce en ligne pour le moment" description="Les logements de ce compte sont occupés ou ne sont pas listés publiquement." action-label="Voir les logements" to="/recherche" action-tone="secondary" />
+            <template v-for="g in groups" :key="g.key">
+              <h2 class="mb-4 mt-0 font-display text-[24px] font-extrabold tracking-[-.03em] [&:not(:first-child)]:mt-10">{{ g.title }} <span class="ml-1 text-[15px] font-semibold text-[var(--text-faint)]">{{ g.items.length }}</span></h2>
+              <div class="grid grid-cols-1 gap-[22px] sm:grid-cols-2">
+                <SearchPropertyCard
+                  v-for="{ listing: l, suffix } in g.items"
+                  :key="l.unitId"
+                  :listing="l"
+                  :price-suffix="suffix"
+                  :favorite="l.propertyId ? favorites.isFavoriteProperty(l.propertyId) : false"
+                  @open="openListing(l)"
+                  @favorite="onFavorite(l)"
+                />
+              </div>
+            </template>
+            <div v-if="hasMore" class="mt-8 flex flex-col items-center gap-2">
+              <CoreButton tone="secondary" pill :disabled="moreLoading" @click="loadMore">{{ moreLoading ? 'Chargement…' : 'Afficher plus de logements' }}</CoreButton>
+              <p v-if="moreError" class="m-0 text-[14px] font-semibold text-danger-fg">Le chargement a échoué. Réessayez.</p>
+            </div>
+          </section>
+
+          <section id="avis" class="mt-11 scroll-mt-[160px]">
+            <h2 class="mb-4 mt-0 font-display text-[24px] font-extrabold tracking-[-.03em]">Ce qu’en disent les locataires</h2>
+            <FeedbackEmptyState v-if="!totalReviews" compact :icon="Star" title="Aucun avis pour l’instant" description="Les avis apparaissent après un séjour ou une location." />
+            <template v-else>
+              <div class="flex flex-wrap items-center gap-x-10 gap-y-4 rounded-card bg-white p-6 shadow-soft">
+                <p class="m-0 text-center">
+                  <span class="block font-display text-[52px] font-extrabold leading-none tracking-[-.04em]">{{ ratingText }}</span>
+                  <span class="mt-1 block text-[14px] text-[var(--text-muted)]">{{ totalReviews }} avis</span>
+                </p>
+                <ul class="m-0 min-w-[200px] flex-1 list-none p-0">
+                  <li v-for="b in ratingBars" :key="b.note" class="flex items-center gap-3 py-1 text-[13px] font-semibold text-[var(--text-muted)]">
+                    <span class="w-2">{{ b.note }}</span>
+                    <span class="h-1.5 flex-1 overflow-hidden rounded-pill bg-sand-200"><span class="block h-full rounded-pill bg-clay-500" :style="{ width: `${(b.count / totalReviews) * 100}%` }" /></span>
+                    <span class="w-6 text-right">{{ b.count }}</span>
+                  </li>
+                </ul>
+              </div>
+              <ul class="m-0 list-none p-0">
+                <li v-for="r in shownReviews" :key="r.id" class="flex gap-3.5 border-b border-sand-300 py-5 last:border-b-0">
+                  <CoreAvatar :name="personName(r.reviewer.first_name, r.reviewer.last_name) || 'Locataire'" :avatar-url="r.reviewer.avatar_url" :size="42" color="var(--color-green-600)" />
+                  <div class="min-w-0 flex-1">
+                    <p class="m-0 flex items-center justify-between gap-3 text-[15px] font-bold">
+                      {{ personName(r.reviewer.first_name, r.reviewer.last_name) || 'Locataire' }}
+                      <span class="inline-flex items-center gap-1"><Star class="h-4 w-4 fill-current text-clay-500" :stroke-width="1.6" />{{ r.rating }}</span>
+                    </p>
+                    <p class="m-0 text-[13px] text-[var(--text-faint)]">{{ frDate(r.created_at, { month: 'long', year: 'numeric' }) }}</p>
+                    <p v-if="r.comment" class="mb-0 mt-2 text-[15px] leading-[1.6] text-[var(--text-secondary)]">{{ r.comment }}</p>
+                  </div>
+                </li>
+              </ul>
+              <button v-if="!allReviews && totalReviews > REVIEW_PREVIEW" type="button" class="text-[15px] font-bold text-green-700 hover:underline" @click="allReviews = true">Voir les {{ totalReviews }} avis</button>
+            </template>
+          </section>
+        </div>
+
+        <aside class="flex flex-col gap-4 lg:sticky lg:top-[160px]">
+          <div class="rounded-card bg-white p-5.5 shadow-soft">
+            <h2 class="m-0 flex items-center gap-2 font-display text-[19px] font-extrabold tracking-[-.02em]"><ShieldCheck class="h-5 w-5 text-green-700" :stroke-width="1.9" />Ce qu’Ekaaro contrôle</h2>
+            <p class="mb-0 mt-2.5 text-[15px] leading-[1.55] text-[var(--text-secondary)]">{{ storefront.profile.is_verified ? 'L’équipe a vu la pièce d’identité de cette personne.' : 'La pièce d’identité de ce compte n’est pas encore vérifiée.' }}</p>
+            <p class="mb-0 mt-2 text-[15px] leading-[1.55] text-[var(--text-secondary)]">En location, la caution est gardée par Ekaaro pendant tout le bail.</p>
+          </div>
+          <div v-if="places.length" class="rounded-card bg-white p-5.5 shadow-soft">
+            <h2 class="m-0 font-display text-[19px] font-extrabold tracking-[-.02em]">Ses quartiers</h2>
+            <ul class="m-0 mt-2 list-none p-0">
+              <li v-for="pl in places" :key="pl.name" class="flex items-center justify-between gap-3 border-b border-sand-200 py-2.5 text-[15px] last:border-b-0">
+                <span class="flex min-w-0 items-center gap-2"><MapPin class="h-4 w-4 flex-none text-clay-500" :stroke-width="1.9" />{{ pl.name }}</span>
+                <b class="flex-none text-[var(--text-muted)]">{{ pl.n }}</b>
+              </li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </template>
   </div>
 </template>

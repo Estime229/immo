@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BedDouble, ChevronDown, Droplets, House, LoaderCircle, MapPin, Megaphone, RefreshCw, Search, SearchX, SlidersHorizontal, Wallet, X, Zap } from '@lucide/vue'
+import { ChevronDown, Droplets, House, LoaderCircle, Megaphone, RefreshCw, Search, SearchX, SlidersHorizontal, X, Zap } from '@lucide/vue'
 import type { PropertySearchFilters, PropertySearchResult } from '~/types/property'
 import { flattenSearchResults, type ListingCard } from '~/utils/propertyListing'
 import { approximateArea, resolveLocation, type MapMarker } from '~/utils/geo'
@@ -23,7 +23,14 @@ onMounted(favorites.ensureLoaded)
  * lien partagé et retour depuis une fiche gardent la recherche. Avant, seul
  * `mode` y était ; un `?budget=100 000 F` venu de l'accueil donnait « ≤ NaN ».
  */
-const initial = filtersFromQuery(route.query)
+/** Dernier choix nuit / mois du visiteur (posé par l'accueil) : la page n'a pas de mode « Tous ». */
+const rentalChoice = useCookie<string | null>('immo_rental_mode', { default: () => null, maxAge: 60 * 60 * 24 * 365 })
+/** Lien sans mode, ou ancien lien « tous » : le dernier choix, sinon à la nuit. */
+function readFilters(q: Parameters<typeof filtersFromQuery>[0]): SearchFiltersState {
+  const f = filtersFromQuery(q)
+  return f.mode === 'tous' ? { ...f, mode: rentalChoice.value === 'mois' ? 'mois' : 'nuit' } : f
+}
+const initial = readFilters(route.query)
 
 const query = ref(initial.q)
 const cityName = ref(initial.city)
@@ -35,10 +42,6 @@ const budget = ref(initial.budget)
 const sort = ref<SearchSort>(initial.sort)
 /** Point d'entrée depuis les catégories de l'accueil — pas de contrôle dans le tiroir, mais une pastille retirable. */
 const unitTypeId = ref(initial.unitType)
-
-const searchMode = ref<'filtres' | 'motscles'>('filtres')
-const keywords = ref('')
-const keywordsRun = ref(false)
 
 const filtersOpen = ref(false)
 const view = ref<SearchView>(initial.view)
@@ -81,28 +84,14 @@ watch(cityName, name => {
   loadNeighborhoods(name)
 })
 
-const neighborhoodChips = computed(() => neighborhoods.value.map(n => ({ label: displayName(n.name), active: neighborhoodId.value === n.id, pick: () => { neighborhoodId.value = neighborhoodId.value === n.id ? '' : n.id } })))
-const bedChips = computed(() => ([['', 'Toutes'], ['1', '1+'], ['2', '2+'], ['3', '3+']] as [string, string][])
-  .map(([v, l]) => ({ label: l, active: v === '' ? !minBedrooms.value : minBedrooms.value === v, pick: () => { minBedrooms.value = v } })))
 const waterChips = computed(() => [{ code: '', label: 'Toutes' }, ...waterOptions.value]
   .map(o => ({ label: o.label, active: waterSource.value === o.code, pick: () => { waterSource.value = o.code } })))
 const meterChips = computed(() => [{ code: '', label: 'Tous' }, ...meterOptions.value]
   .map(o => ({ label: o.label, active: meterType.value === o.code, pick: () => { meterType.value = o.code } })))
 
-const budgetSlider = computed({
-  get: () => Number(budget.value) || 0,
-  set: (v: number) => { budget.value = v === 0 ? '' : String(v) }
-})
-const budgetMax = computed(() => (rentalMode.value === 'nuit' ? 100000 : 500000))
-const budgetRangeLabel = computed(() => (budget.value ? `jusqu'à ${formatFcfa(Number(budget.value))}` : 'Tous les budgets'))
-
 const activeChips = computed(() => {
   const items: { key: string; label: string; remove: () => void }[] = []
-  if (cityName.value) items.push({ key: 'city', label: displayName(cityName.value), remove: () => { cityName.value = '' } })
-  const nb = neighborhoods.value.find(n => n.id === neighborhoodId.value)
-  if (nb) items.push({ key: 'neighborhood', label: displayName(nb.name), remove: () => { neighborhoodId.value = '' } })
-  if (budget.value) items.push({ key: 'budget', label: `≤ ${formatFcfa(Number(budget.value))}`, remove: () => { budget.value = '' } })
-  if (minBedrooms.value && minBedrooms.value !== '0') items.push({ key: 'beds', label: `${minBedrooms.value}+ ch.`, remove: () => { minBedrooms.value = '' } })
+  if (query.value.trim()) items.push({ key: 'q', label: `« ${query.value.trim()} »`, remove: () => { query.value = '' } })
   const w = waterOptions.value.find(o => o.code === waterSource.value)
   if (w) items.push({ key: 'water', label: w.label, remove: () => { waterSource.value = '' } })
   const m = meterOptions.value.find(o => o.code === meterType.value)
@@ -113,7 +102,8 @@ const activeChips = computed(() => {
   }
   return items
 })
-const filterCount = computed(() => activeChips.value.length)
+/** Ce que règle le tiroir « Plus » (eau, compteur). */
+const filterCount = computed(() => [waterSource.value, meterType.value].filter(Boolean).length)
 
 function resetFilters() {
   cityName.value = ''
@@ -123,60 +113,6 @@ function resetFilters() {
   meterType.value = ''
   budget.value = ''
   unitTypeId.value = ''
-}
-
-/*
- * ---- Recherche par mots-clés ----
- * Repérage simple, dans le navigateur, de trois sortes de mots : un nom de ville du référentiel,
- * « N chambre(s) » ou « studio », et un nombre de 4 à 7 chiffres pris pour le budget. Les mots
- * reconnus deviennent des filtres ordinaires, le reste est ignoré. Ce n'est ni de l'IA ni une
- * compréhension du langage : l'onglet s'appelait « Décrire ma recherche » et répondait « Nous avons
- * compris », ce qui laissait croire le contraire. Les libellés disent maintenant ce qui se passe.
- */
-type KeywordKey = 'city' | 'beds' | 'unitType' | 'budget'
-function parseKeywords(text: string) {
-  const t = text.toLowerCase()
-  const out: { key: KeywordKey; value: string; label: string }[] = []
-  const city = cities.value.find(c => t.includes(c.name.toLowerCase()))
-  if (city) out.push({ key: 'city', value: city.name, label: displayName(city.name) })
-  const m = t.match(/(\d)\s*chambre/)
-  if (m) out.push({ key: 'beds', value: m[1]!, label: `${m[1]}+ chambres` })
-  else if (/studio/.test(t)) {
-    // « studio » = le type de logement du référentiel (un filtre « 0 chambre minimum » ne filtrait rien).
-    const studio = unitTypeOptions.value.find(o => o.code === 'studio')
-    if (studio) out.push({ key: 'unitType', value: studio.id, label: studio.label })
-  }
-  const b = t.replace(/\s/g, '').match(/(\d{4,7})/)
-  if (b) out.push({ key: 'budget', value: b[1]!, label: `Max ${formatFcfa(Number(b[1]))}` })
-  return out
-}
-const keywordCriteria = computed(() => (keywordsRun.value ? parseKeywords(keywords.value) : []))
-const keywordsFound = computed(() => keywordsRun.value && keywordCriteria.value.length > 0)
-const keywordsMissed = computed(() => keywordsRun.value && keywordCriteria.value.length === 0)
-const criteria = computed(() => keywordCriteria.value.map(c => ({
-  label: c.label,
-  remove: () => {
-    if (c.key === 'city') cityName.value = ''
-    if (c.key === 'beds') minBedrooms.value = ''
-    if (c.key === 'unitType') unitTypeId.value = ''
-    if (c.key === 'budget') budget.value = ''
-  }
-})))
-function runKeywords() {
-  keywordsRun.value = true
-  const crit = parseKeywords(keywords.value)
-  resetFilters()
-  query.value = ''
-  crit.forEach(c => {
-    if (c.key === 'city') cityName.value = c.value
-    if (c.key === 'beds') minBedrooms.value = c.value
-    if (c.key === 'unitType') unitTypeId.value = c.value
-    if (c.key === 'budget') budget.value = c.value
-  })
-  search()
-}
-function onKeywordsKey(e: KeyboardEvent) {
-  if (e.key === 'Enter') runKeywords()
 }
 
 /* ---- Type de location : à la nuit / au mois ---- */
@@ -210,20 +146,17 @@ async function classify(cards: ListingCard[]) {
   modeByUnit.value = next
 }
 
-/** Sur mobile, `short` puis `unit` en dessous (« Séjour » / « à la nuit ») : les trois tuiles tiennent sur 390 px sans défiler. */
-const RENTAL_TILES: { key: RentalFilter; label: string; short: string; unit: string; hint: string; image: string | null; pos: string; swatch: string }[] = [
-  { key: 'tous', label: 'Tous les logements', short: 'Tous', unit: '', hint: 'Séjours et locations', image: null, pos: 'center', swatch: 'bg-sand-400' },
-  { key: 'nuit', label: 'Séjour · à la nuit', short: 'Séjour', unit: 'à la nuit', hint: 'Meublé · à réserver en ligne', image: 'url(/images/hero/hero-3.jpg)', pos: 'center 70%', swatch: 'bg-clay-500' },
-  { key: 'mois', label: 'Location · au mois', short: 'Location', unit: 'au mois', hint: 'Bail signé en ligne', image: 'url(/images/hero/hero-1.jpg)', pos: '62% center', swatch: 'bg-green-700' }
-]
-/** Ville choisie dans la pilule du titre : la recherche part tout de suite, sans le quartier de l'ancienne ville. */
+/** Ville choisie : la recherche part tout de suite, sans le quartier de l'ancienne ville. */
 function pickCity() {
   neighborhoodId.value = ''
   search()
 }
-function pickRental(key: RentalFilter) {
+function pickRental(key: RentalKey) {
   if (rentalMode.value === key) return
   rentalMode.value = key
+  rentalChoice.value = key
+  // Un plafond à la nuit n'a pas de sens au mois.
+  budget.value = ''
   search()
 }
 
@@ -233,7 +166,7 @@ const sortModel = computed<SearchSort>({
   set: v => { sort.value = v; search() }
 })
 
-const SEARCH_TABS = [{ value: 'filtres', label: 'Par filtres' }, { value: 'motscles', label: 'Par mots-clés' }]
+const RENTAL_OPTIONS: { key: RentalKey; label: string }[] = [{ key: 'nuit', label: 'Quelques nuits' }, { key: 'mois', label: 'Pour y habiter' }]
 const VIEW_TABS = [{ value: 'liste', label: 'Liste' }, { value: 'carte', label: 'Carte' }]
 
 /* ---- Résultats réels ---- */
@@ -392,7 +325,7 @@ watch(view, () => syncUrl())
  */
 watch(() => route.query, q => {
   if (route.path !== '/recherche') return // on quitte la page : rien à relancer
-  const incoming = filtersFromQuery(q)
+  const incoming = readFilters(q)
   if (incoming.view !== view.value) view.value = incoming.view
   if (sameSearch(incoming, applied.value)) return
   applyState(incoming)
@@ -422,15 +355,21 @@ const emptyHint = computed(() => {
   if (s.bedrooms && s.bedrooms !== '0') tips.push('moins de chambres')
   if (s.mode !== 'tous') tips.push(s.mode === 'nuit' ? 'les locations au mois' : 'les séjours à la nuit')
   if (s.water || s.meter || s.unitType) tips.push('moins de critères')
-  if (s.q.trim() && !tips.length) tips.push('un autre mot-clé')
+  if (s.q.trim() && !tips.length) tips.push('une autre recherche')
   return tips.length ? `Essayez ${tips.slice(0, 3).join(', ')}.` : 'Retirez un critère pour voir plus de logements.'
 })
 function clearAll() {
   resetFilters()
   query.value = ''
-  rentalMode.value = 'tous'
   search()
 }
+
+/** Critères dont dépend la répartition des prix : tout sauf le budget, le tri et la page. */
+const histogramFilters = computed(() => {
+  const { sort: _sort, page: _page, limit: _limit, max_price: _max, ...base } = filtersFor(applied.value, 1)
+  return base
+})
+const histogramMode = computed(() => (applied.value.mode === 'mois' ? 'mois' : 'nuit'))
 
 const hoveredId = ref<string | null>(null)
 /** Recherche « à la nuit » ou « au mois » : la fiche d'un logement proposé dans les deux modes s'ouvre sur celui-là. */
@@ -490,74 +429,64 @@ function onMapSelect(id: string) {
 
 <template>
   <div class="mx-auto max-w-[1240px] animate-[im-fade_.3s_ease_backwards] px-4 pb-[60px] pt-7 sm:px-[26px] md:pt-12">
-    <!-- En-tête façon « Explorer à … » de Veep : la ville en pilule dans le titre, l'offre en puces, puis la barre de recherche. -->
+    <!-- Titre, filtres qui s'appliquent aussitôt, puis le budget avec la répartition des prix. -->
     <div v-reveal="{ y: 16 }" class="relative">
-
       <div class="relative">
-        <div class="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
-          <div class="min-w-0">
-            <h1 class="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 font-display text-[30px] font-extrabold leading-[1.1] tracking-[-.04em] sm:text-[44px]">
-              <span>Explorer à</span>
-              <label class="relative inline-flex min-w-0 items-center">
-                <span class="sr-only">Ville</span>
-                <MapPin class="pointer-events-none absolute left-3.5 h-[18px] w-[18px] text-clay-700 sm:left-4 sm:h-5 sm:w-5" :stroke-width="2.2" aria-hidden="true" />
-                <select
-                  v-model="cityName"
-                  class="max-w-[78vw] cursor-pointer appearance-none truncate rounded-pill border-0 bg-clay-100 py-1 pl-10 pr-10 font-display text-[22px] font-extrabold tracking-[-.03em] text-clay-700 outline-none transition-colors hover:bg-[#f9e6c4] sm:py-1.5 sm:pl-12 sm:pr-12 sm:text-[30px]"
-                  @change="pickCity"
-                >
-                  <option value="">Toutes les villes</option>
-                  <option v-if="cityName && !cities.some(c => c.name === cityName)" :value="cityName">{{ displayName(cityName) }}</option>
-                  <option v-for="c in cities" :key="c.id" :value="c.name">{{ displayName(c.name) }}</option>
-                </select>
-                <ChevronDown class="pointer-events-none absolute right-3.5 h-5 w-5 text-clay-700 sm:right-4" :stroke-width="2.2" aria-hidden="true" />
-              </label>
-            </h1>
-          </div>
-          <FormsSegmentedControl v-model="searchMode" :options="SEARCH_TABS" size="sm" />
-        </div>
+        <h1 class="m-0 font-display text-[30px] font-extrabold leading-[1.1] tracking-[-.04em] sm:text-[44px]">
+          {{ rentalMode === 'mois' ? 'Pour y habiter' : 'Quelques nuits' }}
+          <span class="text-clay-500">{{ cityName ? `à ${displayName(cityName)}` : 'au Bénin' }}</span>
+        </h1>
 
-        <div class="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="radiogroup" aria-label="Séjour ou location">
-          <button
-            v-for="t in RENTAL_TILES"
-            :key="t.key"
-            type="button"
-            role="radio"
-            :aria-checked="rentalMode === t.key"
-            :title="t.hint"
-            class="flex flex-none items-center gap-2 whitespace-nowrap rounded-pill border px-4 py-2.5 text-[14px] font-bold transition-colors duration-[var(--duration-base)]"
-            :class="rentalMode === t.key ? 'border-green-900 bg-green-900 text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-green-600 hover:text-green-700'"
-            @click="pickRental(t.key)"
-          >
-            <span class="h-2 w-2 flex-none rounded-pill" :class="rentalMode === t.key ? 'bg-white' : t.swatch" aria-hidden="true" />
-            <span class="sm:hidden">{{ t.short }}</span><span class="hidden sm:inline">{{ t.label }}</span>
+        <div class="mt-5 flex flex-wrap items-center gap-2">
+          <div class="flex gap-1 rounded-pill bg-sand-200 p-1" role="radiogroup" aria-label="Combien de temps restez-vous ?">
+            <button
+              v-for="t in RENTAL_OPTIONS"
+              :key="t.key"
+              type="button"
+              role="radio"
+              :aria-checked="rentalMode === t.key"
+              class="whitespace-nowrap rounded-pill px-4 py-2 text-[14px] font-bold transition-colors"
+              :class="rentalMode === t.key ? 'bg-green-900 text-white' : 'text-[var(--text-secondary)] hover:text-green-700'"
+              @click="pickRental(t.key)"
+            >{{ t.label }}</button>
+          </div>
+          <label class="relative inline-flex items-center">
+            <span class="sr-only">Ville</span>
+            <select v-model="cityName" @change="pickCity" class="h-11 cursor-pointer appearance-none rounded-pill border bg-white pl-4 pr-9 text-[14px] font-bold text-[var(--text-primary)] outline-none hover:border-green-600 focus-visible:border-green-600 max-w-[220px] truncate border-[var(--border-default)]">
+              <option value="">Toutes les villes</option>
+              <option v-if="cityName && !cities.some(c => c.name === cityName)" :value="cityName">{{ displayName(cityName) }}</option>
+              <option v-for="c in cities" :key="c.id" :value="c.name">{{ displayName(c.name) }}</option>
+            </select>
+            <ChevronDown class="pointer-events-none absolute right-3 h-4 w-4 text-[var(--text-faint)]" :stroke-width="2" aria-hidden="true" />
+          </label>
+          <label v-if="neighborhoods.length" class="relative inline-flex items-center">
+            <span class="sr-only">Quartier</span>
+            <select v-model="neighborhoodId" @change="search" class="h-11 cursor-pointer appearance-none rounded-pill border bg-white pl-4 pr-9 text-[14px] font-bold text-[var(--text-primary)] outline-none hover:border-green-600 focus-visible:border-green-600 max-w-[220px] truncate border-[var(--border-default)]">
+              <option value="">Tous les quartiers</option>
+              <option v-for="n in neighborhoods" :key="n.id" :value="n.id">{{ displayName(n.name) }}</option>
+            </select>
+            <ChevronDown class="pointer-events-none absolute right-3 h-4 w-4 text-[var(--text-faint)]" :stroke-width="2" aria-hidden="true" />
+          </label>
+          <label class="relative inline-flex items-center">
+            <span class="sr-only">Chambres minimum</span>
+            <select v-model="minBedrooms" @change="search" class="h-11 cursor-pointer appearance-none rounded-pill border bg-white pl-4 pr-9 text-[14px] font-bold text-[var(--text-primary)] outline-none hover:border-green-600 focus-visible:border-green-600 max-w-[220px] truncate border-[var(--border-default)]">
+              <option value="">Chambres</option>
+              <option value="1">1 chambre et +</option>
+              <option value="2">2 chambres et +</option>
+              <option value="3">3 chambres et +</option>
+            </select>
+            <ChevronDown class="pointer-events-none absolute right-3 h-4 w-4 text-[var(--text-faint)]" :stroke-width="2" aria-hidden="true" />
+          </label>
+          <button type="button" class="flex h-11 items-center gap-2 rounded-pill border px-4 text-[14px] font-bold transition-colors hover:border-green-600" :class="filterCount ? 'border-green-600 bg-green-50 text-green-800' : 'border-[var(--border-default)] bg-white'" @click="filtersOpen = true">
+            <SlidersHorizontal class="h-4 w-4" :stroke-width="2" />Plus
+            <span v-if="filterCount" class="grid h-5 min-w-[20px] place-items-center rounded-pill bg-green-700 px-1.5 text-[13px] text-white">{{ filterCount }}</span>
           </button>
         </div>
 
-        <template v-if="searchMode === 'filtres'">
-          <div class="mt-4 flex flex-col gap-1.5 rounded-[22px] bg-white p-1.5 shadow-soft ring-1 ring-[var(--border-subtle)] sm:flex-row sm:items-center sm:gap-0 sm:rounded-pill">
-            <label class="flex flex-1 items-center gap-3 px-4 sm:px-5">
-              <Search class="h-[18px] w-[18px] flex-none text-[var(--text-faint)]" :stroke-width="2" />
-              <input v-model="query" type="search" enterkeyhint="search" placeholder="Nom, ville, description…" aria-label="Texte libre : nom, ville, description" class="h-[50px] w-full border-0 bg-transparent text-[16px] font-medium outline-none placeholder:text-[var(--text-faint)]" @keydown.enter="search">
-            </label>
-            <div class="mx-3 h-px bg-sand-200 sm:mx-1 sm:h-7 sm:w-px" />
-            <select v-model="sortModel" aria-label="Trier les résultats" class="h-[46px] cursor-pointer rounded-pill border-0 bg-transparent px-4 text-[16px] font-semibold text-[var(--text-secondary)] outline-none hover:bg-sand-100 sm:h-11">
-              <option value="newest">Plus récents</option>
-              <option value="oldest">Plus anciens</option>
-              <option value="price_asc">Prix croissant</option>
-              <option value="price_desc">Prix décroissant</option>
-            </select>
-            <div class="flex gap-1.5 sm:contents">
-              <button type="button" class="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-pill px-4 text-[15px] font-semibold transition-colors sm:h-11 sm:flex-none" :class="filtersOpen || filterCount ? 'bg-green-50 text-green-800' : 'text-[var(--text-secondary)] hover:bg-sand-100'" @click="filtersOpen = true">
-                <SlidersHorizontal class="h-4 w-4" :stroke-width="2" />
-                Filtres
-                <span v-if="filterCount" class="grid h-5 min-w-[20px] place-items-center rounded-pill bg-green-700 px-1.5 font-mono text-[13px] font-bold text-white">{{ filterCount }}</span>
-              </button>
-              <button type="button" class="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-pill bg-green-700 px-5 text-[15px] font-bold text-white shadow-[0_6px_16px_rgba(26,93,62,.22)] transition-colors hover:bg-green-800 sm:ml-1 sm:h-11 sm:flex-none sm:px-6" @click="search">
-                <Search class="h-4 w-4" :stroke-width="2.2" />Rechercher
-              </button>
-            </div>
-          </div>
+        <ClientOnly>
+          <SearchBudgetHistogram v-model="budget" class="mt-4" :mode="histogramMode" :filters="histogramFilters" @commit="search" />
+        </ClientOnly>
+
           <div v-if="activeChips.length" class="mt-3.5 flex flex-wrap items-center gap-2">
             <span v-for="chip in activeChips" :key="chip.key" class="inline-flex items-center gap-1 rounded-pill bg-white/80 py-1 pl-3.5 pr-1 text-[14px] font-semibold text-green-800 ring-1 ring-green-100">
               {{ chip.label }}
@@ -567,7 +496,6 @@ function onMapSelect(id: string) {
             </span>
             <button type="button" class="px-1 text-[14px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]" @click="resetFilters(); search()">Tout effacer</button>
           </div>
-        </template>
 
       <template v-if="filtersOpen">
         <div class="fixed inset-0 z-[80] animate-[im-veil_.25s_ease_both] bg-[rgba(18,60,41,.28)] backdrop-blur-[6px]" @click="filtersOpen = false" />
@@ -577,7 +505,7 @@ function onMapSelect(id: string) {
           <div class="flex items-start justify-between gap-4 px-6 pb-2 pt-4 sm:px-7 sm:pt-7">
             <div>
               <h2 class="m-0 flex items-center gap-2 font-display text-[21px] font-bold tracking-[-.025em]">
-                Affiner la recherche
+                Plus de filtres
                 <span v-if="filterCount" class="rounded-pill bg-green-50 px-2.5 py-0.5 font-body text-[13px] font-bold tracking-normal text-green-800">{{ filterCount }} actif{{ filterCount > 1 ? 's' : '' }}</span>
               </h2>
               <p class="mb-0 mt-1 text-[14px] text-[var(--text-muted)]">Les résultats se mettent à jour quand vous validez.</p>
@@ -588,42 +516,6 @@ function onMapSelect(id: string) {
           </div>
 
           <div class="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3 sm:px-5">
-            <!-- Où -->
-            <section class="rounded-[22px] bg-white p-4 ring-1 ring-black/[.03] sm:p-5">
-              <p class="mb-3 mt-0 flex items-center gap-2 text-[15px] font-bold"><MapPin class="h-4 w-4 text-green-700" :stroke-width="2" />Ville</p>
-              <div class="relative">
-                <select v-model="cityName" aria-label="Ville" class="h-12 w-full cursor-pointer appearance-none rounded-2xl border-0 bg-sand-50 pl-4 pr-10 text-[16px] font-semibold text-[var(--text-primary)] outline-none ring-1 ring-sand-200 transition-shadow focus:ring-2 focus:ring-green-300">
-                  <option value="">Toutes les villes</option>
-                  <option v-for="c in cities" :key="c.id" :value="c.name">{{ displayName(c.name) }}</option>
-                </select>
-                <ChevronDown class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-faint)]" :stroke-width="2" />
-              </div>
-              <template v-if="neighborhoodChips.length">
-                <p class="mb-2.5 mt-4 text-[14px] font-semibold text-[var(--text-muted)]">Quartier</p>
-                <div class="flex flex-wrap gap-2">
-                  <button v-for="c in neighborhoodChips" :key="c.label" type="button" :aria-pressed="c.active" class="rounded-pill px-3.5 py-2 text-[14px] font-semibold transition-all" :class="c.active ? 'bg-green-50 text-green-800 ring-1 ring-green-300' : 'bg-white text-[var(--text-secondary)] ring-1 ring-sand-200 hover:ring-sand-300'" @click="c.pick">{{ c.label }}</button>
-                </div>
-              </template>
-            </section>
-
-            <!-- Budget -->
-            <section class="rounded-[22px] bg-white p-4 ring-1 ring-black/[.03] sm:p-5">
-              <div class="mb-4 flex items-center justify-between gap-3">
-                <p class="m-0 flex items-center gap-2 text-[15px] font-bold"><Wallet class="h-4 w-4 text-green-700" :stroke-width="2" />{{ rentalMode === 'nuit' ? 'Budget par nuit' : 'Budget mensuel' }}</p>
-                <span class="rounded-pill px-3 py-1 text-[14px] font-bold" :class="budget ? 'bg-green-50 text-green-800' : 'bg-sand-100 text-[var(--text-muted)]'">{{ budgetRangeLabel }}</span>
-              </div>
-              <input v-model.number="budgetSlider" type="range" min="0" :max="budgetMax" :step="rentalMode === 'nuit' ? 1000 : 10000" aria-label="Budget maximum" class="soft-range w-full" :style="{ '--fill': `${(budgetSlider / budgetMax) * 100}%` }">
-              <div class="mt-2 flex justify-between text-[13px] font-semibold text-[var(--text-faint)]"><span>0 F</span><span>{{ rentalMode === 'nuit' ? '100 000 F' : '500 000 F' }}</span></div>
-            </section>
-
-            <!-- Logement -->
-            <section class="rounded-[22px] bg-white p-4 ring-1 ring-black/[.03] sm:p-5">
-              <p class="mb-3 mt-0 flex items-center gap-2 text-[15px] font-bold"><BedDouble class="h-4 w-4 text-green-700" :stroke-width="2" />Chambres minimum</p>
-              <div class="flex gap-1 rounded-pill bg-sand-100 p-1" role="radiogroup" aria-label="Chambres minimum">
-                <button v-for="c in bedChips" :key="c.label" type="button" role="radio" :aria-checked="c.active" class="h-10 flex-1 rounded-pill text-[15px] font-bold transition-all" :class="c.active ? 'bg-white text-green-800 shadow-[0_2px_8px_rgba(26,23,20,.08)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'" @click="c.pick">{{ c.label }}</button>
-              </div>
-            </section>
-
             <!-- Équipements -->
             <section class="rounded-[22px] bg-white p-4 ring-1 ring-black/[.03] sm:p-5">
               <p class="mb-3 mt-0 flex items-center gap-2 text-[15px] font-bold"><Droplets class="h-4 w-4 text-green-700" :stroke-width="2" />Source d'eau</p>
@@ -647,30 +539,6 @@ function onMapSelect(id: string) {
         </aside>
       </template>
 
-      <div v-if="searchMode === 'motscles'" class="mt-4 rounded-[22px] bg-white p-1.5 shadow-soft ring-1 ring-[var(--border-subtle)]">
-        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-          <input v-model="keywords" type="search" enterkeyhint="search" placeholder="Ex. : Cotonou 2 chambres 80 000" aria-label="Mots-clés : ville, nombre de chambres, budget" aria-describedby="keywords-help" class="h-[50px] min-w-0 flex-1 rounded-pill border-0 bg-transparent px-5 text-[16px] font-medium outline-none placeholder:text-[var(--text-faint)]" @keydown="onKeywordsKey">
-          <button type="button" class="flex h-[46px] items-center justify-center gap-2 rounded-pill bg-green-700 px-6 text-[15px] font-bold text-white shadow-[0_6px_16px_rgba(26,93,62,.22)] transition-colors hover:bg-green-800 sm:h-11" @click="runKeywords">
-            <Search class="h-4 w-4" :stroke-width="2.2" />Rechercher
-          </button>
-        </div>
-        <p v-if="!keywordsRun" id="keywords-help" class="mb-1 mt-0.5 px-5 text-[14px] text-[var(--text-muted)]">Mots reconnus : une ville, un nombre de chambres («&nbsp;2 chambres&nbsp;»), «&nbsp;studio&nbsp;», un budget en FCFA. Exemples : «&nbsp;Cotonou studio 40 000&nbsp;», «&nbsp;Porto-Novo 3 chambres&nbsp;».</p>
-        <div v-if="keywordsFound" class="flex flex-wrap items-center gap-2 px-3.5 pb-2.5 pt-2">
-          <span class="text-[15px] text-[var(--text-muted)]">Filtres appliqués :</span>
-          <span v-for="c in criteria" :key="c.label" class="inline-flex items-center gap-1.5 rounded-pill border border-green-100 bg-green-50 py-1.5 pl-3.5 pr-1.5 text-[14px] font-bold text-green-800">
-            {{ c.label }}
-            <button type="button" class="grid h-6 w-6 place-items-center rounded-pill text-green-600 hover:bg-green-100" :aria-label="`Retirer ${c.label}`" @click="c.remove(); search()">
-              <X class="h-3.5 w-3.5" :stroke-width="2.4" />
-            </button>
-          </span>
-        </div>
-        <div v-if="keywordsMissed" class="m-1.5 mt-2 rounded-[18px] bg-sand-50 px-6 py-8 text-center">
-          <div class="mx-auto grid h-[46px] w-[46px] place-items-center rounded-pill bg-green-50 text-green-700"><SearchX class="h-5 w-5" :stroke-width="1.9" /></div>
-          <p class="mb-0 mt-3.5 text-[16px] font-bold">Aucun mot-clé reconnu</p>
-          <p class="mx-auto mb-4 mt-1.5 max-w-[440px] text-[15px] text-[var(--text-muted)]">Indiquez une ville, un nombre de chambres ou un budget — par exemple «&nbsp;Cotonou 2 chambres 100 000&nbsp;».</p>
-          <CoreButton tone="secondary" size="sm" @click="searchMode = 'filtres'">Utiliser plutôt les filtres</CoreButton>
-        </div>
-      </div>
       </div>
     </div>
 
@@ -681,7 +549,15 @@ function onMapSelect(id: string) {
           <LoaderCircle class="h-3.5 w-3.5 animate-spin" :stroke-width="2.2" />Mise à jour…
         </span>
       </p>
-      <FormsSegmentedControl v-model="view" :options="VIEW_TABS" size="sm" />
+      <div class="flex flex-wrap items-center gap-2">
+        <select v-model="sortModel" aria-label="Trier les résultats" class="h-10 cursor-pointer rounded-pill border border-[var(--border-default)] bg-white px-4 text-[14px] font-semibold text-[var(--text-secondary)] outline-none">
+          <option value="newest">Plus récents</option>
+          <option value="oldest">Plus anciens</option>
+          <option value="price_asc">Prix croissant</option>
+          <option value="price_desc">Prix décroissant</option>
+        </select>
+        <FormsSegmentedControl v-model="view" :options="VIEW_TABS" size="sm" />
+      </div>
     </div>
 
     <div v-if="pendingChanges" class="mb-4.5 flex flex-wrap items-center gap-3 rounded-md border border-info-border bg-info-bg px-3.5 py-2.5">
@@ -763,7 +639,7 @@ function onMapSelect(id: string) {
         </div>
       </div>
 
-      <div v-else v-reveal.stagger class="grid grid-cols-1 gap-[22px] transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="refreshing ? 'opacity-60' : ''">
+      <div v-else v-reveal.stagger class="grid grid-cols-1 gap-[22px] transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" :class="refreshing ? 'opacity-60' : ''">
         <SearchPropertyCard
           v-for="item in displayItems"
           :key="item.listing.unitId"
@@ -784,55 +660,3 @@ function onMapSelect(id: string) {
     </template>
   </div>
 </template>
-
-<style scoped>
-/* Curseur de budget : piste fine, partie remplie en vert jusqu'au pouce (--fill). */
-.soft-range {
-  height: 22px;
-  appearance: none;
-  background: transparent;
-  cursor: pointer;
-}
-.soft-range::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 999px;
-  background: linear-gradient(to right, var(--color-green-600) var(--fill, 0%), var(--color-sand-200) var(--fill, 0%));
-}
-.soft-range::-moz-range-track {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--color-sand-200);
-}
-.soft-range::-moz-range-progress {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--color-green-600);
-}
-.soft-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  margin-top: -8px;
-  border-radius: 999px;
-  background: #fff;
-  border: 2px solid var(--color-green-600);
-  box-shadow: 0 2px 8px rgba(26, 93, 62, 0.25);
-  transition: transform 0.15s ease;
-}
-.soft-range::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  background: #fff;
-  border: 2px solid var(--color-green-600);
-  box-shadow: 0 2px 8px rgba(26, 93, 62, 0.25);
-}
-.soft-range:active::-webkit-slider-thumb {
-  transform: scale(1.12);
-}
-.soft-range:focus-visible {
-  outline: 2px solid var(--color-green-300);
-  outline-offset: 4px;
-  border-radius: 999px;
-}
-</style>
