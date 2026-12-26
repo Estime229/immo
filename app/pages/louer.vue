@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { ArrowRight, Banknote, BadgeCheck, ClipboardCheck, House, LayoutGrid, Lock, MessageSquare, Plus, UserRound, Wallet } from '@lucide/vue'
+import { ArrowRight, Banknote, BadgeCheck, ClipboardCheck, House, Lock, UserRound } from '@lucide/vue'
 import { isOwnerRole, ownerRoleOf, spaceName } from '~/utils/spaceSwitch'
 import { REVIEW_DELAY } from '~/utils/kycStatus'
 
 /**
  * Page « Mettre en location ». Ne dit que ce que l'application fait : pas de chiffres ni de
  * témoignages inventés, pas de taux de commission (l'API n'en publie aucun — GET /settings/public
- * ne contient que la TVA et les frais de recouvrement), pas de délai de restitution de caution
- * (restitution pas encore gérée, voir locataire/wallet.vue).
+ * ne contient que la TVA et les frais de recouvrement).
  */
 const STEPS = [
   { tone: 'bg-tile-clay text-tile-clay-ink', icon: BadgeCheck, title: 'Vous faites vérifier votre compte', text: `Votre pièce d'identité ou votre permis suffit (et l'IFU et le RCCM si vous louez au nom d'une société). L'équipe Ekaaro valide ${REVIEW_DELAY} : vos annonces sont visibles une fois le compte validé.` },
@@ -26,16 +25,6 @@ const PROMISES = [
   { value: 'Bail', label: 'et état des lieux signés en ligne' },
   { value: 'Locataires', label: 'à l’identité vérifiée' }
 ]
-
-/** Maquette de l'espace pro (purement décorative, lignes vides : aucune donnée inventée). */
-const MOCK_NAV = [
-  { icon: LayoutGrid, label: 'Aperçu', active: false },
-  { icon: House, label: 'Mes biens', active: true },
-  { icon: UserRound, label: 'Locataires', active: false },
-  { icon: Wallet, label: 'Portefeuille', active: false },
-  { icon: MessageSquare, label: 'Messages', active: false }
-]
-const MOCK_PILLS = ['bg-tile-green', 'bg-tile-sun', 'bg-tile-sky']
 
 /*
  * Avis de propriétaires — EXEMPLES INVENTÉS, en attendant de vrais avis : affichés en
@@ -59,7 +48,7 @@ const REVIEW_COLORS = ['var(--color-clay-500)', 'var(--color-green-700)', 'var(-
 const ESCROW_FLOW = [
   { when: 'Caution et avance', amount: '150 000 F', text: "Une fois le bail signé des deux côtés, le locataire paie la caution et l'avance : la caution est versée à Ekaaro, pas à vous.", locked: true },
   { when: 'Pendant le bail', amount: '150 000 F', text: "Ni vous ni le locataire n'y avez accès. Le montant est visible des deux côtés.", locked: true },
-  { when: 'Fin du bail', amount: null, text: "La restitution n'est pas encore gérée dans l'application. Pour une fin de bail, écrivez-nous.", locked: false }
+  { when: 'Fin du bail', amount: null, text: "Après l'état des lieux de sortie, vous avez 7 jours pour demander une retenue. Sinon, toute la caution est rendue au locataire. En cas de désaccord, l'équipe Ekaaro décide. Une question ?", locked: false }
 ]
 
 /*
@@ -130,42 +119,13 @@ const signupLink = { path: '/connexion', query: { role: 'bailleur' } }
         </div>
       </div>
 
-      <!-- Maquette de l'espace pro dans un cadre pêche, bandeau sombre posé dessus (comme Veep) -->
+      <!-- Capture réelle de « Mes biens » (données d'exemple) dans un cadre pêche, bandeau sombre posé dessus -->
       <div class="relative mx-auto max-w-[1100px] px-[26px] pb-4">
-        <div class="rounded-[32px] border border-dashed border-clay-300 bg-[linear-gradient(180deg,var(--color-clay-100),var(--color-clay-50))] px-4 pt-6 sm:px-10 sm:pt-10" aria-hidden="true">
-          <div class="flex overflow-hidden rounded-t-[22px] bg-white shadow-lift">
-            <div class="hidden w-[200px] flex-none bg-sand-100 p-4 sm:block">
-              <div class="flex items-center gap-2">
-                <img src="/images/logo.png" alt="" class="h-6 w-6 rounded-[7px]" width="24" height="24">
-                <span class="font-display text-[16px] font-extrabold tracking-[-.03em] text-green-900">ekaaro</span>
-              </div>
-              <div class="mt-5 space-y-1">
-                <div v-for="n in MOCK_NAV" :key="n.label" class="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12.5px] font-bold" :class="n.active ? 'bg-tile-green text-green-800' : 'text-[var(--text-muted)]'">
-                  <component :is="n.icon" class="h-3.5 w-3.5" :stroke-width="2" />{{ n.label }}
-                </div>
-              </div>
-            </div>
-            <div class="min-w-0 flex-1 p-4 sm:p-6">
-              <div class="flex items-center justify-between gap-3">
-                <span class="font-display text-[18px] font-bold tracking-[-.02em] text-[var(--text-primary)]">Mes biens</span>
-                <span class="flex items-center gap-1 rounded-pill bg-green-700 px-3 py-1.5 text-[11.5px] font-bold text-white"><Plus class="h-3 w-3" :stroke-width="2.8" />Ajouter un bien</span>
-              </div>
-              <div class="mt-4 flex gap-2">
-                <div class="h-7 w-24 rounded-pill border border-[var(--border-subtle)]" />
-                <div class="h-7 w-24 rounded-pill border border-[var(--border-subtle)]" />
-                <div class="h-7 flex-1 rounded-pill border border-[var(--border-subtle)]" />
-              </div>
-              <div class="mt-4 grid grid-cols-[2fr_1fr_1fr] gap-3 rounded-lg bg-sand-50 px-3 py-2 text-[10px] font-extrabold uppercase tracking-[.06em] text-[var(--text-faint)] sm:grid-cols-[2fr_1fr_1fr_1fr]">
-                <span>Logement</span><span>Loyer</span><span class="hidden sm:block">Locataire</span><span>Statut</span>
-              </div>
-              <div v-for="(pill, i) in MOCK_PILLS" :key="i" class="grid grid-cols-[2fr_1fr_1fr] items-center gap-3 border-b border-sand-100 px-3 py-3 last:border-b-0 sm:grid-cols-[2fr_1fr_1fr_1fr]">
-                <div class="flex items-center gap-2.5"><div class="h-8 w-8 flex-none rounded-lg bg-sand-200" /><div class="h-2.5 w-full max-w-[120px] rounded-pill bg-sand-200" /></div>
-                <div class="h-2.5 w-14 rounded-pill bg-clay-100" />
-                <div class="hidden h-2.5 w-16 rounded-pill bg-sand-200 sm:block" />
-                <div class="h-5 w-16 rounded-pill" :class="pill" />
-              </div>
-            </div>
-          </div>
+        <div class="rounded-[32px] border border-dashed border-clay-300 bg-[linear-gradient(180deg,var(--color-clay-100),var(--color-clay-50))] px-4 pt-6 sm:px-10 sm:pt-10">
+          <picture class="block overflow-hidden rounded-t-[22px] bg-white shadow-lift">
+            <source media="(min-width: 640px)" srcset="/images/louer/louer-biens.jpg" width="2360" height="1320">
+            <img src="/images/louer/louer-biens-mobile.jpg" alt="L’écran « Mes biens » de l’espace propriétaire : chaque bien avec ses logements occupés ou libres, son loyer et sa visibilité." class="block h-auto w-full" width="780" height="1240" loading="lazy">
+          </picture>
         </div>
         <div class="relative z-10 mx-auto -mt-10 grid max-w-[940px] grid-cols-2 gap-y-5 rounded-[26px] bg-green-950 px-4 py-6 shadow-lift sm:-mt-12 md:grid-cols-4 md:divide-x md:divide-white/15 md:py-7">
           <div v-for="p in PROMISES" :key="p.value" class="px-3 text-center">

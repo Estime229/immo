@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, ChevronDown, ImagePlus, X } from '@lucide/vue'
+import { BedDouble, Check, ImagePlus, KeyRound, MapPin, Moon, Repeat2, SlidersHorizontal, X } from '@lucide/vue'
 import { ApiRequestError } from '~/utils/authenticatedFetcher'
 import { errorText } from '~/utils/apiErrors'
 import { UPLOAD_HINT, prepareUpload } from '~/utils/uploadFile'
@@ -23,7 +23,7 @@ const { canAct } = useVerification()
 /**
  * Publication en version courte (audit « utilisateur le moins instruit », #9) : trois étapes au lieu de cinq.
  * Obligatoire : comment le logement se loue, son prix, son type, sa ville, et 5 photos. Le reste (noms,
- * adresse, surface, eau, compteur, équipements, frais…) est replié dans « Ajouter des détails », avec des
+ * adresse, surface, eau, compteur, équipements, frais…) est dans des fenêtres ouvertes par des tuiles, avec des
  * valeurs par défaut, et se complète aussi plus tard depuis la fiche du bien.
  */
 const STEP_LABELS = ['Le logement', 'Photos', 'Mise en ligne']
@@ -35,6 +35,7 @@ const STEP_HINTS = computed(() => [
 const showPlaceDetails = ref(false)
 const showUnitDetails = ref(false)
 const showConditionDetails = ref(false)
+const RENTAL_ICONS = { mois: KeyRound, nuit: Moon, les_deux: Repeat2 }
 
 const step = ref(1)
 const hint = computed(() => STEP_HINTS.value[step.value - 1])
@@ -403,6 +404,25 @@ async function submitUnit() {
   await navigateTo({ path: '/pro/biens/fiche', query: { id: propertyId.value, created: '1' } })
 }
 
+/* ---- Ce que montrent les tuiles une fois leur fenêtre remplie ---- */
+const positionSummary = computed(() => [gps.value ? 'Placé sur la carte' : '', address.value.trim()].filter(Boolean).join(' · '))
+const detailsSummary = computed(() => {
+  const parts = [
+    bedrooms.value && `${bedrooms.value} ch.`,
+    surface.value && `${surface.value} m²`,
+    furnishedOptions.value.find(o => o.code === furnishedLevel.value)?.label,
+    features.value.length && `${features.value.length} équipement${features.value.length > 1 ? 's' : ''}`
+  ].filter(Boolean)
+  if (parts.length) return parts.join(' · ')
+  const other = [name.value, unitName.value, unitDescription.value, bathrooms.value, waterSource.value, meterType.value].some(v => String(v).trim())
+    || Object.values(characteristics.value).some(Boolean)
+  return other ? 'Détails ajoutés' : ''
+})
+const conditionsSummary = computed(() => [
+  hasMonthly.value ? `Caution ${cautionMonths.value || 0} mois · avance ${avanceMonths.value || 0} mois` : '',
+  hasNightly.value && Number(bookingRetentionPercentage.value) > 0 ? `retenue ${bookingRetentionPercentage.value} %` : ''
+].filter(Boolean).join(' · '))
+
 function next() {
   showStepError.value = false
   if (step.value === 1) { submitStep1(); return }
@@ -501,49 +521,68 @@ const summary = computed(() => {
                 :key="r.key"
                 type="button"
                 :aria-pressed="rentalChoice === r.key"
-                class="min-h-12 rounded-md border p-3.5 text-left"
+                class="flex min-h-12 items-center gap-3 rounded-2xl border p-3.5 text-left"
                 :class="rentalChoice === r.key ? 'border-green-600 bg-green-50 ring-1 ring-green-600' : 'border-[var(--border-default)] bg-white'"
                 @click="rentalChoice = r.key"
               >
-                <p class="m-0 text-[16px] font-bold">{{ r.label }}</p>
-                <p class="mb-0 mt-0.5 text-[14px] text-[var(--text-muted)]">{{ r.hint }}</p>
+                <span class="grid h-10 w-10 flex-none place-items-center rounded-full" :class="rentalChoice === r.key ? 'bg-green-700 text-white' : 'bg-sand-100 text-[var(--text-secondary)]'">
+                  <component :is="RENTAL_ICONS[r.key]" class="h-[18px] w-[18px]" :stroke-width="1.9" aria-hidden="true" />
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-[16px] font-bold">{{ r.label }}</span>
+                  <span class="block text-[13px] leading-[1.35] text-[var(--text-muted)]">{{ r.hint }}</span>
+                </span>
               </button>
             </div>
           </div>
-          <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <FormsMoneyInput v-if="hasMonthly" v-model="monthlyPrice" label="Loyer par mois" />
-            <FormsMoneyInput v-if="hasNightly" v-model="nightlyPrice" label="Prix par nuit" />
-            <FormsSelect v-model="unitTypeId" label="Type de logement" placeholder="Choisir" :options="unitTypeOptions" class="[&_select]:w-full" />
-            <FormsSelect v-model="buildingType" label="Type de bâtiment" placeholder="Choisir" :options="propertyTypeOptions" class="[&_select]:w-full" />
-            <FormsSelect v-model="cityId" label="Ville" placeholder="Choisir" :options="cityOptions" class="[&_select]:w-full" />
-            <FormsSelect v-model="neighborhoodId" label="Quartier (facultatif)" placeholder="Non précisé" :options="neighborhoodOptions" class="[&_select]:w-full" />
+
+          <fieldset class="m-0 border-0 border-t border-solid border-[var(--border-subtle)] p-0 pt-4">
+            <legend class="float-left mb-3 w-full p-0 font-display text-[17px] font-bold">Le prix et le logement</legend>
+            <div class="clear-both grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <FormsMoneyInput v-if="hasMonthly" v-model="monthlyPrice" label="Loyer par mois" :class="hasNightly ? '' : 'sm:col-span-2'" />
+              <FormsMoneyInput v-if="hasNightly" v-model="nightlyPrice" label="Prix par nuit" :class="hasMonthly ? '' : 'sm:col-span-2'" />
+              <FormsSelect v-model="unitTypeId" label="Type de logement" placeholder="Choisir" :options="unitTypeOptions" class="[&_select]:w-full [&_select]:rounded-md" />
+              <FormsSelect v-model="buildingType" label="Type de bâtiment" placeholder="Choisir" :options="propertyTypeOptions" class="[&_select]:w-full [&_select]:rounded-md" />
+            </div>
+          </fieldset>
+
+          <fieldset class="m-0 border-0 border-t border-solid border-[var(--border-subtle)] p-0 pt-4">
+            <legend class="float-left mb-3 w-full p-0 font-display text-[17px] font-bold">L'emplacement</legend>
+            <div class="clear-both grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <FormsSelect v-model="cityId" label="Ville" placeholder="Choisir" :options="cityOptions" class="[&_select]:w-full [&_select]:rounded-md" />
+              <FormsSelect v-model="neighborhoodId" label="Quartier (facultatif)" placeholder="Non précisé" :options="neighborhoodOptions" class="[&_select]:w-full [&_select]:rounded-md" />
+            </div>
+          </fieldset>
+
+          <div class="border-t border-[var(--border-subtle)] pt-4">
+            <p class="mb-3 mt-0 font-display text-[17px] font-bold">En plus <span class="font-body text-[14px] font-semibold text-[var(--text-faint)]">· facultatif</span></p>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <FormsTile :icon="MapPin" title="Position et adresse" empty-text="Les locataires voient le bien au bon endroit." :summary="positionSummary" @click="showPlaceDetails = true" />
+              <FormsTile :icon="BedDouble" title="Détails du logement" empty-text="Chambres, surface, eau, équipements, description." :summary="detailsSummary" @click="showUnitDetails = true" />
+            </div>
           </div>
 
-          <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-4 text-left" :aria-expanded="showPlaceDetails" @click="showPlaceDetails = !showPlaceDetails">
-            <span><span class="block text-[15px] font-bold">Position sur la carte et adresse</span><span class="block text-[14px] text-[var(--text-muted)]">Facultatif · les locataires voient le bien au bon endroit</span></span>
-            <ChevronDown class="h-5 w-5 flex-none text-[var(--text-faint)] transition-transform" :class="showPlaceDetails ? 'rotate-180' : ''" :stroke-width="1.9" />
-          </button>
-          <div v-if="showPlaceDetails" class="flex flex-col gap-3.5">
+          <CoreModal :open="showPlaceDetails" title="Position et adresse" width="640px" @close="showPlaceDetails = false">
+            <div class="flex flex-col gap-3.5">
             <MapPicker v-model="gps" :city-name="cityName" :clearable="!gpsSaved" />
             <FormsInput v-model="address" label="Adresse (facultatif)" placeholder="Rue 12.45, Fidjrossè" />
-          </div>
+            </div>
+            <template #footer><CoreButton class="w-full" @click="showPlaceDetails = false">Valider</CoreButton></template>
+          </CoreModal>
 
-          <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-4 text-left" :aria-expanded="showUnitDetails" @click="showUnitDetails = !showUnitDetails">
-            <span><span class="block text-[15px] font-bold">Ajouter des détails</span><span class="block text-[14px] text-[var(--text-muted)]">Facultatif · noms, surface, chambres, eau, équipements, description</span></span>
-            <ChevronDown class="h-5 w-5 flex-none text-[var(--text-faint)] transition-transform" :class="showUnitDetails ? 'rotate-180' : ''" :stroke-width="1.9" />
-          </button>
-          <div v-if="showUnitDetails" class="flex flex-col gap-4">
+          <CoreModal :open="showUnitDetails" title="Détails du logement" width="640px" @close="showUnitDetails = false">
+            <div class="flex flex-col gap-4">
             <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <FormsInput v-model="name" label="Nom du bien" :placeholder="defaultNames.property" />
               <FormsInput v-model="unitName" label="Nom du logement" :placeholder="defaultNames.unit" />
-              <FormsSelect v-model="furnishedLevel" label="Ameublement" placeholder="Non précisé" :options="furnishedSelect" class="[&_select]:w-full" />
+              <FormsSelect v-model="furnishedLevel" label="Ameublement" placeholder="Non précisé" :options="furnishedSelect" class="[&_select]:w-full [&_select]:rounded-md" />
               <div class="grid grid-cols-3 gap-2.5">
                 <FormsInput v-model="surface" label="m²" type="number" mono />
                 <FormsInput v-model="bedrooms" label="Chambres" type="number" mono />
                 <FormsInput v-model="bathrooms" label="Douches" type="number" mono />
               </div>
-              <FormsSelect v-model="waterSource" label="Source d'eau" placeholder="Non précisé" :options="waterSelect" class="[&_select]:w-full" />
-              <FormsSelect v-model="meterType" label="Compteur" placeholder="Non précisé" :options="meterSelect" class="[&_select]:w-full" />
+              <FormsSelect v-model="waterSource" label="Source d'eau" placeholder="Non précisé" :options="waterSelect" class="[&_select]:w-full [&_select]:rounded-md" />
+              <FormsSelect v-model="meterType" label="Compteur" placeholder="Non précisé" :options="meterSelect" class="[&_select]:w-full [&_select]:rounded-md" />
             </div>
             <div v-if="featureOptions.length">
               <p class="mb-2 mt-0 text-[14px] font-bold">Équipements</p>
@@ -580,7 +619,9 @@ const summary = computed(() => {
             <div class="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] p-4">
               <FormsToggle v-model="onVitrine" label="Afficher sur ma vitrine publique" hint="Votre page propriétaire liste ce bien. La recherche, elle, montre tout bien ayant un logement libre." />
             </div>
-          </div>
+            </div>
+            <template #footer><CoreButton class="w-full" @click="showUnitDetails = false">Valider</CoreButton></template>
+          </CoreModal>
         </div>
 
         <div v-else-if="step === 2">
@@ -632,11 +673,9 @@ const summary = computed(() => {
             </ul>
           </div>
 
-          <button type="button" class="flex min-h-12 w-full items-center justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-page)] px-4 text-left" :aria-expanded="showConditionDetails" @click="showConditionDetails = !showConditionDetails">
-            <span><span class="block text-[15px] font-bold">Modifier les conditions</span><span class="block text-[14px] text-[var(--text-muted)]">Caution, avance, frais de dossier, règles des séjours</span></span>
-            <ChevronDown class="h-5 w-5 flex-none text-[var(--text-faint)] transition-transform" :class="showConditionDetails ? 'rotate-180' : ''" :stroke-width="1.9" />
-          </button>
-          <div v-if="showConditionDetails" class="flex flex-col gap-4">
+          <FormsTile :icon="SlidersHorizontal" title="Modifier les conditions" empty-text="Caution, avance, frais de dossier, règles des séjours." :summary="conditionsSummary" @click="showConditionDetails = true" />
+          <CoreModal :open="showConditionDetails" title="Conditions" width="640px" @close="showConditionDetails = false">
+            <div class="flex flex-col gap-4">
             <div v-if="hasMonthly">
               <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                 <FormsInput v-model="cautionMonths" label="Caution (mois)" type="number" mono />
@@ -651,7 +690,10 @@ const summary = computed(() => {
                 <FormsToggle v-model="requiresBookingInventory" label="Exiger un état des lieux à l'arrivée" hint="La retenue n'est versée qu'une fois l'état des lieux d'arrivée fait." />
               </div>
             </div>
-          </div>
+              <p v-if="showStepError && step4Error" class="m-0 text-[14px] font-semibold text-danger-fg" role="alert">{{ step4Error }}</p>
+            </div>
+            <template #footer><CoreButton class="w-full" @click="showConditionDetails = false">Valider</CoreButton></template>
+          </CoreModal>
 
           <FormsInput v-model="availableFrom" label="Disponible à partir du (facultatif)" type="date" class="sm:max-w-[260px]" />
           <p class="m-0 text-[14px] leading-[1.6] text-[var(--text-muted)]">{{ canAct ? "Dès la mise en ligne, l'annonce apparaît dans la recherche tant que le logement est libre." : "L'annonce apparaîtra dans la recherche dès que votre identité sera validée, sans rien refaire." }} Vous pourrez tout compléter ou modifier depuis la fiche du bien.</p>
